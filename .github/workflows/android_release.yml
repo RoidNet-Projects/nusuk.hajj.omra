@@ -45,12 +45,12 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       APP_NAME: ${{ github.event.repository.name }}
       GRADLE_OPTS: >-
-        -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"
+        -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
         -Dorg.gradle.daemon=false
         -Dorg.gradle.vfs.watch=false
         -Dorg.gradle.parallel=true
         -Dorg.gradle.caching=true
-      JAVA_OPTS: "-Xmx3g"
+      JAVA_OPTS: "-Xmx4g"
       FLUTTER_NO_INTERACTIVE: true
 
     steps:

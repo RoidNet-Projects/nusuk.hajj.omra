@@ -1,3 +1,4 @@
+-ignorewarnings
 # Flutter rules
 -keep class io.flutter.app.** { *; }
 -keep class io.flutter.plugin.** { *; }
@@ -28,3 +29,8 @@
 # AdMob Rules
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.google.ads.** { *; }
+-dontwarn com.google.android.gms.ads.**
+-dontwarn com.google.ads.**
+
+# Play Core (Split Install) - Fixes R8 errors for deferred components
+-dontwarn com.google.android.play.core.**
