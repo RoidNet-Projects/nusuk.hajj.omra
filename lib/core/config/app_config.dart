@@ -1,0 +1,26 @@
+class AppConfig {
+  static const String appNameAr = 'نسك الحج والعمرة';
+  static const String appNameEn = 'Nusuk Hajj & Omra';
+  static const String packageName = 'com.roidnet.nusuk.hajj.omra';
+
+  static String get packageSuffix => packageName.replaceFirst('com.roidnet.', '');
+
+  static const bool supportsHuawei = true;
+  static const bool isReligiousApp = true;
+
+  static const String feedbackCollection = 'feedback';
+
+  // Slider API
+  static const String sliderUrl = 'https://pub-734d92d96b2342e99dba0e08e37c94a5.r2.dev/wallpapers/ads/ads_config.json';
+
+  static String get privacyPolicyUrl =>
+      'https://roidnet.com/links/app-privacy.html?utm_source=$packageSuffix';
+  static String get termsOfUseUrl =>
+      'https://roidnet.com/links/app-terms.html?utm_source=$packageSuffix';
+  static String get iqraUrl =>
+      'https://roidnet.com/links/iqra.html?utm_source=$packageSuffix';
+  static String get roidnetUrl => 'https://roidnet.com/';
+  static String get whatsappUrl => 'https://wa.me/905510185488';
+  static const String supportEmail = 'info@roidnet.com';
+  static const String developerName = 'RoidNet';
+}

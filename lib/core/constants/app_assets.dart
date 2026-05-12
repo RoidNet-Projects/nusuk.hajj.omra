@@ -1,0 +1,16 @@
+class AppAssets {
+  static const String _iconsPath = 'assets/icons';
+
+  static const String logo = '$_iconsPath/icon.png';
+  static const String hero = '$_iconsPath/hero.webp';
+  static const String sabha = '$_iconsPath/sabha.webp';
+
+  // Categories
+  static const String catHajjUmrah = '$_iconsPath/2.webp';
+  static const String catDuaAzkar = '$_iconsPath/1.webp';
+  static const String catImportantIssues = '$_iconsPath/3.webp';
+  static const String catImportantSites = '$_iconsPath/4.webp';
+
+  // Style reference
+  static const String styleReference = 'assets/app-style.png';
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "978026697435",
+    "project_id": "nusuk-hajj-omra",
+    "storage_bucket": "nusuk-hajj-omra.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:978026697435:android:f3f4b6596a2a8a0f5b32fe",
+        "android_client_info": {
+          "package_name": "com.roidnet.nusuk.hajj.omra"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB9Nfgr1iZd0TDC46LD1gLmu6kwXFhYYqc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
