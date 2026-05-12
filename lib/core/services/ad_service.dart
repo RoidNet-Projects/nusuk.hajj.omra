@@ -1,18 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:huawei_ads/huawei_ads.dart' as hms;
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 import '../config/ad_config.dart';
 
 class AdService {
-  static const _channel = MethodChannel('com.roidnet/platform_detect');
-
-  static bool _hasGms = true;
-  static bool _hasHms = false;
+  static final bool _hasGms = true;
+  static final bool _hasHms = false;
   static bool _isInitialized = false;
 
   // AdMob Ads

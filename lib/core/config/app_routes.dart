@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/tasbih/presentation/pages/tasbih_page.dart';
@@ -9,7 +8,7 @@ class AppRoutes {
   static const String tasbih = '/tasbih';
   static const String settings = '/settings';
 
-  static final router = GoRouter(
+  static final GoRouter router = GoRouter(
     initialLocation: home,
     routes: [
       GoRoute(

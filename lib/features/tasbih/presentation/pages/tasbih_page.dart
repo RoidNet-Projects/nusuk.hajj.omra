@@ -57,7 +57,7 @@ class TasbihPage extends ConsumerWidget {
                   border: Border.all(color: AppColors.primary, width: 8),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.2),
+                      color: AppColors.primary.withValues(alpha: 0.2),
                       blurRadius: 30,
                       spreadRadius: 10,
                     ),

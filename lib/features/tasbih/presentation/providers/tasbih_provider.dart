@@ -1,13 +1,13 @@
-import 'package:flutter_riverpod/riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final tasbihProvider = StateNotifierProvider<TasbihNotifier, int>((ref) {
-  return TasbihNotifier();
-});
+final tasbihProvider = NotifierProvider<TasbihNotifier, int>(TasbihNotifier.new);
 
-class TasbihNotifier extends StateNotifier<int> {
-  TasbihNotifier() : super(0) {
+class TasbihNotifier extends Notifier<int> {
+  @override
+  int build() {
     _loadCount();
+    return 0;
   }
 
   static const _key = 'tasbih_count';

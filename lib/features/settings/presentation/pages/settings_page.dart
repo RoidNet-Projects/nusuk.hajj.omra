@@ -124,7 +124,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _shareApp() {
-    Share.share('حمل تطبيق ${AppConfig.appNameAr} الآن!\n${AppConfig.roidnetUrl}');
+    SharePlus.instance.share(ShareParams(text: 'حمل تطبيق ${AppConfig.appNameAr} الآن!\n${AppConfig.roidnetUrl}'));
   }
 
   void _showFeedbackDialog() {
