@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../providers/tasbih_provider.dart';
 
 class TasbihPage extends ConsumerWidget {
@@ -35,7 +36,7 @@ class TasbihPage extends ConsumerWidget {
           height: double.infinity,
           decoration: const BoxDecoration(
             image: DecorationImage(
-              image: AssetImage('assets/icons/sabha.webp'),
+              image: AssetImage(AppAssets.sabah),
               opacity: 0.1,
               fit: BoxFit.contain,
             ),

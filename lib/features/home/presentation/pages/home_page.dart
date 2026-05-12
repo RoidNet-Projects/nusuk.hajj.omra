@@ -252,7 +252,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           Expanded(
             flex: 2,
-            child: Image.asset(AppAssets.sabha, height: 100),
+            child: Image.asset(AppAssets.sabah, height: 100),
           ),
         ],
       ),

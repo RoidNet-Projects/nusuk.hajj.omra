@@ -37,13 +37,11 @@ class _SettingsPageState extends State<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _buildSection('عام', [
-            _buildTile(Icons.language, 'اللغة', 'العربية', () {}),
-          ]),
           _buildSection('التطبيق', [
             _buildTile(Icons.star_rate, 'قيم التطبيق', null, _rateApp),
             _buildTile(Icons.feedback, 'أرسل اقتراحاً', null, _showFeedbackDialog),
             _buildTile(Icons.share, 'شارك التطبيق', null, _shareApp),
+            _buildTile(Icons.apps, 'تطبيقاتنا', null, () => _launchUrl(AppConfig.appsUrl)),
           ]),
           _buildSection('معلومات', [
             _buildTile(Icons.privacy_tip, 'سياسة الخصوصية', null, () => _launchUrl(AppConfig.privacyPolicyUrl)),

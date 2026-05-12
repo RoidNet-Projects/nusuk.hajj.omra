@@ -3,7 +3,7 @@ class AppAssets {
 
   static const String logo = '$_iconsPath/icon.png';
   static const String hero = '$_iconsPath/hero.webp';
-  static const String sabha = '$_iconsPath/sabha.webp';
+  static const String sabah = '$_iconsPath/sabah.webp';
 
   // Categories
   static const String catHajjUmrah = '$_iconsPath/2.webp';
