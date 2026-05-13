@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'dart:async';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -22,27 +23,67 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  int _currentIndex = 0;
-  final PageController _pageController = PageController();
-  final ScrollController _scrollController = ScrollController();
-  double _scrollOffset = 0;
+    int _currentIndex = 0;
+    final PageController _pageController = PageController();
+    final ScrollController _scrollController = ScrollController();
+    double _scrollOffset = 0;
+    Timer? _sliderTimer;
 
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(() {
-      setState(() {
-        _scrollOffset = _scrollController.offset;
+    @override
+    void initState() {
+      super.initState();
+      _scrollController.addListener(() {
+        setState(() {
+          _scrollOffset = _scrollController.offset;
+        });
       });
-    });
-  }
+      _startSliderTimer();
+    }
 
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    _pageController.dispose();
-    super.dispose();
-  }
+    bool _isForward = true;
+
+    void _startSliderTimer() {
+      _sliderTimer?.cancel();
+      _sliderTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+        if (_pageController.hasClients) {
+          final sliderAsync = ref.read(sliderProvider);
+          sliderAsync.whenData((items) {
+            if (items.length <= 1) return;
+            
+            int currentPage = _pageController.page!.round();
+            int nextIndex;
+            
+            if (_isForward) {
+              nextIndex = currentPage + 1;
+              if (nextIndex >= items.length) {
+                nextIndex = items.length - 2;
+                _isForward = false;
+              }
+            } else {
+              nextIndex = currentPage - 1;
+              if (nextIndex < 0) {
+                nextIndex = 1;
+                _isForward = true;
+              }
+            }
+            
+            _pageController.animateToPage(
+              nextIndex,
+              duration: const Duration(milliseconds: 1000),
+              curve: Curves.easeInOut,
+            );
+          });
+        }
+      });
+    }
+
+    @override
+    void dispose() {
+      _sliderTimer?.cancel();
+      _scrollController.dispose();
+      _pageController.dispose();
+      super.dispose();
+    }
 
   void _onNavTap(int index) {
     setState(() => _currentIndex = index);
@@ -84,36 +125,39 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
 
-          // Background Layer: Slider (Fixed at top, scrolls away with offset)
-          Positioned(
-            top: -_scrollOffset * 0.5, // Parallax effect
-            left: 0,
-            right: 0,
-            height: 300,
-            child: _buildSlider(),
-          ),
-
-          // Foreground Layer: Content
           CustomScrollView(
             controller: _scrollController,
             slivers: [
-              const SliverToBoxAdapter(child: SizedBox(height: 250)),
+              // Standardized Ads Block
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+                  child: Container(
+                    height: 200,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(25),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.1),
+                          blurRadius: 15,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _buildSlider(),
+                  ),
+                ),
+              ),
+
               SliverToBoxAdapter(
                 child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, -5),
-                      ),
-                    ],
+                  decoration: const BoxDecoration(
+                    color: Colors.transparent, // Removed rounding and solid background to show global pattern better
                   ),
                   child: Column(
                     children: [
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 10),
                       _buildCategoriesGrid(),
                       _buildTasbihBanner(),
                       _buildQuickServices(),
@@ -134,63 +178,67 @@ class _HomePageState extends ConsumerState<HomePage> {
     final sliderAsync = ref.watch(sliderProvider);
 
     return sliderAsync.when(
-      data: (items) => Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          PageView.builder(
-            controller: _pageController,
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return GestureDetector(
-                onTap: () => _handleSliderTap(item),
-                child: CachedNetworkImage(
-                  imageUrl: item.imageUrl,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => Container(
-                    color: Colors.grey[200],
-                    child: const Center(child: CircularProgressIndicator()),
+      data: (items) {
+        if (items.isEmpty) return const SizedBox.shrink();
+        
+        return Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            PageView.builder(
+              controller: _pageController,
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return GestureDetector(
+                  onTap: () => _handleSliderTap(item),
+                  child: CachedNetworkImage(
+                    imageUrl: item.imageUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => Container(
+                      color: Colors.grey[200],
+                      child: const Center(child: CircularProgressIndicator()),
+                    ),
+                    errorWidget: (context, url, error) => Image.asset(AppAssets.hero, fit: BoxFit.cover),
                   ),
-                  errorWidget: (context, url, error) => Image.asset(AppAssets.hero, fit: BoxFit.cover),
-                ),
-              );
-            },
-          ),
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.2),
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.4),
-                  ],
-                ),
-              ),
+                );
+              },
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 60),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                items.length,
-                (index) => Container(
-                  width: 6,
-                  height: 6,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.8),
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.1),
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.3),
+                    ],
                   ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  items.length,
+                  (index) => Container(
+                    width: 6,
+                    height: 6,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, stack) => Image.asset(AppAssets.hero, fit: BoxFit.cover),
     );

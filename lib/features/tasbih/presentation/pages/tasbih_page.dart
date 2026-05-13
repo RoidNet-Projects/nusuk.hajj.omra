@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:vibration/vibration.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -284,15 +286,27 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
     final isMilestone = newCount % 33 == 0 || newCount % 100 == 0;
 
     if (state.isVibrationEnabled) {
-      if (isMilestone) {
-        HapticFeedback.heavyImpact();
-      } else {
-        HapticFeedback.mediumImpact(); // More noticeable than lightImpact
-      }
+      Vibration.hasVibrator().then((hasVibrator) {
+        if (hasVibrator == true) {
+          if (isMilestone) {
+            Vibration.vibrate(duration: 100, amplitude: 255);
+          } else {
+            Vibration.vibrate(duration: 50);
+          }
+        } else {
+          // Fallback to standard haptics if vibration package fails
+          if (isMilestone) {
+            HapticFeedback.heavyImpact();
+          } else {
+            HapticFeedback.mediumImpact();
+          }
+        }
+      });
     }
 
     if (state.isSoundEnabled) {
-      Feedback.forTap(context); // Standard click sound
+      // Use SystemSound for a more reliable click than Feedback.forTap
+      SystemSound.play(SystemSoundType.click);
     }
   }
 
