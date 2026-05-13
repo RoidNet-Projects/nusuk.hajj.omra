@@ -296,10 +296,11 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
       child: InkWell(
         onTap: () {
-          context.push(
-            AppRoutes.subCategories,
-            extra: category,
-          );
+          if (category.subCategories.length == 1) {
+            context.push(AppRoutes.articlesList, extra: category.subCategories.first);
+          } else {
+            context.push(AppRoutes.subCategories, extra: category);
+          }
         },
         borderRadius: BorderRadius.circular(20),
         child: Column(
