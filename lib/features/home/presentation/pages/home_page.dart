@@ -14,6 +14,7 @@ import '../../../../core/config/app_routes.dart';
 import '../providers/slider_provider.dart';
 import '../../domain/content_model.dart';
 import '../../data/mock_content.dart';
+import '../widgets/currency_exchange_block.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -154,6 +155,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       _buildCategoriesGrid(),
                       _buildTasbihBanner(),
                       _buildQuickServices(),
+                      const CurrencyExchangeBlock(),
                       const SizedBox(height: 40),
                     ],
                   ),
