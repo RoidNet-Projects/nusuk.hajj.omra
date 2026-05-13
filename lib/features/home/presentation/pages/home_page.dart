@@ -24,7 +24,6 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-    int _currentIndex = 0;
     final PageController _pageController = PageController();
     final ScrollController _scrollController = ScrollController();
 

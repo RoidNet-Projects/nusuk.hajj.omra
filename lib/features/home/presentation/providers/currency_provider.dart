@@ -30,8 +30,13 @@ final currencyRatesProvider = FutureProvider<List<CurrencyRate>>((ref) async {
       {'code': 'EGP', 'name': 'الجنية المصري', 'flag': '🇪🇬'},
       {'code': 'AED', 'name': 'الدرهم الإماراتي', 'flag': '🇦🇪'},
       {'code': 'KWD', 'name': 'الدينار الكويتي', 'flag': '🇰🇼'},
+      {'code': 'SYP', 'name': 'الليرة السورية', 'flag': '🇸🇾'},
+      {'code': 'DZD', 'name': 'الدينار الجزائري', 'flag': '🇩🇿'},
+      {'code': 'MAD', 'name': 'الدرهم المغربي', 'flag': '🇲🇦'},
       {'code': 'QAR', 'name': 'الريال القطري', 'flag': '🇶🇦'},
       {'code': 'JOD', 'name': 'الدينار الأردني', 'flag': '🇯🇴'},
+      {'code': 'OMR', 'name': 'الريال العماني', 'flag': '🇴🇲'},
+      {'code': 'BHD', 'name': 'الدينار البحريني', 'flag': '🇧🇭'},
     ];
 
     return targets.map((t) {

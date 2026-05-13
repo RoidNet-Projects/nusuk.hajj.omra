@@ -45,4 +45,11 @@ class AppTypography {
     fontWeight: FontWeight.w300,
     color: AppColors.textSecondary,
   );
+
+  static const TextStyle bodySmall = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
+    fontWeight: FontWeight.normal,
+    color: AppColors.textPrimary,
+  );
 }
