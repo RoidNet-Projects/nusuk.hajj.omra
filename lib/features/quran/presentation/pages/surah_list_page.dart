@@ -95,12 +95,12 @@ class SurahListPage extends ConsumerWidget {
           style: AppTypography.h3.copyWith(color: AppColors.primary),
         ),
         subtitle: Text(
-          '${surah.type == 'meccan' ? 'مكية' : 'مدنية'} • ${surah.totalVerses} آية',
+          'بداية السورة: صفحة ${surah.startPage}',
           style: AppTypography.labelSmall,
         ),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.primary),
         onTap: () {
-          context.push(AppRoutes.quranDetail, extra: surah.id);
+          context.push(AppRoutes.quranDetail, extra: surah.startPage);
         },
       ),
     );

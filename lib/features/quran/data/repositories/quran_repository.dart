@@ -1,43 +1,47 @@
-import 'package:quran/quran.dart' as quran;
+import 'dart:convert';
+import 'package:flutter/services.dart';
 import '../../domain/models/surah.dart';
-import '../../domain/models/surah_detail.dart';
+import '../../domain/models/quran_page.dart';
 
 class QuranRepository {
-  Future<List<Surah>> getSurahs() async {
-    return List.generate(114, (index) {
-      final id = index + 1;
-      return Surah(
-        id: id,
-        name: quran.getSurahNameArabic(id),
-        transliteration: quran.getSurahName(id),
-        translation: quran.getSurahNameEnglish(id),
-        type: quran.getPlaceOfRevelation(id) == 'Makkah' ? 'meccan' : 'medinan',
-        totalVerses: quran.getVerseCount(id),
-      );
-    });
+  Map<String, dynamic>? _cachedData;
+
+  Future<void> _loadData() async {
+    if (_cachedData != null) return;
+    final String response = await rootBundle.loadString('assets/quran_pages.json');
+    _cachedData = json.decode(response);
   }
 
-  Future<SurahDetail> getSurahDetail(int surahNumber) async {
-    final versesCount = quran.getVerseCount(surahNumber);
-    final verses = List.generate(versesCount, (index) {
-      final ayahNumber = index + 1;
-      return Ayah(
-        id: ayahNumber,
-        text: quran.getVerse(surahNumber, ayahNumber, verseEndSymbol: true),
-        // The package provides translations. Default is Saheeh International.
-        translation: quran.getVerseTranslation(surahNumber, ayahNumber),
-        transliteration: '',
-      );
+  Future<List<Surah>> getSurahsFromData() async {
+    await _loadData();
+    Map<int, Surah> surahs = {};
+    _cachedData!.forEach((pageStr, data) {
+      final int page = int.parse(pageStr);
+      final List verses = data['verses'];
+      for (var v in verses) {
+        int id = v['surah'] as int;
+        if (!surahs.containsKey(id)) {
+          surahs[id] = Surah(
+            id: id,
+            name: v['surahName'] as String,
+            transliteration: '',
+            translation: '',
+            type: '',
+            total_verses: 0,
+            startPage: page,
+          );
+        }
+      }
     });
+    
+    final list = surahs.values.toList();
+    list.sort((a, b) => a.id.compareTo(b.id));
+    return list;
+  }
 
-    return SurahDetail(
-      id: surahNumber,
-      name: quran.getSurahNameArabic(surahNumber),
-      transliteration: quran.getSurahName(surahNumber),
-      translation: quran.getSurahNameEnglish(surahNumber),
-      type: quran.getPlaceOfRevelation(surahNumber) == 'Makkah' ? 'meccan' : 'medinan',
-      totalVerses: versesCount,
-      verses: verses,
-    );
+  Future<QuranPage> getPage(int pageNumber) async {
+    await _loadData();
+    final pageData = _cachedData![pageNumber.toString()];
+    return QuranPage.fromJson(pageNumber, pageData as Map<String, dynamic>);
   }
 }

@@ -5,6 +5,7 @@ class Surah {
   final String translation;
   final String type;
   final int totalVerses;
+  final int startPage;
 
   Surah({
     required this.id,
@@ -13,6 +14,7 @@ class Surah {
     required this.translation,
     required this.type,
     required this.totalVerses,
+    required this.startPage,
   });
 
   factory Surah.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class Surah {
       translation: json['translation'] as String,
       type: json['type'] as String,
       totalVerses: json['total_verses'] as int,
+      startPage: json['start_page'] as int? ?? 1,
     );
   }
 }

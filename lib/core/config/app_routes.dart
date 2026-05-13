@@ -8,7 +8,7 @@ import '../../features/home/presentation/pages/article_detail_page.dart';
 import '../../features/home/presentation/pages/favorites_page.dart';
 import '../../features/home/domain/content_model.dart';
 import '../../features/quran/presentation/pages/surah_list_page.dart';
-import '../../features/quran/presentation/pages/surah_detail_page.dart';
+import '../../features/quran/presentation/pages/mushaf_page_view.dart';
 
 class AppRoutes {
   static const String home = '/';
@@ -68,8 +68,8 @@ class AppRoutes {
       GoRoute(
         path: quranDetail,
         builder: (context, state) {
-          final surahNumber = state.extra as int;
-          return SurahDetailPage(surahNumber: surahNumber);
+          final initialPage = state.extra as int;
+          return MushafPageView(initialPage: initialPage);
         },
       ),
     ],

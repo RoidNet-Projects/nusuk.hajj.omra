@@ -57,7 +57,6 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   http: ^1.6.0
-  quran: ^1.4.1
   vibration: ^3.1.8
   audioplayers: ^6.6.0
 
@@ -95,6 +94,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/app-style.png
+    - assets/quran_pages.json
 
   fonts:
     - family: Almarai
