@@ -11,6 +11,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/config/app_routes.dart';
 import '../providers/slider_provider.dart';
+import '../../domain/content_model.dart';
+import '../../data/mock_content.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -158,13 +160,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Widget _buildCategoriesGrid() {
-    final categories = [
-      {'title': 'الحج والعمرة', 'icon': AppAssets.catHajjUmrah},
-      {'title': 'دعاء وأذكار', 'icon': AppAssets.catDuaAzkar},
-      {'title': 'مسائل هامة', 'icon': AppAssets.catImportantIssues},
-      {'title': 'مواقع هامة', 'icon': AppAssets.catImportantSites},
-    ];
-
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -181,10 +176,10 @@ class _HomePageState extends ConsumerState<HomePage> {
               mainAxisSpacing: 16,
               childAspectRatio: 1.1,
             ),
-            itemCount: categories.length,
+            itemCount: mockCategories.length,
             itemBuilder: (context, index) {
-              final cat = categories[index];
-              return _buildCategoryCard(cat['title']!, cat['icon']!);
+              final cat = mockCategories[index];
+              return _buildCategoryCard(cat);
             },
           ),
         ],
@@ -192,18 +187,23 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Widget _buildCategoryCard(String title, String icon) {
+  Widget _buildCategoryCard(Category category) {
     return Card(
       elevation: 4,
       child: InkWell(
-        onTap: () {},
+        onTap: () {
+          context.push(
+            AppRoutes.subCategories,
+            extra: category,
+          );
+        },
         borderRadius: BorderRadius.circular(16),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(icon, height: 60),
+            Image.asset(category.icon, height: 60),
             const SizedBox(height: 12),
-            Text(title, style: AppTypography.bodyLarge),
+            Text(category.title, style: AppTypography.bodyLarge),
           ],
         ),
       ),
