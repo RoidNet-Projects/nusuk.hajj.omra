@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../config/app_config.dart';
 
 class DoubleBackToCloseWrapper extends StatefulWidget {
   final Widget child;
-  final bool isRoot;
+  final bool canPop;
+  final VoidCallback? onPop;
 
   const DoubleBackToCloseWrapper({
     super.key,
     required this.child,
-    this.isRoot = false,
+    this.canPop = false,
+    this.onPop,
   });
 
   @override
@@ -21,13 +22,22 @@ class _DoubleBackToCloseWrapperState extends State<DoubleBackToCloseWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.isRoot) return widget.child;
-
     return PopScope(
-      canPop: false,
+      canPop: false, // Always intercept to handle custom logic
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
 
+        // If the inner navigator can pop, perform the pop
+        if (widget.canPop) {
+          if (widget.onPop != null) {
+            widget.onPop!();
+          } else {
+            Navigator.of(context).maybePop();
+          }
+          return;
+        }
+
+        // Double back to exit logic
         final now = DateTime.now();
         if (_lastBackPress == null ||
             now.difference(_lastBackPress!) > const Duration(seconds: 2)) {

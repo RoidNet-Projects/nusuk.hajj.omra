@@ -424,7 +424,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               style: TextStyle(
                 fontSize: 10, 
                 fontWeight: FontWeight.bold,
-                color: color != null ? color : null,
+                color: color,
               ),
             ),
           ),
