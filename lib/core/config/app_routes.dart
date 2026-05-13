@@ -11,6 +11,7 @@ import '../../features/home/presentation/pages/favorites_page.dart';
 import '../../features/home/domain/content_model.dart';
 import '../../features/quran/presentation/pages/surah_list_page.dart';
 import '../../features/quran/presentation/pages/mushaf_page_view.dart';
+import '../../features/exploration/presentation/pages/exploration_page.dart';
 
 class AppRoutes {
   static const String home = '/';
@@ -22,6 +23,7 @@ class AppRoutes {
   static const String favorites = '/favorites';
   static const String quran = '/quran';
   static const String quranDetail = '/quran/detail';
+  static const String exploration = '/exploration';
 
   static final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -104,6 +106,11 @@ class AppRoutes {
         path: settings,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: exploration,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ExplorationPage(),
       ),
     ],
   );

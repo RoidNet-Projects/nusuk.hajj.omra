@@ -367,48 +367,59 @@ class _HomePageState extends ConsumerState<HomePage> {
         children: [
           const Text('خدمات سريعة', style: AppTypography.h2),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildServiceItem('تصاريح الحج', Icons.assignment_turned_in),
-              _buildServiceItem('المواصلات', Icons.directions_bus),
-              _buildServiceItem('السكن', Icons.hotel),
-              _buildServiceItem('الدعم', Icons.headset_mic),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildServiceItem('المستكشف', Icons.map_outlined, () => context.push(AppRoutes.exploration)),
+                const SizedBox(width: 20),
+                _buildServiceItem('تصاريح الحج', Icons.assignment_turned_in, () {}),
+                const SizedBox(width: 20),
+                _buildServiceItem('المواصلات', Icons.directions_bus, () {}),
+                const SizedBox(width: 20),
+                _buildServiceItem('السكن', Icons.hotel, () {}),
+                const SizedBox(width: 20),
+                _buildServiceItem('الدعم', Icons.headset_mic, () {}),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildServiceItem(String title, IconData icon) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 5,
-                offset: const Offset(0, 2),
-              ),
-            ],
+  Widget _buildServiceItem(String title, IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(50),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 5,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(icon, color: AppColors.primary, size: 24),
           ),
-          child: Icon(icon, color: AppColors.primary, size: 24),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: 70,
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: 70,
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
