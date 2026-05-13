@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CurrencyRate {
   final String code;
@@ -14,40 +15,74 @@ class CurrencyRate {
     required this.flag,
     required this.rate,
   });
+
+  Map<String, dynamic> toJson() => {
+    'code': code,
+    'name': name,
+    'flag': flag,
+    'rate': rate,
+  };
+
+  factory CurrencyRate.fromJson(Map<String, dynamic> json) => CurrencyRate(
+    code: json['code'],
+    name: json['name'],
+    flag: json['flag'],
+    rate: (json['rate'] as num).toDouble(),
+  );
 }
 
 final currencyRatesProvider = FutureProvider<List<CurrencyRate>>((ref) async {
-  final response = await http.get(Uri.parse('https://open.er-api.com/v6/latest/SAR'));
+  const cacheKey = 'cached_currency_rates';
+  final prefs = await SharedPreferences.getInstance();
   
-  if (response.statusCode == 200) {
-    final data = json.decode(response.body);
-    final rates = data['rates'] as Map<String, dynamic>;
+  try {
+    final response = await http.get(Uri.parse('https://open.er-api.com/v6/latest/SAR')).timeout(const Duration(seconds: 5));
     
-    final targets = [
-      {'code': 'EUR', 'name': 'اليورو', 'flag': '🇪🇺'},
-      {'code': 'TRY', 'name': 'الليرة التركية', 'flag': '🇹🇷'},
-      {'code': 'USD', 'name': 'الدولار الأمريكي', 'flag': '🇺🇸'},
-      {'code': 'EGP', 'name': 'الجنية المصري', 'flag': '🇪🇬'},
-      {'code': 'AED', 'name': 'الدرهم الإماراتي', 'flag': '🇦🇪'},
-      {'code': 'KWD', 'name': 'الدينار الكويتي', 'flag': '🇰🇼'},
-      {'code': 'SYP', 'name': 'الليرة السورية', 'flag': '🇸🇾'},
-      {'code': 'DZD', 'name': 'الدينار الجزائري', 'flag': '🇩🇿'},
-      {'code': 'MAD', 'name': 'الدرهم المغربي', 'flag': '🇲🇦'},
-      {'code': 'QAR', 'name': 'الريال القطري', 'flag': '🇶🇦'},
-      {'code': 'JOD', 'name': 'الدينار الأردني', 'flag': '🇯🇴'},
-      {'code': 'OMR', 'name': 'الريال العماني', 'flag': '🇴🇲'},
-      {'code': 'BHD', 'name': 'الدينار البحريني', 'flag': '🇧🇭'},
-    ];
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      final rates = data['rates'] as Map<String, dynamic>;
+      
+      final targets = [
+        {'code': 'EUR', 'name': 'اليورو', 'flag': '🇪🇺'},
+        {'code': 'TRY', 'name': 'الليرة التركية', 'flag': '🇹🇷'},
+        {'code': 'USD', 'name': 'الدولار الأمريكي', 'flag': '🇺🇸'},
+        {'code': 'EGP', 'name': 'الجنية المصري', 'flag': '🇪🇬'},
+        {'code': 'AED', 'name': 'الدرهم الإماراتي', 'flag': '🇦🇪'},
+        {'code': 'KWD', 'name': 'الدينار الكويتي', 'flag': '🇰🇼'},
+        {'code': 'SYP', 'name': 'الليرة السورية', 'flag': '🇸🇾'},
+        {'code': 'DZD', 'name': 'الدينار الجزائري', 'flag': '🇩🇿'},
+        {'code': 'MAD', 'name': 'الدرهم المغربي', 'flag': '🇲🇦'},
+        {'code': 'QAR', 'name': 'الريال القطري', 'flag': '🇶🇦'},
+        {'code': 'JOD', 'name': 'الدينار الأردني', 'flag': '🇯🇴'},
+        {'code': 'OMR', 'name': 'الريال العماني', 'flag': '🇴🇲'},
+        {'code': 'BHD', 'name': 'الدينار البحريني', 'flag': '🇧🇭'},
+      ];
 
-    return targets.map((t) {
-      return CurrencyRate(
-        code: t['code']!,
-        name: t['name']!,
-        flag: t['flag']!,
-        rate: (rates[t['code']] as num).toDouble(),
-      );
-    }).toList();
-  } else {
-    throw Exception('Failed to load currency rates');
+      final result = targets.map((t) {
+        return CurrencyRate(
+          code: t['code']!,
+          name: t['name']!,
+          flag: t['flag']!,
+          rate: (rates[t['code']] as num).toDouble(),
+        );
+      }).toList();
+
+      // Save to cache
+      final jsonList = result.map((e) => e.toJson()).toList();
+      await prefs.setString(cacheKey, json.encode(jsonList));
+      
+      return result;
+    }
+  } catch (e) {
+    // Silently handle error and move to cache
   }
+
+  // If we reach here, either fetch failed or returned non-200
+  final cachedData = prefs.getString(cacheKey);
+  if (cachedData != null) {
+    final List<dynamic> decoded = json.decode(cachedData);
+    return decoded.map((e) => CurrencyRate.fromJson(e)).toList();
+  }
+
+  throw Exception('تعذر جلب البيانات وليس هناك نسخة محفوظة');
 });
