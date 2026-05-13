@@ -110,7 +110,6 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          flutter clean
           flutter pub get
 
       # --- Build Bundle (AAB) ---
