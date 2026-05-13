@@ -5,6 +5,7 @@ import '../../domain/content_model.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/config/app_routes.dart';
+import '../../../../core/constants/app_assets.dart';
 
 class SubCategoriesPage extends StatelessWidget {
   final Category category;
@@ -15,18 +16,62 @@ class SubCategoriesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(category.title, style: AppTypography.h2),
-        centerTitle: true,
-      ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(20),
-        itemCount: category.subCategories.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 16),
-        itemBuilder: (context, index) {
-          final subCat = category.subCategories[index];
-          return _buildSubCategoryCard(context, subCat, index);
-        },
+      body: Stack(
+        children: [
+          // Background Pattern
+          Positioned.fill(
+            child: Image.asset(
+              AppAssets.islamicBg,
+              fit: BoxFit.cover,
+              opacity: const AlwaysStoppedAnimation(0.08),
+            ),
+          ),
+
+          CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                expandedHeight: 200,
+                pinned: true,
+                flexibleSpace: FlexibleSpaceBar(
+                  title: Text(category.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(AppAssets.hero, fit: BoxFit.cover),
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withValues(alpha: 0.7),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.all(20),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final subCat = category.subCategories[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _buildSubCategoryCard(context, subCat, index),
+                      );
+                    },
+                    childCount: category.subCategories.length,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

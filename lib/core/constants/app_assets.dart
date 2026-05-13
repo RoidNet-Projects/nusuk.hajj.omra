@@ -5,6 +5,7 @@ class AppAssets {
   static const String hero = '$_iconsPath/hero.webp';
   static const String sabah = '$_iconsPath/sabah.webp';
   static const String pattern = 'assets/icons/pattern.png';
+  static const String islamicBg = '$_iconsPath/islamic_bg.png';
 
   // Categories
   static const String catHajjUmrah = '$_iconsPath/2.webp';

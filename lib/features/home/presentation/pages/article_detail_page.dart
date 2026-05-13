@@ -14,82 +14,100 @@ class ArticleDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(article.title, style: AppTypography.h2),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share_outlined),
-            onPressed: () {
-              Share.share('${article.title}\n\n${article.content}');
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.favorite_border),
-            onPressed: () {},
-          ),
-        ],
-      ),
       body: Stack(
         children: [
           // Background Pattern
-          Opacity(
-            opacity: 0.1,
+          Positioned.fill(
             child: Image.asset(
-              AppAssets.pattern,
-              width: double.infinity,
-              height: double.infinity,
+              AppAssets.islamicBg,
               fit: BoxFit.cover,
-              repeat: ImageRepeat.repeat,
+              opacity: const AlwaysStoppedAnimation(0.08),
             ),
           ),
-          SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AppColors.secondary.withValues(alpha: 0.3), width: 1),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.05),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
+
+          CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                expandedHeight: 200,
+                pinned: true,
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.share_outlined, color: Colors.white),
+                    onPressed: () {
+                      SharePlus.instance.share(ShareParams(text: '${article.title}\n\n${article.content}'));
+                    },
                   ),
-                  child: Column(
+                  IconButton(
+                    icon: const Icon(Icons.favorite_border, color: Colors.white),
+                    onPressed: () {},
+                  ),
+                ],
+                flexibleSpace: FlexibleSpaceBar(
+                  title: Text(article.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                  background: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      // Ornament at the top
-                      Icon(Icons.mosque_outlined, color: AppColors.secondary.withValues(alpha: 0.5), size: 40),
-                      const SizedBox(height: 20),
-                      Text(
-                        article.content,
-                        style: AppTypography.bodyLarge.copyWith(
-                          height: 2.0,
-                          fontSize: 18,
-                          color: AppColors.textPrimary,
+                      Image.asset(AppAssets.hero, fit: BoxFit.cover),
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withValues(alpha: 0.7),
+                            ],
+                          ),
                         ),
-                        textAlign: TextAlign.justify,
-                        textDirection: TextDirection.rtl,
-                      ),
-                      const SizedBox(height: 20),
-                      // Ornament at the bottom
-                      Transform.rotate(
-                        angle: 3.14159,
-                        child: Icon(Icons.mosque_outlined, color: AppColors.secondary.withValues(alpha: 0.5), size: 40),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 30),
-              ],
-            ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: AppColors.secondary.withValues(alpha: 0.3), width: 1),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.05),
+                          blurRadius: 20,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(Icons.mosque_outlined, color: AppColors.secondary.withValues(alpha: 0.5), size: 40),
+                        const SizedBox(height: 20),
+                        Text(
+                          article.content,
+                          style: AppTypography.bodyLarge.copyWith(
+                            height: 2.0,
+                            fontSize: 18,
+                            color: AppColors.textPrimary,
+                          ),
+                          textAlign: TextAlign.justify,
+                          textDirection: TextDirection.rtl,
+                        ),
+                        const SizedBox(height: 20),
+                        Transform.rotate(
+                          angle: 3.14159,
+                          child: Icon(Icons.mosque_outlined, color: AppColors.secondary.withValues(alpha: 0.5), size: 40),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 30)),
+            ],
           ),
         ],
       ),

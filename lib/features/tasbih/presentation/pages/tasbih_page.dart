@@ -47,10 +47,10 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
         children: [
           Positioned.fill(
             child: Opacity(
-              opacity: 0.05,
+              opacity: 0.08,
               child: Image.asset(
-                AppAssets.sabah,
-                fit: BoxFit.contain,
+                AppAssets.islamicBg,
+                fit: BoxFit.cover,
               ),
             ),
           ),
