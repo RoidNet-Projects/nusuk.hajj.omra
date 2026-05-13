@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../data/poi_data.dart';
-import '../data/virtual_tour_data.dart';
+import '../../data/poi_data.dart';
+import '../../data/virtual_tour_data.dart';
 import '../widgets/osm_map_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -83,7 +83,7 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, -5),
           ),
@@ -133,10 +133,10 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Colors.transparent,
-                Colors.black.withOpacity(0.8),
-              ],
+                  colors: [
+                  Colors.transparent,
+                  Colors.black.withValues(alpha: 0.8),
+                ],
             ),
           ),
           padding: const EdgeInsets.all(12),

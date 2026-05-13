@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../data/poi_data.dart';
-import '../domain/models/map_poi.dart';
+import '../../domain/models/map_poi.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class OsmMapView extends StatefulWidget {
@@ -119,7 +118,7 @@ class _OsmMapViewState extends State<OsmMapView> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: _getCategoryColor(poi.category).withOpacity(0.1),
+                      color: _getCategoryColor(poi.category).withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(poi.icon, color: _getCategoryColor(poi.category)),
