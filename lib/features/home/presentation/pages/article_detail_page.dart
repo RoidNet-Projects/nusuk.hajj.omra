@@ -226,7 +226,7 @@ class ArticleDetailPage extends ConsumerWidget {
                 const SizedBox(width: 12),
                 IconButton(
                   onPressed: () {
-                    Share.share(content);
+                    SharePlus.instance.share(ShareParams(text: content));
                   },
                   icon: const Icon(Icons.share, size: 20, color: AppColors.primary),
                   style: IconButton.styleFrom(

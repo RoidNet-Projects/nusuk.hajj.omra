@@ -27,7 +27,7 @@ class QuranRepository {
             transliteration: '',
             translation: '',
             type: '',
-            total_verses: 0,
+            totalVerses: 0,
             startPage: page,
           );
         }

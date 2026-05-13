@@ -26,17 +26,13 @@ class _HomePageState extends ConsumerState<HomePage> {
     int _currentIndex = 0;
     final PageController _pageController = PageController();
     final ScrollController _scrollController = ScrollController();
-    double _scrollOffset = 0;
+
     Timer? _sliderTimer;
 
     @override
     void initState() {
       super.initState();
-      _scrollController.addListener(() {
-        setState(() {
-          _scrollOffset = _scrollController.offset;
-        });
-      });
+
       _startSliderTimer();
     }
 
