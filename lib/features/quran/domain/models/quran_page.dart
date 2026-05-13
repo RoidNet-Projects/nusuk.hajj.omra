@@ -23,6 +23,7 @@ class QuranVerse {
   final String text;
   final String surahName;
   final bool isFirstAyah;
+  final int? totalVerses;
 
   QuranVerse({
     required this.surah,
@@ -30,15 +31,17 @@ class QuranVerse {
     required this.text,
     required this.surahName,
     required this.isFirstAyah,
+    this.totalVerses,
   });
 
-  factory QuranVerse.fromJson(Map<String, dynamic> json) {
+  factory QuranVerse.fromJson(Map<String, dynamic> json, {int? totalVerses}) {
     return QuranVerse(
       surah: json['surah'] as int,
       ayah: json['ayah'] as int,
       text: json['text'] as String,
       surahName: json['surahName'] as String,
       isFirstAyah: json['isFirstAyah'] as bool,
+      totalVerses: totalVerses,
     );
   }
 }

@@ -15,6 +15,7 @@ import '../providers/slider_provider.dart';
 import '../../domain/content_model.dart';
 import '../../data/mock_content.dart';
 import '../widgets/currency_exchange_block.dart';
+import '../widgets/live_broadcast_block.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -153,6 +154,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     children: [
                       _buildCategoriesGrid(),
                       _buildTasbihBanner(),
+                      const LiveBroadcastBlock(),
                       _buildQuickServices(),
                       const CurrencyExchangeBlock(),
                       const SizedBox(height: 40),
@@ -371,7 +373,11 @@ class _HomePageState extends ConsumerState<HomePage> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                _buildServiceItem('النجدة (SOS)', Icons.emergency, () => _showEmergencyBottomSheet(), color: AppColors.error),
+                const SizedBox(width: 20),
                 _buildServiceItem('المستكشف', Icons.map_outlined, () => context.push(AppRoutes.exploration)),
+                const SizedBox(width: 20),
+                _buildServiceItem('صرف العملات', Icons.currency_exchange, () => context.push(AppRoutes.currency)),
                 const SizedBox(width: 20),
                 _buildServiceItem('تصاريح الحج', Icons.assignment_turned_in, () {}),
                 const SizedBox(width: 20),
@@ -388,7 +394,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Widget _buildServiceItem(String title, IconData icon, VoidCallback onTap) {
+  Widget _buildServiceItem(String title, IconData icon, VoidCallback onTap, {Color? color}) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(50),
@@ -407,7 +413,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ],
             ),
-            child: Icon(icon, color: AppColors.primary, size: 24),
+            child: Icon(icon, color: color ?? AppColors.primary, size: 24),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -415,11 +421,96 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 10, 
+                fontWeight: FontWeight.bold,
+                color: color != null ? color : null,
+              ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  void _showEmergencyBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  'أرقام الطوارئ (بدون إنترنت)',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.error,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              _buildEmergencyItem('رقم الطوارئ الموحد (مكة والمدينة)', '911', Icons.emergency_share),
+              _buildEmergencyItem('الإسعاف (الهلال الأحمر)', '997', Icons.medical_services),
+              _buildEmergencyItem('وزارة الحج (إرشاد المفقودين)', '1966', Icons.person_search),
+              _buildEmergencyItem('أمن الطرق', '996', Icons.local_police),
+              _buildEmergencyItem('الشرطة', '999', Icons.policy),
+              _buildEmergencyItem('الدفاع المدني (حريق وإنقاذ)', '998', Icons.fire_truck),
+              _buildEmergencyItem('استشارات صحية (وزارة الصحة)', '937', Icons.health_and_safety),
+              const SizedBox(height: 30),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildEmergencyItem(String title, String number, IconData icon) {
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppColors.error.withValues(alpha: 0.1),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: AppColors.error, size: 24),
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+      subtitle: Text(number, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.error,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: const Text(
+          'اتصال',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+        ),
+      ),
+      onTap: () async {
+        final uri = Uri.parse('tel:$number');
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri);
+        }
+      },
     );
   }
 

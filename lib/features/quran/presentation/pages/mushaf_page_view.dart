@@ -64,45 +64,87 @@ class MushafPage extends ConsumerWidget {
 
     return pageAsync.when(
       data: (page) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         decoration: BoxDecoration(
+          color: const Color(0xFFFDF7E9),
           image: DecorationImage(
             image: AssetImage(AppAssets.islamicBg),
-            opacity: 0.05,
+            opacity: 0.03,
             fit: BoxFit.cover,
           ),
         ),
-        child: Column(
+        child: Stack(
           children: [
-            Expanded(
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown, // Scale down content if it exceeds screen height
-                  child: SizedBox(
-                    width: MediaQuery.of(context).size.width - 40,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: _buildPageContent(page),
-                    ),
+            // Decorative Islamic Frame
+            Positioned.fill(
+              child: Container(
+                margin: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                    width: 2,
                   ),
+                  borderRadius: BorderRadius.circular(15),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Text(
-                '$pageNumber',
-                style: const TextStyle(
-                  fontFamily: 'Almarai',
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
+            Positioned.fill(
+              child: Container(
+                margin: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    width: 1,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
                 ),
+              ),
+            ),
+
+            // Content
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: MediaQuery.of(context).size.width - 40,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: _buildPageContent(page),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  // Stylized Page Number
+                  const SizedBox(height: 5),
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(Icons.brightness_low, color: AppColors.primary.withValues(alpha: 0.2), size: 50),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.primary.withValues(alpha: 0.4), width: 1.5),
+                        ),
+                        child: Text(
+                          '$pageNumber',
+                          style: const TextStyle(
+                            fontFamily: 'Almarai',
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
@@ -120,17 +162,17 @@ class MushafPage extends ConsumerWidget {
     for (var verse in page.verses) {
       if (currentSurah != verse.surah) {
         currentSurah = verse.surah;
-        content.add(_buildSurahHeader(verse.surahName));
+        content.add(_buildSurahHeader(verse.surahName, verse.totalVerses));
         if (verse.surah != 1 && verse.surah != 9 && verse.isFirstAyah) {
           content.add(const Padding(
-            padding: EdgeInsets.symmetric(vertical: 10),
+            padding: EdgeInsets.symmetric(vertical: 8),
             child: Text(
               'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Uthmani',
-                fontSize: 26,
-                color: AppColors.textPrimary,
+                fontSize: 28,
+                color: Color(0xFF2D2D2D),
               ),
             ),
           ));
@@ -138,16 +180,16 @@ class MushafPage extends ConsumerWidget {
       }
       
       content.add(Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Text(
           verse.text,
           textAlign: TextAlign.center,
           textDirection: TextDirection.rtl,
           style: const TextStyle(
             fontFamily: 'Uthmani',
-            fontSize: 24,
-            height: 1.8,
-            color: AppColors.textPrimary,
+            fontSize: 26,
+            height: 1.6,
+            color: Color(0xFF2D2D2D),
           ),
         ),
       ));
@@ -155,25 +197,61 @@ class MushafPage extends ConsumerWidget {
     return content;
   }
 
-  Widget _buildSurahHeader(String name) {
+  Widget _buildSurahHeader(String name, int? verseCount) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      margin: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 1),
-      ),
-      child: Text(
-        'سورة $name',
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontFamily: 'Almarai',
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: AppColors.primary,
-        ),
+      margin: const EdgeInsets.symmetric(vertical: 12),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Divider(color: AppColors.primary.withValues(alpha: 0.2), thickness: 1),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDF7E9),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'سورة $name',
+                  style: const TextStyle(
+                    fontFamily: 'Almarai',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1B5E20), // Dark green
+                  ),
+                ),
+                if (verseCount != null) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 1,
+                    height: 15,
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '$verseCount آية',
+                    style: TextStyle(
+                      fontFamily: 'Almarai',
+                      fontSize: 12,
+                      color: AppColors.primary.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

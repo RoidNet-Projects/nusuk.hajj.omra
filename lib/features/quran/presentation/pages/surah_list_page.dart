@@ -95,7 +95,7 @@ class SurahListPage extends ConsumerWidget {
           style: AppTypography.h3.copyWith(color: AppColors.primary),
         ),
         subtitle: Text(
-          'بداية السورة: صفحة ${surah.startPage}',
+          'بداية السورة: ${surah.startPage} صفحة',
           style: AppTypography.labelSmall,
         ),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.primary),

@@ -56,6 +56,7 @@ final currencyRatesProvider = FutureProvider<List<CurrencyRate>>((ref) async {
         {'code': 'JOD', 'name': 'الدينار الأردني', 'flag': '🇯🇴'},
         {'code': 'OMR', 'name': 'الريال العماني', 'flag': '🇴🇲'},
         {'code': 'BHD', 'name': 'الدينار البحريني', 'flag': '🇧🇭'},
+        {'code': 'LYD', 'name': 'الدينار الليبي', 'flag': '🇱🇾'},
       ];
 
       final result = targets.map((t) {

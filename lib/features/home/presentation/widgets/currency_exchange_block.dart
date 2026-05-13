@@ -5,6 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../providers/currency_provider.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/config/app_routes.dart';
 
 class CurrencyExchangeBlock extends ConsumerWidget {
   const CurrencyExchangeBlock({super.key});
@@ -48,42 +50,56 @@ class CurrencyExchangeBlock extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.currency_exchange, color: AppColors.primary, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          'أسعار الصرف اليوم',
-                          style: AppTypography.h3,
-                        ),
-                      ],
-                    ),
-                    Text(
-                      '1 ريال سعودي',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.secondary,
-                        fontWeight: FontWeight.bold,
+                InkWell(
+                  onTap: () => context.push(AppRoutes.currency),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.currency_exchange, color: AppColors.primary, size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            'أسعار الصرف اليوم',
+                            style: AppTypography.h3,
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      Row(
+                        children: [
+                          Text(
+                            'عرض الكل',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColors.secondary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Icon(Icons.arrow_forward_ios, size: 10, color: AppColors.secondary),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 ratesAsync.when(
-                  data: (rates) => SizedBox(
-                    height: 100,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: rates.length,
-                      separatorBuilder: (context, index) => const SizedBox(width: 12),
+                  data: (rates) {
+                    final displayRates = rates.take(4).toList(); // Show first 4 on home
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 1.4,
+                      ),
+                      itemCount: displayRates.length,
                       itemBuilder: (context, index) {
-                        final rate = rates[index];
+                        final rate = displayRates[index];
                         return _buildRateItem(context, rate);
                       },
-                    ),
-                  ),
+                    );
+                  },
                   loading: () => const Center(
                     child: Padding(
                       padding: EdgeInsets.all(20),
@@ -104,7 +120,6 @@ class CurrencyExchangeBlock extends ConsumerWidget {
 
   Widget _buildRateItem(BuildContext context, CurrencyRate rate) {
     return Container(
-      width: 110,
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(16),
@@ -114,7 +129,7 @@ class CurrencyExchangeBlock extends ConsumerWidget {
         onTap: () => _showConversionDialog(context, rate),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -126,25 +141,25 @@ class CurrencyExchangeBlock extends ConsumerWidget {
                   Text(
                     rate.code,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 rate.name,
-                style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                style: const TextStyle(fontSize: 9, color: AppColors.textSecondary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 rate.rate.toStringAsFixed(3),
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
                 ),

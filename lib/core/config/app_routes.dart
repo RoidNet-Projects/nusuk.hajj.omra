@@ -11,7 +11,9 @@ import '../../features/home/presentation/pages/favorites_page.dart';
 import '../../features/home/domain/content_model.dart';
 import '../../features/quran/presentation/pages/surah_list_page.dart';
 import '../../features/quran/presentation/pages/mushaf_page_view.dart';
+import '../../features/home/presentation/pages/currency_page.dart';
 import '../../features/exploration/presentation/pages/exploration_page.dart';
+import '../../features/live_stream/presentation/pages/live_stream_page.dart';
 
 class AppRoutes {
   static const String home = '/';
@@ -24,8 +26,14 @@ class AppRoutes {
   static const String quran = '/quran';
   static const String quranDetail = '/quran/detail';
   static const String exploration = '/exploration';
+  static const String currency = '/currency';
+  static const String liveStream = '/live-stream';
 
   static final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> _homeNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'home');
+  static final GlobalKey<NavigatorState> _favoritesNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'favorites');
+  static final GlobalKey<NavigatorState> _tasbihNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'tasbih');
+  static final GlobalKey<NavigatorState> _quranNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'quran');
 
   static final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -37,6 +45,7 @@ class AppRoutes {
         },
         branches: [
           StatefulShellBranch(
+            navigatorKey: _homeNavigatorKey,
             routes: [
               GoRoute(
                 path: home,
@@ -68,6 +77,7 @@ class AppRoutes {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: _favoritesNavigatorKey,
             routes: [
               GoRoute(
                 path: favorites,
@@ -76,6 +86,7 @@ class AppRoutes {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: _tasbihNavigatorKey,
             routes: [
               GoRoute(
                 path: tasbih,
@@ -84,6 +95,7 @@ class AppRoutes {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: _quranNavigatorKey,
             routes: [
               GoRoute(
                 path: quran,
@@ -111,6 +123,16 @@ class AppRoutes {
         path: exploration,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const ExplorationPage(),
+      ),
+      GoRoute(
+        path: currency,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CurrencyPage(),
+      ),
+      GoRoute(
+        path: liveStream,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const LiveStreamPage(),
       ),
     ],
   );
