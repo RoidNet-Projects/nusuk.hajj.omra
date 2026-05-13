@@ -46,35 +46,32 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   void _onNavTap(int index) {
     setState(() => _currentIndex = index);
-    if (index == 2) {
+    if (index == 1) {
+      context.push(AppRoutes.favorites);
+    } else if (index == 2) {
       context.push(AppRoutes.tasbih);
     } else if (index == 3) {
-      context.push(AppRoutes.settings);
+      context.push(AppRoutes.quran);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBodyBehindAppBar: true,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(AppConfig.appNameAr),
         centerTitle: true,
-        backgroundColor: Colors.white.withValues(alpha: _scrollOffset > 50 ? 0.9 : 0.0),
-        elevation: _scrollOffset > 50 ? 4 : 0,
-        foregroundColor: _scrollOffset > 50 ? AppColors.primary : Colors.white,
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: _scrollOffset > 50 ? null : LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.black.withValues(alpha: 0.5),
-                Colors.transparent,
-              ],
-            ),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        foregroundColor: AppColors.primary,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () => context.push(AppRoutes.settings),
           ),
-        ),
+        ],
+        // Standardized AppBar style
       ),
       body: Stack(
         children: [
@@ -83,44 +80,40 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: Image.asset(
               AppAssets.islamicBg,
               fit: BoxFit.cover,
-              opacity: const AlwaysStoppedAnimation(0.1),
+              opacity: const AlwaysStoppedAnimation(0.08),
             ),
           ),
 
-          // Background Layer: Slider
+          // Background Layer: Slider (Fixed at top, scrolls away with offset)
           Positioned(
-            top: 0,
+            top: -_scrollOffset * 0.5, // Parallax effect
             left: 0,
             right: 0,
-            height: 350,
-            child: Opacity(
-              opacity: (1 - (_scrollOffset / 300)).clamp(0.0, 1.0),
-              child: _buildSlider(),
-            ),
+            height: 300,
+            child: _buildSlider(),
           ),
 
           // Foreground Layer: Content
           CustomScrollView(
             controller: _scrollController,
             slivers: [
-              const SliverToBoxAdapter(child: SizedBox(height: 280)),
+              const SliverToBoxAdapter(child: SizedBox(height: 250)),
               SliverToBoxAdapter(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.background.withValues(alpha: 0.9),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                    color: AppColors.background,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.1),
-                        blurRadius: 15,
+                        blurRadius: 10,
                         offset: const Offset(0, -5),
                       ),
                     ],
                   ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
                       _buildCategoriesGrid(),
                       _buildTasbihBanner(),
                       _buildQuickServices(),
@@ -163,7 +156,6 @@ class _HomePageState extends ConsumerState<HomePage> {
               );
             },
           ),
-          // Gradient overlay for text readability
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
@@ -171,24 +163,24 @@ class _HomePageState extends ConsumerState<HomePage> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withValues(alpha: 0.3),
+                    Colors.black.withValues(alpha: 0.2),
                     Colors.transparent,
-                    Colors.black.withValues(alpha: 0.5),
+                    Colors.black.withValues(alpha: 0.4),
                   ],
                 ),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(bottom: 80),
+            padding: const EdgeInsets.only(bottom: 60),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
                 items.length,
                 (index) => Container(
-                  width: 8,
-                  height: 8,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white.withValues(alpha: 0.8),
@@ -226,9 +218,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              childAspectRatio: 1.1,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.2,
             ),
             itemCount: mockCategories.length,
             itemBuilder: (context, index) {
@@ -242,9 +234,18 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Widget _buildCategoryCard(Category category) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: InkWell(
         onTap: () {
           context.push(
@@ -256,13 +257,13 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(category.icon, height: 60),
-            const SizedBox(height: 12),
-            Text(category.title, style: AppTypography.bodyLarge),
+            Image.asset(category.icon, height: 50),
+            const SizedBox(height: 8),
+            Text(category.title, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
           ],
         ),
       ),
-    ).animate().scale(delay: 100.ms, duration: 400.ms);
+    ).animate().scale(delay: 50.ms, duration: 300.ms);
   }
 
   Widget _buildTasbihBanner() {
@@ -275,8 +276,8 @@ class _HomePageState extends ConsumerState<HomePage> {
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -287,18 +288,17 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('المسبحة الإلكترونية', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                const Text('المسبحة الإلكترونية', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                const Text('سبح في أي وقت وفي أي مكان', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                const SizedBox(height: 16),
+                const Text('سبح في أي وقت وفي أي مكان', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () => context.push(AppRoutes.tasbih),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                   ),
                   child: const Text('ابدأ التسبيح الآن'),
                 ),
@@ -307,7 +307,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           Expanded(
             flex: 2,
-            child: Image.asset(AppAssets.sabah, height: 100),
+            child: Image.asset(AppAssets.sabah, height: 90),
           ),
         ],
       ),
@@ -326,9 +326,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _buildServiceItem('تصاريح الحج', Icons.assignment_turned_in),
-              _buildServiceItem('النقل والمواصلات', Icons.directions_bus),
+              _buildServiceItem('المواصلات', Icons.directions_bus),
               _buildServiceItem('السكن', Icons.hotel),
-              _buildServiceItem('الدعم والمساعدة', Icons.headset_mic),
+              _buildServiceItem('الدعم', Icons.headset_mic),
             ],
           ),
         ],
@@ -352,11 +352,11 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ],
           ),
-          child: Icon(icon, color: AppColors.primary),
+          child: Icon(icon, color: AppColors.primary, size: 24),
         ),
         const SizedBox(height: 8),
         SizedBox(
-          width: 80,
+          width: 70,
           child: Text(
             title,
             textAlign: TextAlign.center,
@@ -378,7 +378,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         BottomNavigationBarItem(icon: Icon(Icons.home), label: 'الرئيسية'),
         BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'المفضلة'),
         BottomNavigationBarItem(icon: Icon(Icons.radio_button_checked), label: 'المسبحة'),
-        BottomNavigationBarItem(icon: Icon(Icons.menu), label: 'المزيد'),
+        BottomNavigationBarItem(icon: Icon(Icons.menu_book), label: 'القرآن'),
       ],
     );
   }

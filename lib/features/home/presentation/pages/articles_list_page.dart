@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../domain/content_model.dart';
@@ -6,14 +7,15 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
+import '../providers/favorites_provider.dart';
 
-class ArticlesListPage extends StatelessWidget {
+class ArticlesListPage extends ConsumerWidget {
   final SubCategory subCategory;
 
   const ArticlesListPage({super.key, required this.subCategory});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
@@ -30,10 +32,15 @@ class ArticlesListPage extends StatelessWidget {
           CustomScrollView(
             slivers: [
               SliverAppBar(
-                expandedHeight: 200,
+                expandedHeight: 180,
                 pinned: true,
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.primary,
                 flexibleSpace: FlexibleSpaceBar(
-                  title: Text(subCategory.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                  title: Text(
+                    subCategory.title, 
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -45,7 +52,7 @@ class ArticlesListPage extends StatelessWidget {
                             end: Alignment.bottomCenter,
                             colors: [
                               Colors.transparent,
-                              Colors.black.withValues(alpha: 0.7),
+                              Colors.black.withValues(alpha: 0.6),
                             ],
                           ),
                         ),
@@ -55,14 +62,14 @@ class ArticlesListPage extends StatelessWidget {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final article = subCategory.articles[index];
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _buildArticleCard(context, article, index),
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildArticleCard(context, ref, article, index),
                       );
                     },
                     childCount: subCategory.articles.length,
@@ -76,17 +83,18 @@ class ArticlesListPage extends StatelessWidget {
     );
   }
 
-  Widget _buildArticleCard(BuildContext context, Article article, int index) {
+  Widget _buildArticleCard(BuildContext context, WidgetRef ref, Article article, int index) {
+    final isFav = ref.watch(favoritesProvider).contains(article.id);
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
-            offset: const Offset(0, 5),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -94,29 +102,43 @@ class ArticlesListPage extends StatelessWidget {
         onTap: () => context.push(AppRoutes.articleDetail, extra: article),
         borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.secondary.withValues(alpha: 0.1),
+                  color: AppColors.primary.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.description_outlined, color: AppColors.secondary),
+                child: Icon(
+                  isFav ? Icons.favorite : Icons.description_outlined,
+                  color: isFav ? Colors.red : AppColors.primary,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Text(
-                  article.title,
-                  style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.bold),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      article.title,
+                      style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'اضغط للقراءة والتفاصيل',
+                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    ),
+                  ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+              const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.secondary),
             ],
           ),
         ),
       ),
-    ).animate().fadeIn(delay: (index * 80).ms).slideY(begin: 0.1);
+    ).animate().fadeIn(delay: (index * 50).ms).slideX(begin: 0.1);
   }
 }

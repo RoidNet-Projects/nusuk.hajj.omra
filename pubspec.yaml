@@ -57,6 +57,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   http: ^1.6.0
+  quran: ^1.4.1
 
 dev_dependencies:
   flutter_test:
@@ -103,3 +104,6 @@ flutter:
           weight: 800
         - asset: assets/fonts/almarai/Almarai-Light.ttf
           weight: 300
+    - family: Uthmani
+      fonts:
+        - asset: assets/fonts/quran/UthmanicHafs.ttf

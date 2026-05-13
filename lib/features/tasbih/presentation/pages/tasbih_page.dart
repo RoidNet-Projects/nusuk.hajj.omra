@@ -23,6 +23,10 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('المسبحة الإلكترونية'),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        foregroundColor: AppColors.primary,
         actions: [
           IconButton(
             icon: Icon(
@@ -43,128 +47,120 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.08,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _handleIncrement(ref, tasbihState),
+        child: Stack(
+          children: [
+            Positioned.fill(
               child: Image.asset(
                 AppAssets.islamicBg,
                 fit: BoxFit.cover,
+                opacity: const AlwaysStoppedAnimation(0.08),
               ),
             ),
-          ),
-          
-          SafeArea(
-            child: Column(
-              children: [
-                const SizedBox(height: 10),
-                
-                // Daily Progress Bar
-                _buildDailyProgress(tasbihState),
-
-                const SizedBox(height: 20),
-                
-                // Current Tasbih Display
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                  margin: const EdgeInsets.symmetric(horizontal: 20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-                  ),
-                  child: Column(
-                    children: [
-                      const Text(
-                        'الذكر الحالي',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                          fontFamily: AppTypography.fontFamily,
+            
+            SafeArea(
+              child: Column(
+                children: [
+                  const SizedBox(height: 10),
+                  _buildDailyProgress(tasbihState),
+                  const SizedBox(height: 20),
+                  
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    margin: const EdgeInsets.symmetric(horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        tasbihState.currentTasbih,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.h2.copyWith(color: AppColors.primary),
-                      ),
-                    ],
-                  ),
-                ).animate().fadeIn(duration: 600.ms).slideY(begin: -0.2, end: 0),
+                      ],
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'الذكر الحالي',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                            fontFamily: AppTypography.fontFamily,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          tasbihState.currentTasbih,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.h2.copyWith(color: AppColors.primary),
+                        ),
+                      ],
+                    ),
+                  ).animate().fadeIn(duration: 600.ms).slideY(begin: -0.2, end: 0),
 
-                const Spacer(),
+                  const Spacer(),
 
-                // Main Counter
-                GestureDetector(
-                  onTap: () {
-                    _handleIncrement(ref, tasbihState);
-                  },
-                  child: Center(
+                  // Counter UI (Visual Only, tap is handled by parent GestureDetector)
+                  Center(
                     child: _buildCounter(tasbihState.count),
                   ),
-                ),
 
-                const Spacer(),
+                  const Spacer(),
 
-                // Controls
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: ElevatedButton.icon(
-                          onPressed: () => _showTasbihLibrary(context, ref),
-                          icon: const Icon(Icons.library_books),
-                          label: const Text('مكتبة الأذكار'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.surface,
-                            foregroundColor: AppColors.primary,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              side: const BorderSide(color: AppColors.primary),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton.icon(
+                            onPressed: () => _showTasbihLibrary(context, ref),
+                            icon: const Icon(Icons.library_books),
+                            label: const Text('مكتبة الأذكار'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.surface,
+                              foregroundColor: AppColors.primary,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                side: const BorderSide(color: AppColors.primary),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () {
-                            ref.read(tasbihProvider.notifier).reset();
-                            if (tasbihState.isVibrationEnabled) {
-                              HapticFeedback.heavyImpact();
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.error.withValues(alpha: 0.1),
-                            foregroundColor: AppColors.error,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              ref.read(tasbihProvider.notifier).reset();
+                              if (tasbihState.isVibrationEnabled) {
+                                HapticFeedback.heavyImpact();
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.error.withValues(alpha: 0.1),
+                              foregroundColor: AppColors.error,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
                             ),
+                            child: const Icon(Icons.refresh),
                           ),
-                          child: const Icon(Icons.refresh),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -194,7 +190,7 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
                     style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
                   Text(
-                    'المجموع: ${state.dailyTotal}',
+                    'المجموع اليومي: ${state.dailyTotal}',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
                   ),
                 ],
@@ -220,20 +216,20 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
     bool isMilestone = count > 0 && (count % 33 == 0 || count % 100 == 0);
     
     return Container(
-      width: 280,
-      height: 280,
+      width: 250,
+      height: 250,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: Colors.white,
         border: Border.all(
           color: isMilestone ? AppColors.secondary : AppColors.primary,
-          width: 12,
+          width: 10,
         ),
         boxShadow: [
           BoxShadow(
-            color: (isMilestone ? AppColors.secondary : AppColors.primary).withValues(alpha: 0.3),
-            blurRadius: isMilestone ? 40 : 20,
-            spreadRadius: isMilestone ? 10 : 5,
+            color: (isMilestone ? AppColors.secondary : AppColors.primary).withValues(alpha: 0.2),
+            blurRadius: isMilestone ? 30 : 20,
+            spreadRadius: isMilestone ? 5 : 2,
           ),
         ],
       ),
@@ -250,8 +246,7 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
                   color: AppColors.secondary,
                 ),
               ),
-            ).animate(onPlay: (controller) => controller.repeat())
-             .rotate(duration: 3.seconds),
+            ).animate(onPlay: (controller) => controller.repeat()).rotate(duration: 3.seconds),
              
           Column(
             mainAxisSize: MainAxisSize.min,
@@ -259,7 +254,7 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
               Text(
                 '$count',
                 style: TextStyle(
-                  fontSize: 80,
+                  fontSize: 70,
                   fontWeight: FontWeight.bold,
                   color: isMilestone ? AppColors.secondary : AppColors.primary,
                   fontFamily: AppTypography.fontFamily,
@@ -269,7 +264,7 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
                 Text(
                   'ما شاء الله',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 12,
                     color: AppColors.secondary,
                     fontWeight: FontWeight.bold,
                     fontFamily: AppTypography.fontFamily,
@@ -279,8 +274,7 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
           ),
         ],
       ),
-    ).animate(target: isMilestone ? 1 : 0)
-     .shimmer(duration: 1.seconds, color: AppColors.secondary.withValues(alpha: 0.3));
+    ).animate(target: isMilestone ? 1 : 0).shimmer(duration: 1.seconds, color: AppColors.secondary.withValues(alpha: 0.2));
   }
 
   void _handleIncrement(WidgetRef ref, TasbihState state) {
@@ -291,14 +285,14 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
 
     if (state.isVibrationEnabled) {
       if (isMilestone) {
-        HapticFeedback.vibrate();
+        HapticFeedback.heavyImpact();
       } else {
-        HapticFeedback.lightImpact();
+        HapticFeedback.mediumImpact(); // More noticeable than lightImpact
       }
     }
 
     if (state.isSoundEnabled) {
-      SystemSound.play(SystemSoundType.click);
+      Feedback.forTap(context); // Standard click sound
     }
   }
 
@@ -343,13 +337,8 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'اختر من الأذكار',
-              style: AppTypography.h3,
-            ),
+            const Text('اختر من الأذكار', style: AppTypography.h3),
             const SizedBox(height: 20),
-            
-            // Add Custom Tasbih Option
             ListTile(
               leading: const Icon(Icons.add_circle, color: AppColors.primary),
               title: const Text('إضافة ذكر مخصص...', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
@@ -359,18 +348,13 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
               },
             ),
             const Divider(),
-
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: suggestions.length,
                 separatorBuilder: (context, index) => const Divider(),
                 itemBuilder: (context, index) => ListTile(
-                  title: Text(
-                    suggestions[index],
-                    textAlign: TextAlign.right,
-                    style: AppTypography.bodyMedium,
-                  ),
+                  title: Text(suggestions[index], textAlign: TextAlign.right, style: AppTypography.bodyMedium),
                   onTap: () {
                     ref.read(tasbihProvider.notifier).setTasbih(suggestions[index]);
                     Navigator.pop(context);
@@ -392,18 +376,12 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
         title: const Text('إضافة ذكر مخصص', textAlign: TextAlign.right),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(
-            hintText: 'اكتب الذكر هنا...',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(hintText: 'اكتب الذكر هنا...', border: OutlineInputBorder()),
           textAlign: TextAlign.right,
           autofocus: true,
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
           TextButton(
             onPressed: () {
               if (controller.text.isNotEmpty) {
@@ -427,17 +405,11 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            hintText: 'مثلاً: 1000',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(hintText: 'مثلاً: 1000', border: OutlineInputBorder()),
           textAlign: TextAlign.center,
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
           TextButton(
             onPressed: () {
               final goal = int.tryParse(controller.text);

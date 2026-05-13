@@ -30,10 +30,15 @@ class SubCategoriesPage extends StatelessWidget {
           CustomScrollView(
             slivers: [
               SliverAppBar(
-                expandedHeight: 200,
+                expandedHeight: 180,
                 pinned: true,
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.primary,
                 flexibleSpace: FlexibleSpaceBar(
-                  title: Text(category.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                  title: Text(
+                    category.title, 
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -45,7 +50,7 @@ class SubCategoriesPage extends StatelessWidget {
                             end: Alignment.bottomCenter,
                             colors: [
                               Colors.transparent,
-                              Colors.black.withValues(alpha: 0.7),
+                              Colors.black.withValues(alpha: 0.6),
                             ],
                           ),
                         ),
@@ -55,13 +60,13 @@ class SubCategoriesPage extends StatelessWidget {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final subCat = category.subCategories[index];
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: _buildSubCategoryCard(context, subCat, index),
                       );
                     },
@@ -83,9 +88,9 @@ class SubCategoriesPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -93,13 +98,13 @@ class SubCategoriesPage extends StatelessWidget {
         onTap: () => context.push(AppRoutes.articlesList, extra: subCat),
         borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
+                  color: AppColors.primary.withValues(alpha: 0.05),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.folder_outlined, color: AppColors.primary),
@@ -109,7 +114,7 @@ class SubCategoriesPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(subCat.title, style: AppTypography.h3),
+                    Text(subCat.title, style: AppTypography.h3.copyWith(fontSize: 16)),
                     const SizedBox(height: 4),
                     Text(
                       '${subCat.articles.length} مواضيع',
@@ -118,11 +123,11 @@ class SubCategoriesPage extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.secondary),
+              const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.secondary),
             ],
           ),
         ),
       ),
-    ).animate().fadeIn(delay: (index * 100).ms).slideX(begin: 0.2);
+    ).animate().fadeIn(delay: (index * 80).ms).slideX(begin: 0.1);
   }
 }
