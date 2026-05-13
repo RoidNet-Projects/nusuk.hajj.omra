@@ -1,4 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/home/presentation/pages/main_layout.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/tasbih/presentation/pages/tasbih_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
@@ -19,58 +21,89 @@ class AppRoutes {
   static const String articleDetail = '/article-detail';
   static const String favorites = '/favorites';
   static const String quran = '/quran';
-  static const String quranDetail = '/quran-detail';
+  static const String quranDetail = '/quran/detail';
+
+  static final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
   static final GoRouter router = GoRouter(
+    navigatorKey: _rootNavigatorKey,
     initialLocation: home,
     routes: [
-      GoRoute(
-        path: home,
-        builder: (context, state) => const HomePage(),
-      ),
-      GoRoute(
-        path: tasbih,
-        builder: (context, state) => const TasbihPage(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return MainLayout(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: home,
+                builder: (context, state) => const HomePage(),
+                routes: [
+                  GoRoute(
+                    path: 'sub-categories',
+                    builder: (context, state) {
+                      final category = state.extra as Category;
+                      return SubCategoriesPage(category: category);
+                    },
+                  ),
+                  GoRoute(
+                    path: 'articles-list',
+                    builder: (context, state) {
+                      final subCategory = state.extra as SubCategory;
+                      return ArticlesListPage(subCategory: subCategory);
+                    },
+                  ),
+                  GoRoute(
+                    path: 'article-detail',
+                    builder: (context, state) {
+                      final article = state.extra as Article;
+                      return ArticleDetailPage(article: article);
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: favorites,
+                builder: (context, state) => const FavoritesPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: tasbih,
+                builder: (context, state) => const TasbihPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: quran,
+                builder: (context, state) => const SurahListPage(),
+                routes: [
+                  GoRoute(
+                    path: 'detail',
+                    builder: (context, state) {
+                      final initialPage = state.extra as int;
+                      return MushafPageView(initialPage: initialPage);
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: settings,
+        parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SettingsPage(),
-      ),
-      GoRoute(
-        path: subCategories,
-        builder: (context, state) {
-          final category = state.extra as Category;
-          return SubCategoriesPage(category: category);
-        },
-      ),
-      GoRoute(
-        path: articlesList,
-        builder: (context, state) {
-          final subCategory = state.extra as SubCategory;
-          return ArticlesListPage(subCategory: subCategory);
-        },
-      ),
-      GoRoute(
-        path: articleDetail,
-        builder: (context, state) {
-          final article = state.extra as Article;
-          return ArticleDetailPage(article: article);
-        },
-      ),
-      GoRoute(
-        path: favorites,
-        builder: (context, state) => const FavoritesPage(),
-      ),
-      GoRoute(
-        path: quran,
-        builder: (context, state) => const SurahListPage(),
-      ),
-      GoRoute(
-        path: quranDetail,
-        builder: (context, state) {
-          final initialPage = state.extra as int;
-          return MushafPageView(initialPage: initialPage);
-        },
       ),
     ],
   );

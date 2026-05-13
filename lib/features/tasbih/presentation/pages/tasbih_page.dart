@@ -225,19 +225,30 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
         color: Colors.white,
         border: Border.all(
           color: isMilestone ? AppColors.secondary : AppColors.primary,
-          width: 10,
+          width: 8,
         ),
         boxShadow: [
           BoxShadow(
             color: (isMilestone ? AppColors.secondary : AppColors.primary).withValues(alpha: 0.2),
-            blurRadius: isMilestone ? 30 : 20,
-            spreadRadius: isMilestone ? 5 : 2,
+            blurRadius: isMilestone ? 35 : 20,
+            spreadRadius: isMilestone ? 6 : 2,
           ),
         ],
       ),
       child: Stack(
         alignment: Alignment.center,
         children: [
+          // Background Image (The Misbaha)
+          Opacity(
+            opacity: 0.1,
+            child: Image.asset(
+              AppAssets.sabah,
+              width: 160,
+              height: 160,
+              fit: BoxFit.contain,
+            ),
+          ),
+
           if (isMilestone)
             const Positioned.fill(
               child: Padding(
@@ -266,7 +277,7 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
                 Text(
                   'ما شاء الله',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: AppColors.secondary,
                     fontWeight: FontWeight.bold,
                     fontFamily: AppTypography.fontFamily,

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../domain/content_model.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -10,21 +11,62 @@ import '../../../../core/constants/app_assets.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/font_size_provider.dart';
 
-class ArticleDetailPage extends ConsumerWidget {
+class ArticleDetailPage extends ConsumerStatefulWidget {
   final Article article;
 
   const ArticleDetailPage({super.key, required this.article});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isFav = ref.watch(favoritesProvider).contains(article.id);
+  ConsumerState<ArticleDetailPage> createState() => _ArticleDetailPageState();
+}
+
+class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
+  late PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isFav = ref.watch(favoritesProvider).contains(widget.article.id);
     final fontSize = ref.watch(fontSizeProvider);
 
     // Split content into blocks using '---' as delimiter
-    final blocks = article.content.split('---').where((s) => s.trim().isNotEmpty).toList();
+    final blocks = widget.article.content.split('---').where((s) => s.trim().isNotEmpty).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(widget.article.title, style: AppTypography.h3.copyWith(color: AppColors.primary)),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.text_increase, color: AppColors.primary),
+            onPressed: () => ref.read(fontSizeProvider.notifier).increase(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.text_decrease, color: AppColors.primary),
+            onPressed: () => ref.read(fontSizeProvider.notifier).decrease(),
+          ),
+          IconButton(
+            icon: Icon(
+              isFav ? Icons.favorite : Icons.favorite_border,
+              color: isFav ? Colors.red : AppColors.primary,
+            ),
+            onPressed: () => ref.read(favoritesProvider.notifier).toggleFavorite(widget.article.id),
+          ),
+        ],
+      ),
       body: Stack(
         children: [
           // Background Pattern
@@ -36,122 +78,48 @@ class ArticleDetailPage extends ConsumerWidget {
             ),
           ),
 
-          CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                expandedHeight: 180,
-                pinned: true,
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primary,
-                actions: [
-                  IconButton(
-                    icon: const Icon(Icons.text_increase, color: Colors.white),
-                    onPressed: () => ref.read(fontSizeProvider.notifier).increase(),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.text_decrease, color: Colors.white),
-                    onPressed: () => ref.read(fontSizeProvider.notifier).decrease(),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      isFav ? Icons.favorite : Icons.favorite_border,
-                      color: isFav ? Colors.red : Colors.white,
-                    ),
-                    onPressed: () => ref.read(favoritesProvider.notifier).toggleFavorite(article.id),
-                  ),
-                ],
-                flexibleSpace: FlexibleSpaceBar(
-                  title: Text(
-                    article.title, 
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  background: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset(AppAssets.hero, fit: BoxFit.cover),
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.7),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+          // PageView for horizontal swiping (RTL Support)
+          PageView.builder(
+            controller: _pageController,
+            reverse: true, // RTL support for Arabic reading
+            itemCount: blocks.length,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                child: _buildContentPage(context, blocks[index], fontSize, index, blocks.length),
+              );
+            },
+          ),
+
+          // Page Indicator (Optional but helpful)
+          Positioned(
+            bottom: 20,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${_pageController.hasClients ? (_pageController.page?.round() ?? 0) + 1 : 1} / ${blocks.length}',
+                  style: AppTypography.bodySmall.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
                 ),
               ),
-              
-              // If only one block and no separator, show standard view
-              // Otherwise show block view
-              if (blocks.length <= 1 && !article.content.contains('---'))
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: _buildSingleBlock(article.content, fontSize),
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.all(16),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 20),
-                          child: _buildContentBlock(context, blocks[index], fontSize, index),
-                        );
-                      },
-                      childCount: blocks.length,
-                    ),
-                  ),
-                ),
-                
-              const SliverToBoxAdapter(child: SizedBox(height: 40)),
-            ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSingleBlock(String content, double fontSize) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Text(
-        content.trim(),
-        style: AppTypography.bodyLarge.copyWith(
-          height: 2.2,
-          fontSize: fontSize,
-          color: AppColors.textPrimary,
-        ),
-        textAlign: TextAlign.justify,
-        textDirection: TextDirection.rtl,
-      ),
-    );
-  }
-
-  Widget _buildContentBlock(BuildContext context, String blockContent, double fontSize, int index) {
+  Widget _buildContentPage(BuildContext context, String blockContent, double fontSize, int index, int total) {
     final lines = blockContent.trim().split('\n');
     String? title;
     String content = '';
 
-    // Check if first line starts with # or ## as a title
     if (lines.isNotEmpty && (lines[0].startsWith('#') || lines[0].startsWith('##'))) {
       title = lines[0].replaceAll('#', '').trim();
       content = lines.sublist(1).join('\n').trim();
@@ -173,11 +141,11 @@ class ArticleDetailPage extends ConsumerWidget {
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (title != null)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.03),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -185,59 +153,77 @@ class ArticleDetailPage extends ConsumerWidget {
               child: Text(
                 title,
                 textAlign: TextAlign.center,
-                style: AppTypography.h3.copyWith(color: AppColors.secondary, fontSize: fontSize * 0.9),
+                style: AppTypography.h3.copyWith(
+                  color: AppColors.secondary, 
+                  fontSize: fontSize * 1.1,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              content,
-              style: AppTypography.bodyLarge.copyWith(
-                height: 2.0,
-                fontSize: fontSize,
-                color: AppColors.textPrimary,
+          
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(), // Disable internal scrolling
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: MarkdownBody(
+                    data: content,
+                    selectable: true,
+                    styleSheet: _getMarkdownStyle(fontSize),
+                  ),
+                ),
               ),
-              textAlign: TextAlign.justify,
-              textDirection: TextDirection.rtl,
             ),
           ),
-          // Copy Button Bar
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
+
+          // Bottom Bar Actions
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: Colors.grey.shade100)),
+            ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                TextButton.icon(
+                IconButton(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: content));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('تم نسخ النص', textAlign: TextAlign.center), duration: Duration(seconds: 1)),
+                      const SnackBar(content: Text('تم نسخ النص', textAlign: TextAlign.center)),
                     );
                   },
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('نسخ النص'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.secondary,
-                    backgroundColor: AppColors.secondary.withValues(alpha: 0.08),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                  ),
+                  icon: const Icon(Icons.copy, color: AppColors.secondary),
+                  tooltip: 'نسخ',
                 ),
-                const SizedBox(width: 12),
                 IconButton(
                   onPressed: () {
                     SharePlus.instance.share(ShareParams(text: content));
                   },
-                  icon: const Icon(Icons.share, size: 20, color: AppColors.primary),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.08),
-                  ),
+                  icon: const Icon(Icons.share, color: AppColors.primary),
+                  tooltip: 'مشاركة',
                 ),
               ],
             ),
           ),
         ],
       ),
-    ).animate().fadeIn(delay: (index * 100).ms).slideY(begin: 0.1);
+    ).animate().fadeIn(duration: 400.ms).scale(begin: const Offset(0.95, 0.95));
+  }
+
+  MarkdownStyleSheet _getMarkdownStyle(double fontSize) {
+    return MarkdownStyleSheet(
+      p: AppTypography.bodyLarge.copyWith(
+        height: 2.0,
+        fontSize: fontSize,
+        color: AppColors.textPrimary,
+      ),
+      h1: AppTypography.h1.copyWith(fontSize: fontSize * 1.4, color: AppColors.primary),
+      h2: AppTypography.h2.copyWith(fontSize: fontSize * 1.2, color: AppColors.primary),
+      h3: AppTypography.h3.copyWith(fontSize: fontSize * 1.1, color: AppColors.secondary),
+      listBullet: AppTypography.bodyLarge.copyWith(fontSize: fontSize, color: AppColors.primary),
+      textAlign: WrapAlignment.center, // Center align for better "Quran-like" look
+      pPadding: const EdgeInsets.only(bottom: 8),
+    );
   }
 }

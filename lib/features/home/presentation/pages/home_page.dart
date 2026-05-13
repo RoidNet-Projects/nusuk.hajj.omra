@@ -81,17 +81,6 @@ class _HomePageState extends ConsumerState<HomePage> {
       super.dispose();
     }
 
-  void _onNavTap(int index) {
-    setState(() => _currentIndex = index);
-    if (index == 1) {
-      context.push(AppRoutes.favorites);
-    } else if (index == 2) {
-      context.push(AppRoutes.tasbih);
-    } else if (index == 3) {
-      context.push(AppRoutes.quran);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -108,7 +97,6 @@ class _HomePageState extends ConsumerState<HomePage> {
             onPressed: () => context.push(AppRoutes.settings),
           ),
         ],
-        // Standardized AppBar style
       ),
       body: Stack(
         children: [
@@ -121,39 +109,48 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
 
+          // Top Ads Block (Fixed behind the content)
+          Positioned(
+            top: 10,
+            left: 16,
+            right: 16,
+            child: Container(
+              height: 130, // Matches Tasbih section height (20 padding + 90 image + 20 padding)
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _buildSlider(),
+            ),
+          ),
+
           CustomScrollView(
             controller: _scrollController,
             slivers: [
-              // Standardized Ads Block
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-                  child: Container(
-                    height: 200,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(25),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 15,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: _buildSlider(),
-                  ),
-                ),
+              // Transparent space for the ads at the top
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 150), // 10 top + 130 height + 10 margin
               ),
 
               SliverToBoxAdapter(
                 child: Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.transparent, // Removed rounding and solid background to show global pattern better
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    image: DecorationImage(
+                      image: AssetImage(AppAssets.islamicBg),
+                      fit: BoxFit.cover,
+                      opacity: 0.08,
+                    ),
                   ),
                   child: Column(
                     children: [
-                      const SizedBox(height: 10),
                       _buildCategoriesGrid(),
                       _buildTasbihBanner(),
                       _buildQuickServices(),
@@ -166,7 +163,6 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNav(),
     );
   }
 
@@ -352,7 +348,10 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           Expanded(
             flex: 2,
-            child: Image.asset(AppAssets.sabah, height: 90),
+            child: Transform.scale(
+              scale: 1.5, // Scale up the image internally to remove apparent padding
+              child: Image.asset(AppAssets.sabah, height: 90),
+            ),
           ),
         ],
       ),
@@ -412,19 +411,4 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Widget _buildBottomNav() {
-    return BottomNavigationBar(
-      currentIndex: _currentIndex,
-      onTap: _onNavTap,
-      selectedItemColor: AppColors.primary,
-      unselectedItemColor: Colors.grey,
-      type: BottomNavigationBarType.fixed,
-      items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'الرئيسية'),
-        BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'المفضلة'),
-        BottomNavigationBarItem(icon: Icon(Icons.radio_button_checked), label: 'المسبحة'),
-        BottomNavigationBarItem(icon: Icon(Icons.menu_book), label: 'القرآن'),
-      ],
-    );
-  }
 }

@@ -64,7 +64,7 @@ class MushafPage extends ConsumerWidget {
 
     return pageAsync.when(
       data: (page) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         decoration: BoxDecoration(
           image: DecorationImage(
             image: AssetImage(AppAssets.islamicBg),
@@ -75,20 +75,34 @@ class MushafPage extends ConsumerWidget {
         child: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: _buildPageContent(page),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown, // Scale down content if it exceeds screen height
+                  child: SizedBox(
+                    width: MediaQuery.of(context).size.width - 40,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: _buildPageContent(page),
+                    ),
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 10),
-            Text(
-              '$pageNumber',
-              style: const TextStyle(
-                fontFamily: 'Almarai',
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primary,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Text(
+                '$pageNumber',
+                style: const TextStyle(
+                  fontFamily: 'Almarai',
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
               ),
             ),
           ],
@@ -103,7 +117,6 @@ class MushafPage extends ConsumerWidget {
     List<Widget> content = [];
     int? currentSurah;
 
-    // Group verses by surah for headers
     for (var verse in page.verses) {
       if (currentSurah != verse.surah) {
         currentSurah = verse.surah;
@@ -116,7 +129,7 @@ class MushafPage extends ConsumerWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Uthmani',
-                fontSize: 24,
+                fontSize: 26,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -125,15 +138,15 @@ class MushafPage extends ConsumerWidget {
       }
       
       content.add(Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Text(
           verse.text,
           textAlign: TextAlign.center,
           textDirection: TextDirection.rtl,
           style: const TextStyle(
             fontFamily: 'Uthmani',
-            fontSize: 22,
-            height: 2.2,
+            fontSize: 24,
+            height: 1.8,
             color: AppColors.textPrimary,
           ),
         ),
@@ -146,11 +159,11 @@ class MushafPage extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 8),
-      margin: const EdgeInsets.symmetric(vertical: 15),
+      margin: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.primary, width: 1),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 1),
       ),
       child: Text(
         'سورة $name',
