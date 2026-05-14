@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:vibration/vibration.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -17,6 +18,19 @@ class TasbihPage extends ConsumerStatefulWidget {
 }
 
 class _TasbihPageState extends ConsumerState<TasbihPage> {
+  late final AudioPlayer _audioPlayer;
+
+  @override
+  void initState() {
+    super.initState();
+    _audioPlayer = AudioPlayer();
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     final tasbihState = ref.watch(tasbihProvider);
@@ -316,8 +330,8 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
     }
 
     if (state.isSoundEnabled) {
-      // Use SystemSound for a more reliable click than Feedback.forTap
-      SystemSound.play(SystemSoundType.click);
+      // Play the custom notification sound
+      _audioPlayer.play(AssetSource('audio/notification.mp3'));
     }
   }
 

@@ -13,6 +13,8 @@ class AppAssets {
   static const String catImportantIssues = '$_iconsPath/3.webp';
   static const String catImportantSites = '$_iconsPath/4.webp';
 
+  static const String notification = 'assets/audio/notification.mp3';
+
   // Style reference
   static const String styleReference = 'assets/app-style.png';
 }
