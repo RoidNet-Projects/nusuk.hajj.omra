@@ -9,9 +9,8 @@ void main() async {
 
   // Initialize Firebase and Ads in parallel
   await Future.wait([
-    Firebase.initializeApp().catchError((e) {
+    Firebase.initializeApp().then<void>((_) {}).catchError((e) {
       debugPrint('Firebase initialization error: $e');
-      return null;
     }),
     AdService.init(),
   ]);
