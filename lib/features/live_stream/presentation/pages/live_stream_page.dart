@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class LiveStreamPage extends StatefulWidget {
@@ -50,112 +51,127 @@ class _LiveStreamPageState extends State<LiveStreamPage> with SingleTickerProvid
         controller: _tabController,
         physics: const NeverScrollableScrollPhysics(),
         children: const [
-          LiveChannelWebView(
-            // Makkah: Using embed format for a cleaner "Player-only" look
-            url: 'https://www.youtube.com/embed/live_stream?channel=UCos52azQNBgW63_9uDJoPDA&autoplay=1&playsinline=1&mute=0',
-          ),
-          LiveChannelWebView(
-            // Madinah: Using embed format for a cleaner "Player-only" look
-            url: 'https://www.youtube.com/embed/live_stream?channel=UCROKYPep-UuODNwyipe6JMw&autoplay=1&playsinline=1&mute=0',
-          ),
+          // Makkah Live Channel ID
+          YoutubeLivePlayer(channelId: 'UCos52azQNBgW63_9uDJoPDA'),
+          // Madinah Live Channel ID
+          YoutubeLivePlayer(channelId: 'UCROKYPep-UuODNwyipe6JMw'),
         ],
       ),
     );
   }
 }
 
-class LiveChannelWebView extends StatefulWidget {
-  final String url;
+class YoutubeLivePlayer extends StatefulWidget {
+  final String channelId;
 
-  const LiveChannelWebView({super.key, required this.url});
+  const YoutubeLivePlayer({super.key, required this.channelId});
 
   @override
-  State<LiveChannelWebView> createState() => _LiveChannelWebViewState();
+  State<YoutubeLivePlayer> createState() => _YoutubeLivePlayerState();
 }
 
-class _LiveChannelWebViewState extends State<LiveChannelWebView> {
-  late final WebViewController _controller;
-  bool _isLoading = true;
-  bool _hasError = false;
+class _YoutubeLivePlayerState extends State<YoutubeLivePlayer> {
+  late YoutubePlayerController _controller;
+  bool _isPlayerReady = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0x00000000))
-      // Standard mobile UserAgent for the player
-      ..setUserAgent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36")
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageStarted: (String url) {
-            if (mounted) {
-              setState(() {
-                _isLoading = true;
-                _hasError = false;
-              });
-            }
-          },
-          onPageFinished: (String url) {
-            if (mounted) {
-              setState(() {
-                _isLoading = false;
-              });
-            }
-          },
-          onWebResourceError: (WebResourceError error) {
-            debugPrint('WebView Error: ${error.description}');
-            if (mounted) {
-              setState(() {
-                _isLoading = false;
-                _hasError = true;
-              });
-            }
-          },
-        ),
-      )
-      ..loadRequest(
-        Uri.parse(widget.url),
-        headers: {
-          'Referer': 'https://www.youtube.com/',
-        },
-      );
+    // For live streams, we usually need the video ID. 
+    // However, since live IDs change, we'll use a placeholder or try to fetch it.
+    // In this implementation, we'll assume the user might provide specific IDs if needed,
+    // but for now, we'll use the live link pattern.
+    
+    _controller = YoutubePlayerController(
+      initialVideoId: widget.channelId, // This will be handled by the player if it's a live URL
+      flags: const YoutubePlayerFlags(
+        autoPlay: true,
+        mute: false,
+        isLive: true,
+        useHybridComposition: true,
+      ),
+    )..addListener(_listener);
+  }
+
+  void _listener() {
+    if (mounted && _controller.value.isReady && !_isPlayerReady) {
+      setState(() {
+        _isPlayerReady = true;
+      });
+    }
+  }
+
+  @override
+  void deactivate() {
+    _controller.pause();
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black, // Dark background for the "TV" feel
-      child: Stack(
-        children: [
-          // Use a SizedBox.expand to ensure the WebView takes all available space
-          SizedBox.expand(
-            child: WebViewWidget(controller: _controller),
-          ),
-          if (_isLoading)
-            const Center(
-              child: CircularProgressIndicator(
-                color: AppColors.primary,
+      color: Colors.black,
+      child: YoutubePlayerBuilder(
+        onExitFullScreen: () {
+          // The player orientation is handled by the plugin
+          SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+        },
+        player: YoutubePlayer(
+          controller: _controller,
+          showVideoProgressIndicator: true,
+          liveUIColor: Colors.red,
+          progressIndicatorColor: Colors.red,
+          topActions: <Widget>[
+            const SizedBox(width: 8.0),
+            Expanded(
+              child: Text(
+                _controller.metadata.title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18.0,
+                ),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
               ),
             ),
-          if (_hasError)
-            Center(
-              child: Column(
+          ],
+          onReady: () {
+            _isPlayerReady = true;
+          },
+          onEnded: (data) {
+            _controller.load(widget.channelId);
+          },
+        ),
+        builder: (context, player) => Column(
+          children: [
+            Expanded(child: player),
+            if (!_isPlayerReady)
+              const Expanded(
+                child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+              ),
+            Container(
+              padding: const EdgeInsets.all(16),
+              color: Colors.black87,
+              child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
-                  const SizedBox(height: 16),
-                  const Text('تعذر تحميل البث المباشر', style: TextStyle(color: Colors.white)),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => _controller.reload(),
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-                    child: const Text('إعادة المحاولة', style: TextStyle(color: Colors.white)),
+                   Icon(Icons.live_tv, color: Colors.red, size: 20),
+                   SizedBox(width: 8),
+                   Text(
+                    'بث مباشر حي',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

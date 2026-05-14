@@ -95,37 +95,36 @@ class MushafPage extends ConsumerWidget {
             ),
           ),
 
-          // Actual Content
+          // Actual Content — use LayoutBuilder to get exact available space
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
+            padding: const EdgeInsets.only(left: 14, right: 14, top: 14, bottom: 6),
             child: Column(
               children: [
+                // Main content area fills all available space
                 Expanded(
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.contain, // MUST fit without scroll
-                      alignment: Alignment.center,
-                      child: Container(
-                        width: MediaQuery.of(context).size.width - 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: _buildPageContent(page),
-                        ),
-                      ),
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return _AdaptiveQuranContent(
+                        page: page,
+                        pageNumber: pageNumber,
+                        maxWidth: constraints.maxWidth,
+                        maxHeight: constraints.maxHeight,
+                      );
+                    },
                   ),
                 ),
-                
-                // Page Number
-                const SizedBox(height: 5),
-                Text(
-                  '$pageNumber',
-                  style: const TextStyle(
-                    fontFamily: 'Almarai',
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+
+                // Page Number — minimal space
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    '$pageNumber',
+                    style: const TextStyle(
+                      fontFamily: 'Almarai',
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
               ],
@@ -135,14 +134,70 @@ class MushafPage extends ConsumerWidget {
       ),
     );
   }
+}
 
-  List<Widget> _buildPageContent(QuranPage page) {
-    List<Widget> content = [];
-    
+/// Dynamically scales the Quran text to fill the available space
+/// without any scrolling, using binary search to find the optimal font size.
+class _AdaptiveQuranContent extends StatelessWidget {
+  final QuranPage page;
+  final int pageNumber;
+  final double maxWidth;
+  final double maxHeight;
+
+  const _AdaptiveQuranContent({
+    required this.page,
+    required this.pageNumber,
+    required this.maxWidth,
+    required this.maxHeight,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Find the optimal font size via binary search
+    final optimalFontSize = _findOptimalFontSize();
+
+    return SizedBox(
+      width: maxWidth,
+      height: maxHeight,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: _buildPageContent(optimalFontSize),
+      ),
+    );
+  }
+
+  /// Binary search for the largest font size that fits within maxHeight
+  double _findOptimalFontSize() {
+    double low = 10.0;
+    double high = 60.0;
+    double best = low;
+
+    // Calculate the fixed overhead (surah headers, bismillah, spacings)
+    // to leave the rest for the verse text
+    for (int i = 0; i < 20; i++) {
+      final mid = (low + high) / 2;
+      final totalHeight = _estimateTotalHeight(mid);
+
+      if (totalHeight <= maxHeight) {
+        best = mid;
+        low = mid + 0.5;
+      } else {
+        high = mid - 0.5;
+      }
+    }
+
+    return best;
+  }
+
+  /// Estimate the total rendered height for a given verse font size
+  double _estimateTotalHeight(double fontSize) {
+    double total = 0;
+
     // Group verses by Surah
-    Map<int, List<QuranVerse>> surahGroups = {};
-    List<int> surahOrder = [];
-    
+    final Map<int, List<QuranVerse>> surahGroups = {};
+    final List<int> surahOrder = [];
+
     for (var verse in page.verses) {
       if (!surahGroups.containsKey(verse.surah)) {
         surahGroups[verse.surah] = [];
@@ -154,61 +209,134 @@ class MushafPage extends ConsumerWidget {
     for (var surahId in surahOrder) {
       final verses = surahGroups[surahId]!;
       final firstVerse = verses.first;
-      
-      // Surah Header
-      content.add(_buildSurahHeader(firstVerse.surahName, firstVerse.totalVerses));
-      
+
+      // Surah Header height: compact header
+      // fontSize for header = fontSize * 0.45 capped
+      final headerFontSize = (fontSize * 0.45).clamp(11.0, 16.0);
+      total += headerFontSize * 2.2 + 10; // header text + padding + margin
+
       // Bismillah
       if (surahId != 1 && surahId != 9 && firstVerse.isFirstAyah) {
-        content.add(const Padding(
-          padding: EdgeInsets.symmetric(vertical: 10),
+        final bismillahSize = (fontSize * 0.7).clamp(14.0, 26.0);
+        total += bismillahSize * 1.6 + 6; // bismillah text + vertical padding
+      }
+
+      // Verse text — calculate wrapped text height
+      final String fullText = verses.map((v) => v.text).join(' ');
+
+      // Estimate how many lines the text will wrap to
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: fullText,
+          style: TextStyle(
+            fontFamily: 'Uthmani',
+            fontSize: fontSize,
+            height: 1.75,
+          ),
+        ),
+        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.justify,
+        maxLines: 1000,
+      );
+      textPainter.layout(maxWidth: maxWidth);
+      total += textPainter.height;
+    }
+
+    return total;
+  }
+
+  List<Widget> _buildPageContent(double fontSize) {
+    List<Widget> content = [];
+
+    // Group verses by Surah
+    Map<int, List<QuranVerse>> surahGroups = {};
+    List<int> surahOrder = [];
+
+    for (var verse in page.verses) {
+      if (!surahGroups.containsKey(verse.surah)) {
+        surahGroups[verse.surah] = [];
+        surahOrder.add(verse.surah);
+      }
+      surahGroups[verse.surah]!.add(verse);
+    }
+
+    for (var surahId in surahOrder) {
+      final verses = surahGroups[surahId]!;
+      final firstVerse = verses.first;
+
+      // Compact Surah Header
+      content.add(_buildSurahHeader(
+        firstVerse.surahName,
+        firstVerse.totalVerses,
+        fontSize,
+      ));
+
+      // Bismillah — compact
+      if (surahId != 1 && surahId != 9 && firstVerse.isFirstAyah) {
+        final bismillahSize = (fontSize * 0.7).clamp(14.0, 26.0);
+        content.add(Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: Text(
-            'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+            'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'Uthmani', fontSize: 35, color: Color(0xFF2D2D2D)),
+            style: TextStyle(
+              fontFamily: 'Uthmani',
+              fontSize: bismillahSize,
+              color: const Color(0xFF2D2D2D),
+            ),
           ),
         ));
       }
 
-      // COMBINE ALL VERSES INTO ONE BLOCK
+      // ALL VERSES combined into one justified block — fills full width
       final String fullText = verses.map((v) => v.text).join(' ');
-      
+
       content.add(Text(
         fullText,
         textAlign: TextAlign.justify,
         textDirection: TextDirection.rtl,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'Uthmani',
-          fontSize: 40, // Base font size, will be scaled by FittedBox
-          height: 1.8,
-          color: Color(0xFF2D2D2D),
+          fontSize: fontSize,
+          height: 1.75,
+          color: const Color(0xFF2D2D2D),
         ),
       ));
     }
     return content;
   }
 
-  Widget _buildSurahHeader(String name, int? verseCount) {
+  Widget _buildSurahHeader(String name, int? verseCount, double fontSize) {
+    final headerFontSize = (fontSize * 0.45).clamp(11.0, 16.0);
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: 15),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 15),
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+        color: AppColors.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             'سورة $name',
-            style: const TextStyle(fontFamily: 'Almarai', fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1B5E20)),
+            style: TextStyle(
+              fontFamily: 'Almarai',
+              fontSize: headerFontSize,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF1B5E20),
+            ),
           ),
           if (verseCount != null)
             Text(
               '$verseCount آية',
-              style: const TextStyle(fontFamily: 'Almarai', fontSize: 14, color: AppColors.primary),
+              style: TextStyle(
+                fontFamily: 'Almarai',
+                fontSize: headerFontSize - 2,
+                color: AppColors.primary,
+              ),
             ),
         ],
       ),

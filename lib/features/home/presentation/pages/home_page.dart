@@ -369,24 +369,19 @@ class _HomePageState extends ConsumerState<HomePage> {
         children: [
           const Text('خدمات سريعة', style: AppTypography.h2),
           const SizedBox(height: 16),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildServiceItem('النجدة (SOS)', Icons.emergency, () => _showEmergencyBottomSheet(), color: AppColors.error),
-                const SizedBox(width: 20),
-                _buildServiceItem('المستكشف', Icons.map_outlined, () => context.push(AppRoutes.exploration)),
-                const SizedBox(width: 20),
-                _buildServiceItem('صرف العملات', Icons.currency_exchange, () => context.push(AppRoutes.currency)),
-                const SizedBox(width: 20),
-                _buildServiceItem('قطار الحرمين', Icons.train, () async {
-                  final uri = Uri.parse('https://sar.hhr.sa/ar/');
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                }),
-              ],
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildServiceItem('النجدة (SOS)', Icons.emergency, () => _showEmergencyBottomSheet(), color: AppColors.error),
+              _buildServiceItem('المستكشف', Icons.map_outlined, () => context.push(AppRoutes.exploration)),
+              _buildServiceItem('صرف العملات', Icons.currency_exchange, () => context.push(AppRoutes.currency)),
+              _buildServiceItem('قطار الحرمين', Icons.train, () async {
+                final uri = Uri.parse('https://sar.hhr.sa/ar/');
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              }),
+            ],
           ),
         ],
       ),

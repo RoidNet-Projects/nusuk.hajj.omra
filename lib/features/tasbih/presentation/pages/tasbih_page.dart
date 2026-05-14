@@ -329,8 +329,8 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
       });
     }
 
-    if (state.isSoundEnabled) {
-      // Play the custom notification sound
+    if (state.isSoundEnabled && isMilestone) {
+      // Play the custom notification sound only at milestones (33, 66, 100, etc.)
       _audioPlayer.play(AssetSource('audio/notification.mp3'));
     }
   }
