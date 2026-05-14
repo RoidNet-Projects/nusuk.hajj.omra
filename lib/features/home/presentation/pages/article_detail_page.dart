@@ -21,20 +21,6 @@ class ArticleDetailPage extends ConsumerStatefulWidget {
 }
 
 class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
-  late PageController _pageController;
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController();
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final isFav = ref.watch(favoritesProvider).contains(widget.article.id);
@@ -78,37 +64,16 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
             ),
           ),
 
-          // PageView for horizontal swiping (RTL Support)
-          PageView.builder(
-            controller: _pageController,
-            reverse: true, // RTL support for Arabic reading
+          // Vertical Scroll View instead of PageView
+          ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             itemCount: blocks.length,
             itemBuilder: (context, index) {
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                padding: const EdgeInsets.only(bottom: 24),
                 child: _buildContentPage(context, blocks[index], fontSize, index, blocks.length),
               );
             },
-          ),
-
-          // Page Indicator (Optional but helpful)
-          Positioned(
-            bottom: 20,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '${_pageController.hasClients ? (_pageController.page?.round() ?? 0) + 1 : 1} / ${blocks.length}',
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
           ),
         ],
       ),
@@ -161,19 +126,12 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
               ),
             ),
           
-          Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(), // Disable internal scrolling
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: MarkdownBody(
-                    data: content,
-                    selectable: true,
-                    styleSheet: _getMarkdownStyle(fontSize),
-                  ),
-                ),
-              ),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: MarkdownBody(
+              data: content,
+              selectable: true,
+              styleSheet: _getMarkdownStyle(fontSize),
             ),
           ),
 

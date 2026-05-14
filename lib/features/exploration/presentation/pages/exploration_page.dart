@@ -165,7 +165,8 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
   Future<void> _launchTour(String url) async {
     final uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.inAppWebView);
+      // Use externalApplication to allow the OS to open the link in the appropriate app (like Google Maps)
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 }

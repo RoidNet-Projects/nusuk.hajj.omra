@@ -48,13 +48,15 @@ class _LiveStreamPageState extends State<LiveStreamPage> with SingleTickerProvid
       ),
       body: TabBarView(
         controller: _tabController,
-        physics: const NeverScrollableScrollPhysics(), // Prevent horizontal swipe to avoid conflicts with WebView
+        physics: const NeverScrollableScrollPhysics(),
         children: const [
           LiveChannelWebView(
-            url: 'https://www.youtube.com/embed/live_stream?channel=UCos52azQNBgW63_9uDJoPDA&autoplay=1&playsinline=1',
+            // Makkah: Using /live which redirects to the active stream
+            url: 'https://www.youtube.com/channel/UCos52azQNBgW63_9uDJoPDA/live',
           ),
           LiveChannelWebView(
-            url: 'https://www.youtube.com/embed/live_stream?channel=UCROKYPep-UuODNwyipe6JMw&autoplay=1&playsinline=1',
+            // Madinah: Using /live which redirects to the active stream
+            url: 'https://www.youtube.com/channel/UCROKYPep-UuODNwyipe6JMw/live',
           ),
         ],
       ),
@@ -74,6 +76,7 @@ class LiveChannelWebView extends StatefulWidget {
 class _LiveChannelWebViewState extends State<LiveChannelWebView> {
   late final WebViewController _controller;
   bool _isLoading = true;
+  bool _hasError = false;
 
   @override
   void initState() {
@@ -81,24 +84,42 @@ class _LiveChannelWebViewState extends State<LiveChannelWebView> {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
+      // Set a standard mobile UserAgent to ensure YouTube serves the mobile player correctly
+      ..setUserAgent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36")
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (String url) {
-            setState(() {
-              _isLoading = true;
-            });
+            if (mounted) {
+              setState(() {
+                _isLoading = true;
+                _hasError = false;
+              });
+            }
           },
           onPageFinished: (String url) {
-            setState(() {
-              _isLoading = false;
-            });
+            if (mounted) {
+              setState(() {
+                _isLoading = false;
+              });
+            }
           },
           onWebResourceError: (WebResourceError error) {
             debugPrint('WebView Error: ${error.description}');
+            if (mounted) {
+              setState(() {
+                _isLoading = false;
+                _hasError = true;
+              });
+            }
           },
         ),
       )
-      ..loadRequest(Uri.parse(widget.url));
+      ..loadRequest(
+        Uri.parse(widget.url),
+        headers: {
+          'Referer': 'https://www.youtube.com/',
+        },
+      );
   }
 
   @override
@@ -110,6 +131,23 @@ class _LiveChannelWebViewState extends State<LiveChannelWebView> {
           const Center(
             child: CircularProgressIndicator(
               color: AppColors.primary,
+            ),
+          ),
+        if (_hasError)
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+                const SizedBox(height: 16),
+                const Text('تعذر تحميل البث'),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () => _controller.reload(),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+                  child: const Text('إعادة المحاولة', style: TextStyle(color: Colors.white)),
+                ),
+              ],
             ),
           ),
       ],

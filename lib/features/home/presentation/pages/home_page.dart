@@ -436,47 +436,62 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _showEmergencyBottomSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
+        return DraggableScrollableSheet(
+          initialChildSize: 0.6,
+          minChildSize: 0.4,
+          maxChildSize: 0.9,
+          builder: (_, scrollController) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: ListView(
+                  controller: scrollController,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    const SizedBox(height: 12),
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        'أرقام الطوارئ (بدون إنترنت)',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    _buildEmergencyItem('رقم الطوارئ الموحد (مكة والمدينة)', '911', Icons.emergency_share),
+                    _buildEmergencyItem('الإسعاف (الهلال الأحمر)', '997', Icons.medical_services),
+                    _buildEmergencyItem('وزارة الحج (إرشاد المفقودين)', '1966', Icons.person_search),
+                    _buildEmergencyItem('أمن الطرق', '996', Icons.local_police),
+                    _buildEmergencyItem('الشرطة', '999', Icons.policy),
+                    _buildEmergencyItem('الدفاع المدني (حريق وإنقاذ)', '998', Icons.fire_truck),
+                    _buildEmergencyItem('استشارات صحية (وزارة الصحة)', '937', Icons.health_and_safety),
+                    const SizedBox(height: 20),
+                  ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Text(
-                  'أرقام الطوارئ (بدون إنترنت)',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.error,
-                  ),
-                ),
-              ),
-              const Divider(height: 1),
-              _buildEmergencyItem('رقم الطوارئ الموحد (مكة والمدينة)', '911', Icons.emergency_share),
-              _buildEmergencyItem('الإسعاف (الهلال الأحمر)', '997', Icons.medical_services),
-              _buildEmergencyItem('وزارة الحج (إرشاد المفقودين)', '1966', Icons.person_search),
-              _buildEmergencyItem('أمن الطرق', '996', Icons.local_police),
-              _buildEmergencyItem('الشرطة', '999', Icons.policy),
-              _buildEmergencyItem('الدفاع المدني (حريق وإنقاذ)', '998', Icons.fire_truck),
-              _buildEmergencyItem('استشارات صحية (وزارة الصحة)', '937', Icons.health_and_safety),
-              const SizedBox(height: 30),
-            ],
-          ),
+            );
+          },
         );
       },
     );
