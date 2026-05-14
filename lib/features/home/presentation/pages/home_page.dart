@@ -379,13 +379,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                 const SizedBox(width: 20),
                 _buildServiceItem('صرف العملات', Icons.currency_exchange, () => context.push(AppRoutes.currency)),
                 const SizedBox(width: 20),
-                _buildServiceItem('تصاريح الحج', Icons.assignment_turned_in, () {}),
-                const SizedBox(width: 20),
-                _buildServiceItem('المواصلات', Icons.directions_bus, () {}),
-                const SizedBox(width: 20),
-                _buildServiceItem('السكن', Icons.hotel, () {}),
-                const SizedBox(width: 20),
-                _buildServiceItem('الدعم', Icons.headset_mic, () {}),
+                _buildServiceItem('قطار الحرمين', Icons.train, () async {
+                  final uri = Uri.parse('https://sar.hhr.sa/ar/');
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                }),
               ],
             ),
           ),
