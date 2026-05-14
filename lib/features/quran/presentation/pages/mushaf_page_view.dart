@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../providers/quran_provider.dart';
-import '../domain/models/quran_page.dart';
+import '../../domain/models/quran_page.dart';
 
 class MushafPageView extends ConsumerStatefulWidget {
   final int initialPage;
