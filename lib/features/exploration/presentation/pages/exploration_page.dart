@@ -120,7 +120,7 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         image: DecorationImage(
-          image: NetworkImage(tour.imageUrl),
+          image: AssetImage(tour.imageUrl),
           fit: BoxFit.cover,
         ),
       ),

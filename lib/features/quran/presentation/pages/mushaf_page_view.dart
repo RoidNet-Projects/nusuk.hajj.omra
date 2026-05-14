@@ -45,7 +45,7 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
       body: PageView.builder(
         controller: _pageController,
         itemCount: 604,
-        reverse: true, // CRITICAL: This makes the swipe RTL for Arabic
+        reverse: false, // In RTL (Arabic) mode, false means swiping to the right to go to the next page
         itemBuilder: (context, index) {
           final pageNumber = index + 1;
           return MushafPage(pageNumber: pageNumber);
@@ -91,9 +91,9 @@ class MushafPage extends ConsumerWidget {
             ),
           ),
 
-          // Content Area
+          // Content Area - Optimized Padding
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 35, vertical: 45),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 25),
             child: Column(
               children: [
                 Expanded(
@@ -101,8 +101,9 @@ class MushafPage extends ConsumerWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.center,
-                      child: SizedBox(
-                        width: MediaQuery.of(context).size.width - 80,
+                      child: Container(
+                        width: MediaQuery.of(context).size.width - 30, // Utilize max possible width inside frame
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: _buildPageContent(page),
@@ -113,7 +114,7 @@ class MushafPage extends ConsumerWidget {
                 ),
                 
                 // Page Number within the notch
-                const SizedBox(height: 15),
+                const SizedBox(height: 10),
                 Text(
                   '$pageNumber',
                   style: const TextStyle(
@@ -133,39 +134,54 @@ class MushafPage extends ConsumerWidget {
 
   List<Widget> _buildPageContent(QuranPage page) {
     List<Widget> content = [];
-    int? currentSurah;
-
+    
+    // Group verses by Surah
+    Map<int, List<QuranVerse>> surahGroups = {};
+    List<int> surahOrder = [];
+    
     for (var verse in page.verses) {
-      if (currentSurah != verse.surah) {
-        currentSurah = verse.surah;
-        content.add(_buildSurahHeader(verse.surahName, verse.totalVerses));
-        if (verse.surah != 1 && verse.surah != 9 && verse.isFirstAyah) {
-          content.add(const Padding(
-            padding: EdgeInsets.only(top: 15, bottom: 10),
-            child: Text(
-              'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Uthmani',
-                fontSize: 28,
-                color: Color(0xFF2D2D2D),
-              ),
-            ),
-          ));
-        }
+      if (!surahGroups.containsKey(verse.surah)) {
+        surahGroups[verse.surah] = [];
+        surahOrder.add(verse.surah);
       }
+      surahGroups[verse.surah]!.add(verse);
+    }
+
+    for (var surahId in surahOrder) {
+      final verses = surahGroups[surahId]!;
+      final firstVerse = verses.first;
+      
+      // Surah Header
+      content.add(_buildSurahHeader(firstVerse.surahName, firstVerse.totalVerses));
+      
+      // Bismillah
+      if (surahId != 1 && surahId != 9 && firstVerse.isFirstAyah) {
+        content.add(const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: 'Uthmani', fontSize: 28, color: Color(0xFF2D2D2D)),
+          ),
+        ));
+      }
+
+      // Combine all verses of this surah on this page into ONE text block
+      final combinedText = verses.map((v) => v.text).join(' ');
       
       content.add(Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Text(
-          verse.text,
-          textAlign: TextAlign.center,
+          combinedText,
+          textAlign: TextAlign.justify,
           textDirection: TextDirection.rtl,
           style: const TextStyle(
             fontFamily: 'Uthmani',
-            fontSize: 26,
-            height: 1.7,
+            fontSize: 45, // Massive base font to let FittedBox scale it to max possible
+            height: 1.6,
             color: Color(0xFF2D2D2D),
+            letterSpacing: 0,
+            wordSpacing: 1,
           ),
         ),
       ));
