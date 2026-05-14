@@ -54,28 +54,53 @@ class _OsmMapViewState extends State<OsmMapView> {
           markers: widget.pois.map((poi) {
             return Marker(
               point: LatLng(poi.latitude, poi.longitude),
-              width: 40,
-              height: 40,
+              width: 80, // Increased width to accommodate text
+              height: 70, // Increased height for icon + text
               child: GestureDetector(
                 onTap: () => _showPoiDetails(poi),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: _getCategoryColor(poi.category),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: _getCategoryColor(poi.category),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black26,
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: Icon(
-                    poi.icon,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+                      child: Icon(
+                        poi.icon,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: _getCategoryColor(poi.category).withValues(alpha: 0.5), width: 0.5),
+                      ),
+                      child: Text(
+                        poi.name,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 8,
+                          fontWeight: FontWeight.bold,
+                          color: _getCategoryColor(poi.category),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             );

@@ -40,6 +40,8 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
         foregroundColor: AppColors.primary,
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true, // Allow scrolling to prevent text clipping
+          tabAlignment: TabAlignment.center, // Center the tabs
           labelColor: AppColors.primary,
           unselectedLabelColor: Colors.grey,
           indicatorColor: AppColors.primary,
