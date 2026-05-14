@@ -4,7 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../providers/quran_provider.dart';
-import '../domain/models/quran_page.dart';
+import '../../domain/models/quran_page.dart';
 
 class MushafPageView extends ConsumerStatefulWidget {
   final int initialPage;
@@ -130,68 +130,6 @@ class MushafPage extends ConsumerWidget {
       ),
     ).animate().fadeIn(duration: 400.ms);
   }
-}
-
-class QuranFramePainter extends CustomPainter {
-  final Color color;
-
-  QuranFramePainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.6)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
-
-    final innerPaint = Paint()
-      ..color = color.withValues(alpha: 0.2)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    final rect = Rect.fromLTWH(15, 15, size.width - 30, size.height - 30);
-    final innerRect = Rect.fromLTWH(22, 22, size.width - 44, size.height - 44);
-
-    // Draw main borders
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(10)), paint);
-    canvas.drawRRect(RRect.fromRectAndRadius(innerRect, const Radius.circular(8)), innerPaint);
-
-    // Draw Corner Ornaments
-    _drawCorner(canvas, Offset(15, 15), 0);
-    _drawCorner(canvas, Offset(size.width - 15, 15), 1.57);
-    _drawCorner(canvas, Offset(size.width - 15, size.height - 15), 3.14);
-    _drawCorner(canvas, Offset(15, size.height - 15), 4.71);
-
-    // Draw Bottom Notch for page number
-    final notchPath = Path()
-      ..moveTo(size.width / 2 - 30, size.height - 15)
-      ..quadraticBezierTo(size.width / 2 - 25, size.height - 5, size.width / 2, size.height - 5)
-      ..quadraticBezierTo(size.width / 2 + 25, size.height - 5, size.width / 2 + 30, size.height - 15)
-      ..close();
-    
-    canvas.drawPath(notchPath, Paint()..color = const Color(0xFFFDF7E9)); // Background color to clear the notch
-    canvas.drawPath(notchPath, paint);
-  }
-
-  void _drawCorner(Canvas canvas, Offset offset, double rotation) {
-    canvas.save();
-    canvas.translate(offset.dx, offset.dy);
-    canvas.rotate(rotation);
-    
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    // Small decorative diamond/square at corner
-    canvas.drawRect(const Rect.fromLTWH(-5, -5, 10, 10), p);
-    canvas.drawCircle(Offset.zero, 8, Paint()..color = color.withValues(alpha: 0.2));
-    
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
 
   List<Widget> _buildPageContent(QuranPage page) {
     List<Widget> content = [];
@@ -290,4 +228,65 @@ class QuranFramePainter extends CustomPainter {
       ),
     );
   }
+}
+
+class QuranFramePainter extends CustomPainter {
+  final Color color;
+
+  QuranFramePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.6)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
+
+    final innerPaint = Paint()
+      ..color = color.withValues(alpha: 0.2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+
+    final rect = Rect.fromLTWH(15, 15, size.width - 30, size.height - 30);
+    final innerRect = Rect.fromLTWH(22, 22, size.width - 44, size.height - 44);
+
+    // Draw main borders
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(10)), paint);
+    canvas.drawRRect(RRect.fromRectAndRadius(innerRect, const Radius.circular(8)), innerPaint);
+
+    // Draw Corner Ornaments
+    _drawCorner(canvas, Offset(15, 15), 0);
+    _drawCorner(canvas, Offset(size.width - 15, 15), 1.57);
+    _drawCorner(canvas, Offset(size.width - 15, size.height - 15), 3.14);
+    _drawCorner(canvas, Offset(15, size.height - 15), 4.71);
+
+    // Draw Bottom Notch for page number
+    final notchPath = Path()
+      ..moveTo(size.width / 2 - 30, size.height - 15)
+      ..quadraticBezierTo(size.width / 2 - 25, size.height - 5, size.width / 2, size.height - 5)
+      ..quadraticBezierTo(size.width / 2 + 25, size.height - 5, size.width / 2 + 30, size.height - 15)
+      ..close();
+    
+    canvas.drawPath(notchPath, Paint()..color = const Color(0xFFFDF7E9)); // Background color to clear the notch
+    canvas.drawPath(notchPath, paint);
+  }
+
+  void _drawCorner(Canvas canvas, Offset offset, double rotation) {
+    canvas.save();
+    canvas.translate(offset.dx, offset.dy);
+    canvas.rotate(rotation);
+    
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    // Small decorative diamond/square at corner
+    canvas.drawRect(const Rect.fromLTWH(-5, -5, 10, 10), p);
+    canvas.drawCircle(Offset.zero, 8, Paint()..color = color.withValues(alpha: 0.2));
+    
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
