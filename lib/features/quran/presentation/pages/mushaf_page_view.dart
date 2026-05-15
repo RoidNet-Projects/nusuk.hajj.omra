@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/quran_provider.dart';
 import '../../domain/models/quran_page.dart';
@@ -11,9 +10,6 @@ const _kGold = Color(0xFFBF9B30);
 const _kGoldDark = Color(0xFF8B6914);
 const _kGoldLight = Color(0xFFD4AF37);
 const _kHeaderTextColor = Color(0xFFFFFFFF);
-
-// Bismillah text to strip from the beginning of first ayah
-const _kBismillahPrefix = 'بِسْمِ اللَّهِ الرَّحْمَـٰنِ الرَّحِيمِ';
 
 class MushafPageView extends ConsumerStatefulWidget {
   final int initialPage;
@@ -31,18 +27,11 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: widget.initialPage - 1);
-    // Fullscreen immersive mode
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   @override
   void dispose() {
     _pageController.dispose();
-    // Restore system UI on exit
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
     super.dispose();
   }
 
@@ -50,52 +39,19 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _kPageBg,
-      // No AppBar — fullscreen reading
+      // No AppBar — fullscreen reading, system nav stays visible
       body: SafeArea(
-        top: false,
-        bottom: false,
-        child: Stack(
-          children: [
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: 604,
-                reverse: false,
-                itemBuilder: (context, index) {
-                  final pageNumber = index + 1;
-                  return _MushafPageBody(pageNumber: pageNumber);
-                },
-              ),
-            ),
-            // Back button overlay (top-right for RTL)
-            Positioned(
-              top: MediaQuery.of(context).padding.top + 4,
-              left: 8,
-              child: GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: _kPageBg.withValues(alpha: 0.85),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.1),
-                        blurRadius: 4,
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.arrow_back_ios_new,
-                    size: 16,
-                    color: _kGoldDark,
-                  ),
-                ),
-              ),
-            ),
-          ],
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: 604,
+            reverse: false,
+            itemBuilder: (context, index) {
+              final pageNumber = index + 1;
+              return _MushafPageBody(pageNumber: pageNumber);
+            },
+          ),
         ),
       ),
     );
@@ -120,7 +76,7 @@ class _MushafPageBody extends ConsumerWidget {
   }
 }
 
-// ─── Main page layout: true edge-to-edge, no bars ───
+// ─── Main page layout: edge-to-edge, no bars ───
 class _MushafPageLayout extends StatelessWidget {
   final QuranPage page;
   final int pageNumber;
@@ -129,18 +85,10 @@ class _MushafPageLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final topPad = MediaQuery.of(context).padding.top;
-    final bottomPad = MediaQuery.of(context).padding.bottom;
-
     return Container(
       color: _kPageBg,
-      // Minimal padding — just enough to avoid notch/status bar
-      padding: EdgeInsets.only(
-        left: 6,
-        right: 6,
-        top: topPad + 2,
-        bottom: bottomPad + 2,
-      ),
+      // Minimal horizontal padding — maximize text area
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: LayoutBuilder(
         builder: (context, constraints) {
           return _AdaptiveContent(
@@ -183,14 +131,31 @@ class _AdaptiveContent extends StatelessWidget {
     return (groups: groups, order: order);
   }
 
-  /// Strip the Bismillah prefix from the first ayah text if present
+  /// Strip the Bismillah prefix from the first ayah text.
+  /// Uses word-based approach: removes first 4 words if they contain بسم, الله, الرحمن, الرحيم
   String _stripBismillah(String text) {
     final trimmed = text.trimLeft();
-    if (trimmed.startsWith(_kBismillahPrefix)) {
-      final rest = trimmed.substring(_kBismillahPrefix.length).trimLeft();
+    // Check if text starts with بسم (base letter without diacritics)
+    if (!trimmed.startsWith('بِ') && !trimmed.startsWith('ب')) return text;
+
+    final words = trimmed.split(' ');
+    if (words.length < 4) return text;
+
+    // Check the base letters of the first 4 words match بسم الله الرحمن الرحيم
+    final String stripped = _removeDiacritics(words.take(4).join(' '));
+    if (stripped == 'بسم الله الرحمـن الرحيم' ||
+        stripped == 'بسم الله الرحمن الرحيم') {
+      // Return everything after the first 4 words
+      final rest = words.skip(4).join(' ').trimLeft();
       return rest;
     }
     return text;
+  }
+
+  /// Remove Arabic diacritics for comparison
+  String _removeDiacritics(String text) {
+    // Arabic diacritics range: U+064B to U+0652, U+0670, U+06D6-U+06DC
+    return text.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u06D6-\u06DC]'), '');
   }
 
   @override
@@ -211,13 +176,13 @@ class _AdaptiveContent extends StatelessWidget {
   // ── Binary search for the largest font that fits ──
   double _findOptimalFontSize() {
     double lo = 8, hi = 80, best = lo;
-    for (int i = 0; i < 30; i++) {
+    for (int i = 0; i < 40; i++) {
       final mid = (lo + hi) / 2;
       if (_estimateHeight(mid) <= maxHeight) {
         best = mid;
-        lo = mid + 0.1;
+        lo = mid + 0.05;
       } else {
-        hi = mid - 0.1;
+        hi = mid - 0.05;
       }
     }
     return best;
@@ -240,10 +205,10 @@ class _AdaptiveContent extends StatelessWidget {
 
       // Surah header — only on first-ayah pages
       if (first.isFirstAyah) {
-        h += fs * 1.3 + 12; // header height
+        h += fs * 1.2 + 10; // header height
         // Bismillah (except surah 1 & 9)
         if (sid != 1 && sid != 9) {
-          h += fs * 1.0 + 4;
+          h += fs * 0.9 + 2;
         }
       }
 
@@ -269,7 +234,7 @@ class _AdaptiveContent extends StatelessWidget {
     }
 
     // Page number at bottom
-    h += 18;
+    h += 16;
 
     return h;
   }
@@ -302,14 +267,14 @@ class _AdaptiveContent extends StatelessWidget {
         // ── Bismillah: once, centered, decorative ──
         if (sid != 1 && sid != 9) {
           widgets.add(Padding(
-            padding: EdgeInsets.only(bottom: fs * 0.08),
+            padding: EdgeInsets.only(bottom: fs * 0.05),
             child: Text(
               'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Uthmani',
                 fontSize: fs * 0.82,
-                height: 1.5,
+                height: 1.4,
                 color: _kTextColor,
                 fontWeight: FontWeight.w700,
               ),
@@ -342,14 +307,14 @@ class _AdaptiveContent extends StatelessWidget {
     // Fill remaining space then page number at bottom
     widgets.add(const Spacer());
     widgets.add(Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(bottom: 1),
       child: Text(
         '$pageNumber',
         textAlign: TextAlign.center,
         style: TextStyle(
           fontFamily: 'Uthmani',
-          fontSize: 13,
-          color: _kGoldDark.withValues(alpha: 0.7),
+          fontSize: 12,
+          color: _kGoldDark.withValues(alpha: 0.6),
         ),
       ),
     ));
@@ -414,8 +379,8 @@ class _SurahHeader extends StatelessWidget {
     final hfs = (fontSize * 0.5).clamp(12.0, 18.0);
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.only(bottom: fontSize * 0.15, top: 2),
-      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+      margin: EdgeInsets.only(bottom: fontSize * 0.1, top: 1),
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [_kGoldDark, _kGold, _kGoldLight, _kGold, _kGoldDark],
@@ -450,7 +415,7 @@ class _SurahHeader extends StatelessWidget {
           ),
           // Ayah count ornament
           if (verseCount != null)
-            _OrnamentalNumber(number: verseCount!, size: hfs * 1.8, showLabel: true),
+            _OrnamentalNumber(number: verseCount!, size: hfs * 1.8),
         ],
       ),
     );
@@ -461,12 +426,10 @@ class _SurahHeader extends StatelessWidget {
 class _OrnamentalNumber extends StatelessWidget {
   final int number;
   final double size;
-  final bool showLabel;
 
   const _OrnamentalNumber({
     required this.number,
     required this.size,
-    this.showLabel = false,
   });
 
   @override
