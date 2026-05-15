@@ -60,7 +60,7 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
               children: [
                 _buildMapTab(PoiData.makkahPois, const LatLng(21.4225, 39.8262)),
                 _buildMapTab(PoiData.madinahPois, const LatLng(24.4673, 39.6111)),
-                _buildMapTab(PoiData.mashairPois, const LatLng(21.4133, 39.8933)),
+                _buildMapTab(PoiData.mashairPois, const LatLng(21.3891, 39.9211), zoom: 13.0),
               ],
             ),
           ),
@@ -70,10 +70,11 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
     );
   }
 
-  Widget _buildMapTab(List pois, LatLng center) {
+  Widget _buildMapTab(List pois, LatLng center, {double zoom = 15.0}) {
     return OsmMapView(
       pois: pois as dynamic,
       initialCenter: center,
+      initialZoom: zoom,
     );
   }
 

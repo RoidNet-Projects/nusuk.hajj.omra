@@ -173,13 +173,18 @@ class CurrencyExchangeBlock extends ConsumerWidget {
 
   void _showConversionDialog(BuildContext context, CurrencyRate rate) {
     final controller = TextEditingController(text: '100');
+    bool isSarToTarget = true;
     
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('تحويل من الريال إلى ${rate.name}', textAlign: TextAlign.center, style: AppTypography.h3),
+          title: Text(
+            isSarToTarget ? 'تحويل من الريال إلى ${rate.name}' : 'تحويل من ${rate.name} إلى الريال',
+            textAlign: TextAlign.center, 
+            style: AppTypography.h3
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -187,16 +192,28 @@ class CurrencyExchangeBlock extends ConsumerWidget {
                 controller: controller,
                 keyboardType: TextInputType.number,
                 textAlign: TextAlign.center,
-                decoration: const InputDecoration(
-                  labelText: 'المبلغ بالريال السعودي',
-                  suffixText: 'ر.س',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: isSarToTarget ? 'المبلغ بالريال السعودي' : 'المبلغ بـ ${rate.name}',
+                  suffixText: isSarToTarget ? 'ر.س' : rate.code,
+                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (value) => setState(() {}),
               ),
-              const SizedBox(height: 20),
-              const Icon(Icons.arrow_downward, color: AppColors.primary),
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
+              IconButton(
+                onPressed: () {
+                  setState(() {
+                    isSarToTarget = !isSarToTarget;
+                  });
+                },
+                icon: Icon(
+                  isSarToTarget ? Icons.arrow_downward : Icons.arrow_upward, 
+                  color: AppColors.primary,
+                  size: 30,
+                ).animate(target: isSarToTarget ? 0 : 1).rotate(begin: 0, end: 0.5),
+                tooltip: 'تبديل الاتجاه',
+              ),
+              const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -207,11 +224,16 @@ class CurrencyExchangeBlock extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      ((double.tryParse(controller.text) ?? 0) * rate.rate).toStringAsFixed(2),
+                      isSarToTarget 
+                        ? ((double.tryParse(controller.text) ?? 0) * rate.rate).toStringAsFixed(2)
+                        : ((double.tryParse(controller.text) ?? 0) / rate.rate).toStringAsFixed(2),
                       style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
                     ),
                     const SizedBox(width: 8),
-                    Text(rate.code, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text(
+                      isSarToTarget ? rate.code : 'ر.س', 
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)
+                    ),
                   ],
                 ),
               ),

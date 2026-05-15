@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:in_app_review/in_app_review.dart';
 import '../../../../core/config/app_config.dart';
+import '../../../../core/utils/rating_utils.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
@@ -47,7 +48,7 @@ class _SettingsPageState extends State<SettingsPage> {
             _buildTile(Icons.privacy_tip, 'سياسة الخصوصية', null, () => _launchUrl(AppConfig.privacyPolicyUrl)),
             _buildTile(Icons.description, 'شروط الاستخدام', null, () => _launchUrl(AppConfig.termsOfUseUrl)),
             if (AppConfig.isReligiousApp)
-              _buildTile(Icons.school, 'أكاديمية اقرأ', null, () => _launchUrl(AppConfig.iqraUrl)),
+              _buildTile(Icons.school, 'أكاديمية اقرأ وارتق', null, () => _launchUrl(AppConfig.iqraUrl)),
           ]),
           const SizedBox(height: 32),
           _buildFooter(),
@@ -115,32 +116,14 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _rateApp() async {
-    final InAppReview inAppReview = InAppReview.instance;
-    if (await inAppReview.isAvailable()) {
-      inAppReview.requestReview();
-    }
+    RatingUtils.showRatingDialog(context);
   }
 
   void _shareApp() {
-    SharePlus.instance.share(ShareParams(text: 'حمل تطبيق ${AppConfig.appNameAr} الآن!\n${AppConfig.roidnetUrl}'));
+    SharePlus.instance.share(ShareParams(text: 'حمل تطبيق ${AppConfig.appNameAr} الآن!\n${AppConfig.appStoreUrl}'));
   }
 
   void _showFeedbackDialog() {
-    // Basic placeholder for feedback dialog
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('أرسل اقتراحاً', textAlign: TextAlign.right),
-        content: const TextField(
-          decoration: InputDecoration(hintText: 'اكتب رسالتك هنا...'),
-          maxLines: 3,
-          textAlign: TextAlign.right,
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إرسال')),
-        ],
-      ),
-    );
+    RatingUtils.showFeedbackDialog(context);
   }
 }

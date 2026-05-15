@@ -43,20 +43,26 @@ final currencyRatesProvider = FutureProvider<List<CurrencyRate>>((ref) async {
       final rates = data['rates'] as Map<String, dynamic>;
       
       final targets = [
-        {'code': 'EUR', 'name': 'اليورو', 'flag': '🇪🇺'},
-        {'code': 'TRY', 'name': 'الليرة التركية', 'flag': '🇹🇷'},
         {'code': 'USD', 'name': 'الدولار الأمريكي', 'flag': '🇺🇸'},
+        {'code': 'EUR', 'name': 'اليورو', 'flag': '🇪🇺'},
         {'code': 'EGP', 'name': 'الجنية المصري', 'flag': '🇪🇬'},
+        {'code': 'DZD', 'name': 'الدينار الجزائري', 'flag': '🇩🇿'},
+        {'code': 'IQD', 'name': 'الدينار العراقي', 'flag': '🇮🇶'},
+        {'code': 'MAD', 'name': 'الدرهم المغربي', 'flag': '🇲🇦'},
+        {'code': 'JOD', 'name': 'الدينار الأردني', 'flag': '🇯🇴'},
+        {'code': 'TND', 'name': 'الدينار التونسي', 'flag': '🇹🇳'},
+        {'code': 'YER', 'name': 'الريال اليمني', 'flag': '🇾🇪'},
+        {'code': 'LYD', 'name': 'الدينار الليبي', 'flag': '🇱🇾'},
+        {'code': 'TRY', 'name': 'الليرة التركية', 'flag': '🇹🇷'},
+        {'code': 'SYP', 'name': 'الليرة السورية', 'flag': '🇸🇾'},
+        {'code': 'LBP', 'name': 'الليرة اللبنانية', 'flag': '🇱🇧'},
         {'code': 'AED', 'name': 'الدرهم الإماراتي', 'flag': '🇦🇪'},
         {'code': 'KWD', 'name': 'الدينار الكويتي', 'flag': '🇰🇼'},
-        {'code': 'SYP', 'name': 'الليرة السورية', 'flag': '🇸🇾'},
-        {'code': 'DZD', 'name': 'الدينار الجزائري', 'flag': '🇩🇿'},
-        {'code': 'MAD', 'name': 'الدرهم المغربي', 'flag': '🇲🇦'},
         {'code': 'QAR', 'name': 'الريال القطري', 'flag': '🇶🇦'},
-        {'code': 'JOD', 'name': 'الدينار الأردني', 'flag': '🇯🇴'},
         {'code': 'OMR', 'name': 'الريال العماني', 'flag': '🇴🇲'},
         {'code': 'BHD', 'name': 'الدينار البحريني', 'flag': '🇧🇭'},
-        {'code': 'LYD', 'name': 'الدينار الليبي', 'flag': '🇱🇾'},
+        {'code': 'SDG', 'name': 'الجنيه السوداني', 'flag': '🇸🇩'},
+        {'code': 'MRU', 'name': 'الأوقية الموريتانية', 'flag': '🇲🇷'},
       ];
 
       final result = targets.map((t) {

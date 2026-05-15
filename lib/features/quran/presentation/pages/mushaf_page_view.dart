@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/constants/app_assets.dart';
 import '../providers/quran_provider.dart';
 import '../../domain/models/quran_page.dart';
+
+// ── Mushaf color palette (matching traditional printed Mushaf) ──
+const _kPageBg = Color(0xFFFFF8E1);
+const _kTextColor = Color(0xFF1A1200);
+const _kGold = Color(0xFFBF9B30);
+const _kGoldDark = Color(0xFF8B6914);
+const _kGoldLight = Color(0xFFD4AF37);
+const _kHeaderTextColor = Color(0xFFFFFFFF);
 
 class MushafPageView extends ConsumerStatefulWidget {
   final int initialPage;
@@ -32,13 +38,19 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFDF7E9),
+      backgroundColor: _kPageBg,
       appBar: AppBar(
-        title: const Text('المصحف الشريف', style: TextStyle(fontFamily: 'Almarai', fontWeight: FontWeight.bold)),
+        title: const Text(
+          'المصحف الشريف',
+          style: TextStyle(
+            fontFamily: 'Almarai',
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         centerTitle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: _kPageBg,
         elevation: 0,
-        foregroundColor: AppColors.primary,
+        foregroundColor: _kGoldDark,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios),
           onPressed: () => Navigator.of(context).pop(),
@@ -49,10 +61,10 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
         child: PageView.builder(
           controller: _pageController,
           itemCount: 604,
-          reverse: false, // In RTL mode, this enables swiping to the right for next page
+          reverse: false,
           itemBuilder: (context, index) {
             final pageNumber = index + 1;
-            return MushafPage(pageNumber: pageNumber);
+            return _MushafPageBody(pageNumber: pageNumber);
           },
         ),
       ),
@@ -60,74 +72,60 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
   }
 }
 
-class MushafPage extends ConsumerWidget {
+class _MushafPageBody extends ConsumerWidget {
   final int pageNumber;
-
-  const MushafPage({super.key, required this.pageNumber});
+  const _MushafPageBody({required this.pageNumber});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pageAsync = ref.watch(quranPageProvider(pageNumber));
-
     return pageAsync.when(
-      data: (page) => _buildMushafLayout(context, page),
-      loading: () => const Center(child: CircularProgressIndicator()),
+      data: (page) => _MushafPageLayout(page: page, pageNumber: pageNumber),
+      loading: () => Container(
+        color: _kPageBg,
+        child: const Center(child: CircularProgressIndicator(color: _kGold)),
+      ),
       error: (e, s) => Center(child: Text('خطأ: $e')),
     );
   }
+}
 
-  Widget _buildMushafLayout(BuildContext context, QuranPage page) {
+// ─── Main page layout: edge-to-edge, no frames ───
+class _MushafPageLayout extends StatelessWidget {
+  final QuranPage page;
+  final int pageNumber;
+
+  const _MushafPageLayout({required this.page, required this.pageNumber});
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFFDF7E9),
-        image: DecorationImage(
-          image: AssetImage(AppAssets.islamicBg),
-          opacity: 0.03,
-          fit: BoxFit.cover,
-        ),
-      ),
-      child: Stack(
+      color: _kPageBg,
+      // Minimal horizontal padding only — edge to edge feel
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
         children: [
-          // Islamic Frame
-          Positioned.fill(
-            child: CustomPaint(
-              painter: QuranFramePainter(color: AppColors.primary),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return _AdaptiveContent(
+                  page: page,
+                  maxWidth: constraints.maxWidth,
+                  maxHeight: constraints.maxHeight,
+                );
+              },
             ),
           ),
-
-          // Actual Content — use LayoutBuilder to get exact available space
+          // Page number
           Padding(
-            padding: const EdgeInsets.only(left: 14, right: 14, top: 14, bottom: 6),
-            child: Column(
-              children: [
-                // Main content area fills all available space
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      return _AdaptiveQuranContent(
-                        page: page,
-                        pageNumber: pageNumber,
-                        maxWidth: constraints.maxWidth,
-                        maxHeight: constraints.maxHeight,
-                      );
-                    },
-                  ),
-                ),
-
-                // Page Number — minimal space
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    '$pageNumber',
-                    style: const TextStyle(
-                      fontFamily: 'Almarai',
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.only(bottom: 6, top: 2),
+            child: Text(
+              '$pageNumber',
+              style: const TextStyle(
+                fontFamily: 'Uthmani',
+                fontSize: 14,
+                color: _kGoldDark,
+              ),
             ),
           ),
         ],
@@ -136,249 +134,233 @@ class MushafPage extends ConsumerWidget {
   }
 }
 
-/// Dynamically scales the Quran text to fill the available space
-/// without any scrolling, using binary search to find the optimal font size.
-class _AdaptiveQuranContent extends StatelessWidget {
+// ─── Adaptive content: binary-search optimal font size ───
+class _AdaptiveContent extends StatelessWidget {
   final QuranPage page;
-  final int pageNumber;
   final double maxWidth;
   final double maxHeight;
 
-  const _AdaptiveQuranContent({
+  const _AdaptiveContent({
     required this.page,
-    required this.pageNumber,
     required this.maxWidth,
     required this.maxHeight,
   });
 
+  // Group verses by surah — reused in estimation and building
+  ({Map<int, List<QuranVerse>> groups, List<int> order}) _groupVerses() {
+    final Map<int, List<QuranVerse>> groups = {};
+    final List<int> order = [];
+    for (var v in page.verses) {
+      if (!groups.containsKey(v.surah)) {
+        groups[v.surah] = [];
+        order.add(v.surah);
+      }
+      groups[v.surah]!.add(v);
+    }
+    return (groups: groups, order: order);
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Find the optimal font size via binary search
-    final optimalFontSize = _findOptimalFontSize();
-
+    final fontSize = _findOptimalFontSize();
     return SizedBox(
       width: maxWidth,
       height: maxHeight,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: _buildPageContent(optimalFontSize),
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _buildWidgets(fontSize),
       ),
     );
   }
 
-  /// Binary search for the largest font size that fits within maxHeight
+  // ── Binary search for the largest font that fits ──
   double _findOptimalFontSize() {
-    double low = 10.0;
-    double high = 60.0;
-    double best = low;
-
-    // Calculate the fixed overhead (surah headers, bismillah, spacings)
-    // to leave the rest for the verse text
-    for (int i = 0; i < 20; i++) {
-      final mid = (low + high) / 2;
-      final totalHeight = _estimateTotalHeight(mid);
-
-      if (totalHeight <= maxHeight) {
+    double lo = 8, hi = 80, best = lo;
+    for (int i = 0; i < 25; i++) {
+      final mid = (lo + hi) / 2;
+      if (_estimateHeight(mid) <= maxHeight) {
         best = mid;
-        low = mid + 0.5;
+        lo = mid + 0.25;
       } else {
-        high = mid - 0.5;
+        hi = mid - 0.25;
       }
     }
-
     return best;
   }
 
-  /// Estimate the total rendered height for a given verse font size
-  double _estimateTotalHeight(double fontSize) {
-    double total = 0;
+  // ── Height estimation using TextPainter ──
+  double _estimateHeight(double fs) {
+    double h = 0;
+    final g = _groupVerses();
 
-    // Group verses by Surah
-    final Map<int, List<QuranVerse>> surahGroups = {};
-    final List<int> surahOrder = [];
+    for (var sid in g.order) {
+      final verses = g.groups[sid]!;
+      final first = verses.first;
 
-    for (var verse in page.verses) {
-      if (!surahGroups.containsKey(verse.surah)) {
-        surahGroups[verse.surah] = [];
-        surahOrder.add(verse.surah);
-      }
-      surahGroups[verse.surah]!.add(verse);
-    }
-
-    for (var surahId in surahOrder) {
-      final verses = surahGroups[surahId]!;
-      final firstVerse = verses.first;
-
-      // Surah Header height: compact header
-      // fontSize for header = fontSize * 0.45 capped
-      final headerFontSize = (fontSize * 0.45).clamp(11.0, 16.0);
-      total += headerFontSize * 2.2 + 10; // header text + padding + margin
-
-      // Bismillah
-      if (surahId != 1 && surahId != 9 && firstVerse.isFirstAyah) {
-        final bismillahSize = (fontSize * 0.7).clamp(14.0, 26.0);
-        total += bismillahSize * 1.6 + 6; // bismillah text + vertical padding
+      // Surah header — only on first-ayah pages
+      if (first.isFirstAyah) {
+        h += fs * 1.4 + 16; // header height
+        // Bismillah (except surah 1 & 9)
+        if (sid != 1 && sid != 9) {
+          h += fs * 1.1 + 8;
+        }
       }
 
-      // Verse text — calculate wrapped text height
-      final String fullText = verses.map((v) => v.text).join(' ');
-
-      // Estimate how many lines the text will wrap to
-      final textPainter = TextPainter(
+      // Verse text height via TextPainter
+      final fullText = verses.map((v) => v.text).join(' ');
+      final tp = TextPainter(
         text: TextSpan(
           text: fullText,
-          style: TextStyle(
-            fontFamily: 'Uthmani',
-            fontSize: fontSize,
-            height: 1.75,
-          ),
+          style: TextStyle(fontFamily: 'Uthmani', fontSize: fs, height: 1.8),
         ),
         textDirection: TextDirection.rtl,
         textAlign: TextAlign.justify,
-        maxLines: 1000,
-      );
-      textPainter.layout(maxWidth: maxWidth);
-      total += textPainter.height;
+        maxLines: 500,
+      )..layout(maxWidth: maxWidth);
+      h += tp.height;
+      tp.dispose();
     }
-
-    return total;
+    return h;
   }
 
-  List<Widget> _buildPageContent(double fontSize) {
-    List<Widget> content = [];
+  // ── Build the actual widgets ──
+  List<Widget> _buildWidgets(double fs) {
+    final widgets = <Widget>[];
+    final g = _groupVerses();
 
-    // Group verses by Surah
-    Map<int, List<QuranVerse>> surahGroups = {};
-    List<int> surahOrder = [];
+    for (var sid in g.order) {
+      final verses = g.groups[sid]!;
+      final first = verses.first;
 
-    for (var verse in page.verses) {
-      if (!surahGroups.containsKey(verse.surah)) {
-        surahGroups[verse.surah] = [];
-        surahOrder.add(verse.surah);
-      }
-      surahGroups[verse.surah]!.add(verse);
-    }
-
-    for (var surahId in surahOrder) {
-      final verses = surahGroups[surahId]!;
-      final firstVerse = verses.first;
-
-      // Compact Surah Header
-      content.add(_buildSurahHeader(
-        firstVerse.surahName,
-        firstVerse.totalVerses,
-        fontSize,
-      ));
-
-      // Bismillah — compact
-      if (surahId != 1 && surahId != 9 && firstVerse.isFirstAyah) {
-        final bismillahSize = (fontSize * 0.7).clamp(14.0, 26.0);
-        content.add(Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Text(
-            'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Uthmani',
-              fontSize: bismillahSize,
-              color: const Color(0xFF2D2D2D),
-            ),
-          ),
+      // ── Surah header: only when this page contains ayah 1 ──
+      if (first.isFirstAyah) {
+        widgets.add(_SurahHeader(
+          name: first.surahName,
+          verseCount: first.totalVerses,
+          surahNumber: sid,
+          fontSize: fs,
         ));
+
+        // ── Bismillah: once, centered, decorative ──
+        if (sid != 1 && sid != 9) {
+          widgets.add(Padding(
+            padding: EdgeInsets.only(bottom: fs * 0.15),
+            child: Text(
+              'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Uthmani',
+                fontSize: fs * 0.85,
+                height: 1.6,
+                color: _kTextColor,
+              ),
+            ),
+          ));
+        }
       }
 
-      // ALL VERSES combined into one justified block — fills full width
-      final String fullText = verses.map((v) => v.text).join(' ');
-
-      content.add(Text(
+      // ── Verse text: full width, justified, edge-to-edge ──
+      final fullText = verses.map((v) => v.text).join(' ');
+      widgets.add(Text(
         fullText,
         textAlign: TextAlign.justify,
         textDirection: TextDirection.rtl,
         style: TextStyle(
           fontFamily: 'Uthmani',
-          fontSize: fontSize,
-          height: 1.75,
-          color: const Color(0xFF2D2D2D),
+          fontSize: fs,
+          height: 1.8,
+          color: _kTextColor,
         ),
       ));
     }
-    return content;
+    return widgets;
   }
+}
 
-  Widget _buildSurahHeader(String name, int? verseCount, double fontSize) {
-    final headerFontSize = (fontSize * 0.45).clamp(11.0, 16.0);
+// ─── Golden ornamental surah header ───
+class _SurahHeader extends StatelessWidget {
+  final String name;
+  final int? verseCount;
+  final int surahNumber;
+  final double fontSize;
+
+  const _SurahHeader({
+    required this.name,
+    required this.verseCount,
+    required this.surahNumber,
+    required this.fontSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hfs = (fontSize * 0.5).clamp(12.0, 18.0);
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
+      margin: EdgeInsets.only(bottom: fontSize * 0.2, top: 2),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+        gradient: const LinearGradient(
+          colors: [_kGoldDark, _kGold, _kGoldLight, _kGold, _kGoldDark],
+          stops: [0.0, 0.2, 0.5, 0.8, 1.0],
+        ),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: _kGoldDark, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: _kGold.withValues(alpha: 0.3),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'سورة $name',
-            style: TextStyle(
-              fontFamily: 'Almarai',
-              fontSize: headerFontSize,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF1B5E20),
+          // Surah number
+          Container(
+            width: hfs * 1.8,
+            height: hfs * 1.8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: _kHeaderTextColor, width: 1),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '$surahNumber',
+              style: TextStyle(
+                fontFamily: 'Almarai',
+                fontSize: hfs * 0.7,
+                fontWeight: FontWeight.bold,
+                color: _kHeaderTextColor,
+              ),
             ),
           ),
+          // Surah name — centered
+          Expanded(
+            child: Text(
+              'سورة $name',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Almarai',
+                fontSize: hfs,
+                fontWeight: FontWeight.bold,
+                color: _kHeaderTextColor,
+              ),
+            ),
+          ),
+          // Ayah count
           if (verseCount != null)
             Text(
               '$verseCount آية',
               style: TextStyle(
                 fontFamily: 'Almarai',
-                fontSize: headerFontSize - 2,
-                color: AppColors.primary,
+                fontSize: hfs * 0.75,
+                color: _kHeaderTextColor.withValues(alpha: 0.9),
               ),
             ),
         ],
       ),
     );
   }
-}
-
-class QuranFramePainter extends CustomPainter {
-  final Color color;
-  QuranFramePainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.4)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-
-    // Outer Border
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(10, 10, size.width - 20, size.height - 20),
-        const Radius.circular(15),
-      ),
-      paint,
-    );
-
-    // Corner Ornaments
-    _drawCorner(canvas, Offset(10, 10), 0);
-    _drawCorner(canvas, Offset(size.width - 10, 10), 1.57);
-    _drawCorner(canvas, Offset(size.width - 10, size.height - 10), 3.14);
-    _drawCorner(canvas, Offset(10, size.height - 10), 4.71);
-  }
-
-  void _drawCorner(Canvas canvas, Offset offset, double rotation) {
-    canvas.save();
-    canvas.translate(offset.dx, offset.dy);
-    canvas.rotate(rotation);
-    canvas.drawRect(const Rect.fromLTWH(-4, -4, 8, 8), Paint()..color = color);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

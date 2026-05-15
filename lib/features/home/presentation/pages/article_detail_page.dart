@@ -131,6 +131,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
             child: MarkdownBody(
               data: content,
               selectable: true,
+              softLineBreak: true,
               styleSheet: _getMarkdownStyle(fontSize),
             ),
           ),

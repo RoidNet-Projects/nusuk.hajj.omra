@@ -21,6 +21,8 @@ class AppConfig {
       'https://roidnet.com/links/iqra.html?utm_source=$packageSuffix';
   static String get appsUrl =>
       'https://roidnet.com/links/apps.html?utm_source=$packageSuffix';
+  static String get appStoreUrl =>
+      'https://play.google.com/store/apps/details?id=$packageName';
   static String get roidnetUrl => 'https://roidnet.com/';
   static String get whatsappUrl => 'https://wa.me/905510185488';
   static const String supportEmail = 'info@roidnet.com';

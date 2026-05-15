@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:in_app_review/in_app_review.dart';
 import 'dart:async';
 
 import '../../../../core/constants/app_assets.dart';
@@ -11,6 +13,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/config/app_routes.dart';
+import '../../../../core/utils/rating_utils.dart';
 import '../providers/slider_provider.dart';
 import '../../domain/content_model.dart';
 import '../../data/mock_content.dart';
@@ -25,47 +28,58 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-    final PageController _pageController = PageController();
+    final PageController _pageController = PageController(initialPage: 10000);
     final ScrollController _scrollController = ScrollController();
 
     Timer? _sliderTimer;
+    int _currentSliderIndex = 0;
+    bool _sliderInitialized = false;
 
     @override
     void initState() {
       super.initState();
-
       _startSliderTimer();
+      _checkAndRequestReview();
     }
 
-    bool _isForward = true;
+    Future<void> _checkAndRequestReview() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        int openCount = prefs.getInt('app_open_count') ?? 0;
+        openCount++;
+        await prefs.setInt('app_open_count', openCount);
+
+        // Best practice: prompt after a few opens
+        if (openCount == 3 || openCount == 10 || openCount == 25) {
+          if (mounted) {
+            RatingUtils.showRatingDialog(context);
+          }
+        }
+      } catch (e) {
+        // Ignore errors to not disrupt user experience
+      }
+    }
+
+    @override
+    void didChangeDependencies() {
+      super.didChangeDependencies();
+      // Precache the background image to prevent flicker/lag on first load
+      precacheImage(AssetImage(AppAssets.islamicBg), context);
+      precacheImage(AssetImage(AppAssets.sabah), context);
+    }
+
 
     void _startSliderTimer() {
       _sliderTimer?.cancel();
       _sliderTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
-        if (_pageController.hasClients) {
+        if (_pageController.hasClients && _pageController.page != null) {
           final sliderAsync = ref.read(sliderProvider);
           sliderAsync.whenData((items) {
             if (items.length <= 1) return;
             
-            int currentPage = _pageController.page!.round();
-            int nextIndex;
-            
-            if (_isForward) {
-              nextIndex = currentPage + 1;
-              if (nextIndex >= items.length) {
-                nextIndex = items.length - 2;
-                _isForward = false;
-              }
-            } else {
-              nextIndex = currentPage - 1;
-              if (nextIndex < 0) {
-                nextIndex = 1;
-                _isForward = true;
-              }
-            }
-            
+            // Move "Left to Right" in RTL by decrementing index
             _pageController.animateToPage(
-              nextIndex,
+              _pageController.page!.round() - 1,
               duration: const Duration(milliseconds: 1000),
               curve: Curves.easeInOut,
             );
@@ -140,29 +154,64 @@ class _HomePageState extends ConsumerState<HomePage> {
                 child: SizedBox(height: 150), // 10 top + 130 height + 10 margin
               ),
 
+              // Categories Section
+              _buildCategoriesSliver(),
+
+              // Tasbih Banner
               SliverToBoxAdapter(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    image: DecorationImage(
-                      image: AssetImage(AppAssets.islamicBg),
-                      fit: BoxFit.cover,
-                      opacity: 0.08,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      _buildCategoriesGrid(),
-                      _buildTasbihBanner(),
-                      const LiveBroadcastBlock(),
-                      _buildQuickServices(),
-                      const CurrencyExchangeBlock(),
-                      const SizedBox(height: 40),
-                    ],
-                  ),
-                ),
+                child: _buildTasbihBanner(),
+              ),
+
+              // Live Broadcast
+              const SliverToBoxAdapter(
+                child: LiveBroadcastBlock(),
+              ),
+
+              // Quick Services
+              SliverToBoxAdapter(
+                child: _buildQuickServices(),
+              ),
+
+              // Currency Exchange
+              const SliverToBoxAdapter(
+                child: CurrencyExchangeBlock(),
+              ),
+
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 40),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoriesSliver() {
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: Text('التصنيفات الرئيسية', style: AppTypography.h2),
+            ),
+          ),
+          SliverGrid(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.2,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                final cat = mockCategories[index];
+                return _buildCategoryCard(cat);
+              },
+              childCount: mockCategories.length,
+            ),
           ),
         ],
       ),
@@ -181,9 +230,22 @@ class _HomePageState extends ConsumerState<HomePage> {
           children: [
             PageView.builder(
               controller: _pageController,
-              itemCount: items.length,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentSliderIndex = index % items.length;
+                });
+              },
               itemBuilder: (context, index) {
-                final item = items[index];
+                // Initialize to start at index 0 of the items
+                if (!_sliderInitialized) {
+                  _sliderInitialized = true;
+                  final startPage = 10000 - (10000 % items.length);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _pageController.jumpToPage(startPage);
+                  });
+                }
+
+                final item = items[index % items.length];
                 return GestureDetector(
                   onTap: () => _handleSliderTap(item),
                   child: CachedNetworkImage(
@@ -219,13 +281,16 @@ class _HomePageState extends ConsumerState<HomePage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
                   items.length,
-                  (index) => Container(
-                    width: 6,
+                  (index) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    width: _currentSliderIndex == index ? 12 : 6,
                     height: 6,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(3),
+                      color: _currentSliderIndex == index 
+                          ? Colors.white 
+                          : Colors.white.withValues(alpha: 0.5),
                     ),
                   ),
                 ),
@@ -248,33 +313,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
   }
 
-  Widget _buildCategoriesGrid() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('التصنيفات الرئيسية', style: AppTypography.h2),
-          const SizedBox(height: 16),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.2,
-            ),
-            itemCount: mockCategories.length,
-            itemBuilder: (context, index) {
-              final cat = mockCategories[index];
-              return _buildCategoryCard(cat);
-            },
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildCategoryCard(Category category) {
     return Container(
@@ -313,7 +351,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget _buildTasbihBanner() {
     return Container(
       margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: AppColors.greenGradient,
         borderRadius: BorderRadius.circular(24),
@@ -325,38 +362,55 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ],
       ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => context.push(AppRoutes.tasbih),
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
               children: [
-                const Text('المسبحة الإلكترونية', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
-                const Text('سبح في أي وقت وفي أي مكان', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: () => context.push(AppRoutes.tasbih),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'المسبحة الإلكترونية', 
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'سبح في أي وقت وفي أي مكان', 
+                        style: TextStyle(color: Colors.white70, fontSize: 11)
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: const Text(
+                          'ابدأ التسبيح الآن',
+                          style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: const Text('ابدأ التسبيح الآن'),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Transform.scale(
+                    scale: 1.5,
+                    child: Image.asset(AppAssets.sabah, height: 90),
+                  ),
                 ),
               ],
             ),
           ),
-          Expanded(
-            flex: 2,
-            child: Transform.scale(
-              scale: 1.5, // Scale up the image internally to remove apparent padding
-              child: Image.asset(AppAssets.sabah, height: 90),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
