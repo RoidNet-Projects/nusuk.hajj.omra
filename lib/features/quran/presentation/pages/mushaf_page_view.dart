@@ -45,20 +45,27 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
 
   @override
   Widget build(BuildContext context) {
+    // Wait for the Quran JSON data to be loaded once
+    final initAsync = ref.watch(quranInitProvider);
+    
     return Scaffold(
       backgroundColor: _kPageBg,
       body: SafeArea(
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: PageView.builder(
-            controller: _pageController,
-            itemCount: 604,
-            reverse: false,
-            itemBuilder: (context, index) {
-              final pageNumber = index + 1;
-              return _MushafPageBody(pageNumber: pageNumber);
-            },
+        child: initAsync.when(
+          data: (_) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: PageView.builder(
+              controller: _pageController,
+              itemCount: 604,
+              reverse: false,
+              itemBuilder: (context, index) {
+                final pageNumber = index + 1;
+                return _MushafPageBody(pageNumber: pageNumber);
+              },
+            ),
           ),
+          loading: () => const Center(child: CircularProgressIndicator(color: _kGold)),
+          error: (e, s) => Center(child: Text('خطأ: $e')),
         ),
       ),
     );
@@ -71,15 +78,9 @@ class _MushafPageBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pageAsync = ref.watch(quranPageProvider(pageNumber));
-    return pageAsync.when(
-      data: (page) => _MushafPageLayout(page: page, pageNumber: pageNumber),
-      loading: () => Container(
-        color: _kPageBg,
-        child: const Center(child: CircularProgressIndicator(color: _kGold)),
-      ),
-      error: (e, s) => Center(child: Text('خطأ: $e')),
-    );
+    // Read synchronously to avoid any flicker or 1-frame delay during swipe!
+    final page = ref.watch(quranPageSyncProvider(pageNumber));
+    return _MushafPageLayout(page: page, pageNumber: pageNumber);
   }
 }
 
@@ -190,24 +191,50 @@ class _AdaptiveContent extends StatelessWidget {
     );
   }
 
-  // ── Binary search for the largest font that fits (with caching) ──
+  // ── Binary search for the largest font that fits (with caching & optimization) ──
   double _findOptimalFontSize(String cacheKey) {
     final g = _groupVerses();
 
-    // Pre-compute all text strings once for the entire search
     final surahTexts = <int, String>{};
     for (var sid in g.order) {
       surahTexts[sid] = _buildFullText(g.groups[sid]!, sid);
     }
 
-    double lo = 8, hi = 80, best = lo;
-    for (int i = 0; i < 20; i++) {
+    // Heuristic start point based on previous caches or screen height
+    double guess = 35.0;
+    if (_fontSizeCache.isNotEmpty) {
+      guess = _fontSizeCache.values.last;
+    } else {
+      guess = maxHeight / 22.0; 
+    }
+
+    // Find bounds quickly
+    double lo = guess, hi = guess;
+    if (_estimateHeight(guess, g, surahTexts) <= maxHeight) {
+      lo = guess;
+      hi = guess + 5;
+      while (_estimateHeight(hi, g, surahTexts) <= maxHeight && hi < 80) {
+        lo = hi;
+        hi += 5;
+      }
+    } else {
+      hi = guess;
+      lo = guess - 5;
+      while (_estimateHeight(lo, g, surahTexts) > maxHeight && lo > 8) {
+        hi = lo;
+        lo -= 5;
+      }
+    }
+
+    // Precise binary search in narrow range (5 iterations)
+    double best = lo;
+    for (int i = 0; i < 5; i++) {
       final mid = (lo + hi) / 2;
       if (_estimateHeight(mid, g, surahTexts) <= maxHeight) {
         best = mid;
-        lo = mid + 0.5;
+        lo = mid + 0.1;
       } else {
-        hi = mid - 0.5;
+        hi = mid - 0.1;
       }
     }
 
@@ -228,14 +255,11 @@ class _AdaptiveContent extends StatelessWidget {
       height: 1.75,
       fontWeight: FontWeight.w700,
     );
-    // Tiny style for the invisible line-break trick (forces last-line justification)
-    final tinyStyle = TextStyle(fontSize: 1, height: 0.01);
 
     for (var sid in g.order) {
       final verses = g.groups[sid]!;
       final first = verses.first;
 
-      // Surah header
       if (first.isFirstAyah) {
         h += fs * 1.2 + 10;
         if (sid != 1 && sid != 9) {
@@ -243,13 +267,13 @@ class _AdaptiveContent extends StatelessWidget {
         }
       }
 
-      // Verse text height — includes the tiny \n trick
       final fullText = surahTexts[sid]!;
       final tp = TextPainter(
         text: TextSpan(
           children: [
             TextSpan(text: fullText, style: textStyle),
-            TextSpan(text: '\n\u200B', style: tinyStyle),
+            // The invisible string trick height is negligible if font size is 1
+            TextSpan(text: ' ' + ('ـ' * 150), style: const TextStyle(fontSize: 1, height: 0.01, color: Colors.transparent)),
           ],
         ),
         textDirection: TextDirection.rtl,
@@ -260,7 +284,6 @@ class _AdaptiveContent extends StatelessWidget {
       tp.dispose();
     }
 
-    // Page number
     h += 16;
     return h;
   }
@@ -313,10 +336,12 @@ class _AdaptiveContent extends StatelessWidget {
       final fullText = _buildFullText(verses, sid);
       final spans = _buildStyledSpans(fullText, textStyle, fs);
 
-      // Append invisible newline to force the last visible line to be justified
+      // Append an extremely long invisible string. Because it wraps to the next line,
+      // it forces the REAL last line of text to become a "middle" line,
+      // which Flutter then fully justifies natively without weird spacing.
       spans.add(TextSpan(
-        text: '\n\u200B',
-        style: const TextStyle(fontSize: 1, height: 0.01),
+        text: ' ' + ('ـ' * 150),
+        style: const TextStyle(fontSize: 1, height: 0.01, color: Colors.transparent),
       ));
 
       widgets.add(RichText(

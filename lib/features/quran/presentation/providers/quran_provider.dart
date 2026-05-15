@@ -10,7 +10,13 @@ final surahsProvider = FutureProvider<List<Surah>>((ref) async {
   return repository.getSurahsFromData();
 });
 
-final quranPageProvider = FutureProvider.family<QuranPage, int>((ref, pageNumber) async {
+final quranInitProvider = FutureProvider<void>((ref) async {
   final repository = ref.watch(quranRepositoryProvider);
-  return repository.getPage(pageNumber);
+  // Just load the data by requesting page 1, which caches everything internally
+  await repository.getPage(1);
+});
+
+final quranPageSyncProvider = Provider.family<QuranPage, int>((ref, pageNumber) {
+  final repository = ref.watch(quranRepositoryProvider);
+  return repository.getPageSync(pageNumber);
 });

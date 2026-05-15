@@ -54,8 +54,10 @@ class QuranRepository {
     return list;
   }
 
-  Future<QuranPage> getPage(int pageNumber) async {
-    await _loadData();
+  QuranPage getPageSync(int pageNumber) {
+    if (_cachedData == null) {
+      throw Exception('Data not loaded yet');
+    }
     final pageData = _cachedData![pageNumber.toString()] as Map<String, dynamic>;
     
     final verses = (pageData['verses'] as List).map((v) {
@@ -67,5 +69,10 @@ class QuranRepository {
       pageNumber: pageNumber,
       verses: verses,
     );
+  }
+
+  Future<QuranPage> getPage(int pageNumber) async {
+    await _loadData();
+    return getPageSync(pageNumber);
   }
 }
