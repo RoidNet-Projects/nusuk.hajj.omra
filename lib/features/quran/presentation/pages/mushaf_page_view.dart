@@ -15,10 +15,6 @@ const _kHeaderTextColor = Color(0xFFFFFFFF);
 final _diacriticsRegex = RegExp(r'[\u064B-\u0652\u0670\u06D6-\u06DC]');
 final _verseEndRegex = RegExp(r'\u06DD[\u0660-\u0669]+');
 
-// ── Font size cache and warmer state ──
-final Map<String, double> _fontSizeCache = {};
-bool _isWarmerRunning = false;
-
 class MushafPageView extends ConsumerStatefulWidget {
   final int initialPage;
 
@@ -55,9 +51,6 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
             textDirection: TextDirection.rtl,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                // Once we have constraints, we can warm up the cache for all pages
-                _startCacheWarmer(constraints.maxWidth - 8, constraints.maxHeight);
-                
                 return PageView.builder(
                   controller: _pageController,
                   itemCount: 604,
@@ -79,29 +72,6 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
         ),
       ),
     );
-  }
-
-  void _startCacheWarmer(double maxWidth, double maxHeight) async {
-    if (_isWarmerRunning) return;
-    _isWarmerRunning = true;
-    
-    // Give some time for the first page to render smoothly
-    await Future.delayed(const Duration(milliseconds: 500));
-    
-    for (int p = 1; p <= 604; p++) {
-      final cacheKey = '$p-${maxWidth.toInt()}-${maxHeight.toInt()}';
-      if (!_fontSizeCache.containsKey(cacheKey)) {
-        try {
-          final page = ref.read(quranPageSyncProvider(p));
-          _calculateOptimalFontSize(page, p, maxWidth, maxHeight);
-        } catch (_) {}
-        
-        // Yield to UI thread every few pages
-        if (p % 8 == 0) {
-          await Future.delayed(Duration.zero);
-        }
-      }
-    }
   }
 }
 
@@ -224,8 +194,8 @@ class _AdaptiveContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cacheKey = '$pageNumber-${maxWidth.toInt()}-${maxHeight.toInt()}';
-    double fontSize = _fontSizeCache[cacheKey] ?? _calculateOptimalFontSize(page, pageNumber, maxWidth, maxHeight);
+    // Fixed font size as requested: 34 for first two pages, 24 for others.
+    final double fontSize = (pageNumber <= 2) ? 34.0 : 24.0;
 
     return SizedBox(
       width: maxWidth,
@@ -349,134 +319,6 @@ class _AdaptiveContent extends StatelessWidget {
 
     return spans;
   }
-}
-
-// ── Shared logic for layout calculation ──
-double _calculateOptimalFontSize(QuranPage page, int pageNumber, double maxWidth, double maxHeight) {
-  final cacheKey = '$pageNumber-${maxWidth.toInt()}-${maxHeight.toInt()}';
-  
-  // Grouping and text preparation
-  final Map<int, List<QuranVerse>> groups = {};
-  final List<int> order = [];
-  for (var v in page.verses) {
-    if (!groups.containsKey(v.surah)) {
-      groups[v.surah] = [];
-      order.add(v.surah);
-    }
-    groups[v.surah]!.add(v);
-  }
-  
-  final surahTexts = <int, String>{};
-  for (var sid in order) {
-    final buf = StringBuffer();
-    final verses = groups[sid]!;
-    for (var i = 0; i < verses.length; i++) {
-      if (i > 0) buf.write(' ');
-      var text = verses[i].text;
-      if (verses[i].isFirstAyah && sid != 1 && sid != 9) {
-        text = _stripBismillahInternal(text);
-      }
-      buf.write(text);
-    }
-    surahTexts[sid] = buf.toString();
-  }
-
-  // Initial guess
-  double guess = 35.0;
-  if (_fontSizeCache.isNotEmpty) {
-    // Try to find the closest previous page for a better guess
-    for (int p = pageNumber - 1; p >= 1; p--) {
-      final k = '$p-${maxWidth.toInt()}-${maxHeight.toInt()}';
-      if (_fontSizeCache.containsKey(k)) {
-        guess = _fontSizeCache[k]!;
-        break;
-      }
-    }
-  } else {
-    guess = maxHeight / 22.0; 
-  }
-
-  double lo = guess - 10, hi = guess + 10;
-  lo = lo.clamp(8.0, 80.0);
-  hi = hi.clamp(8.0, 80.0);
-
-  // Fast bounds finding
-  while (_estimateHeightInternal(lo, order, groups, surahTexts, maxWidth) > maxHeight && lo > 8) {
-    hi = lo;
-    lo -= 5;
-  }
-  while (_estimateHeightInternal(hi, order, groups, surahTexts, maxWidth) <= maxHeight && hi < 80) {
-    lo = hi;
-    hi += 5;
-  }
-
-  // Final binary search (4 iterations is enough for 0.6px precision in a 10px range)
-  double best = lo;
-  for (int i = 0; i < 4; i++) {
-    final mid = (lo + hi) / 2;
-    if (_estimateHeightInternal(mid, order, groups, surahTexts, maxWidth) <= maxHeight) {
-      best = mid;
-      lo = mid;
-    } else {
-      hi = mid;
-    }
-  }
-
-  _fontSizeCache[cacheKey] = best;
-  return best;
-}
-
-double _estimateHeightInternal(
-  double fs,
-  List<int> order,
-  Map<int, List<QuranVerse>> groups,
-  Map<int, String> surahTexts,
-  double maxWidth,
-) {
-  double h = 0;
-  final textStyle = TextStyle(
-    fontFamily: 'Uthmani',
-    fontSize: fs,
-    height: 1.75,
-    fontWeight: FontWeight.w700,
-  );
-
-  for (var sid in order) {
-    final verses = groups[sid]!;
-    if (verses.first.isFirstAyah) {
-      h += fs * 1.2 + 10; // Header height
-      if (sid != 1 && sid != 9) h += fs * 0.9 + 2; // Bismillah
-    }
-
-    final fullText = surahTexts[sid]!;
-    final tp = TextPainter(
-      text: TextSpan(
-        children: [
-          TextSpan(text: fullText, style: textStyle),
-          // 80 kashidas for estimation too
-          TextSpan(text: ' ' + ('ـ' * 80), style: const TextStyle(fontSize: 1, height: 0.01)),
-        ],
-      ),
-      textDirection: TextDirection.rtl,
-      textAlign: TextAlign.justify,
-      maxLines: 50,
-    )..layout(maxWidth: maxWidth);
-    h += tp.height;
-    tp.dispose();
-  }
-  return h + 16;
-}
-
-String _stripBismillahInternal(String text) {
-  final trimmed = text.trimLeft();
-  if (!trimmed.startsWith('بِ') && !trimmed.startsWith('ب')) return text;
-  final words = trimmed.split(' ');
-  if (words.length < 4) return text;
-  final String stripped = words.take(4).join(' ').replaceAll(RegExp(r'[\u064B-\u0652\u0670\u06D6-\u06DC]'), '');
-  if (stripped == 'بسم الله الرحمـن الرحيم' || stripped == 'بسم الله الرحمن الرحيم') {
-    return words.skip(4).join(' ').trimLeft();
-  }
-  return text;
 }
 
 // ─── Golden ornamental surah header ───

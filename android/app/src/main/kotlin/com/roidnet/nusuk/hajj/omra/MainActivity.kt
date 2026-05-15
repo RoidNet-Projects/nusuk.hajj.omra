@@ -1,4 +1,4 @@
-package com.roidnet.nusuk_hajj_omra
+package com.roidnet.nusuk.hajj.omra
 
 import io.flutter.embedding.android.FlutterActivity
 
