@@ -154,31 +154,24 @@ class _HomePageState extends ConsumerState<HomePage> {
                 child: SizedBox(height: 150), // 10 top + 130 height + 10 margin
               ),
 
-              // Categories Section
-              _buildCategoriesSliver(),
-
-              // Tasbih Banner
               SliverToBoxAdapter(
-                child: _buildTasbihBanner(),
-              ),
-
-              // Live Broadcast
-              const SliverToBoxAdapter(
-                child: LiveBroadcastBlock(),
-              ),
-
-              // Quick Services
-              SliverToBoxAdapter(
-                child: _buildQuickServices(),
-              ),
-
-              // Currency Exchange
-              const SliverToBoxAdapter(
-                child: CurrencyExchangeBlock(),
-              ),
-
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 40),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                  ),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 20),
+                      _buildCategoriesGrid(),
+                      _buildTasbihBanner(),
+                      const LiveBroadcastBlock(),
+                      _buildQuickServices(),
+                      const CurrencyExchangeBlock(),
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -187,31 +180,28 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Widget _buildCategoriesSliver() {
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      sliver: SliverMainAxisGroup(
-        slivers: [
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: 16),
-              child: Text('التصنيفات الرئيسية', style: AppTypography.h2),
-            ),
-          ),
-          SliverGrid(
+  Widget _buildCategoriesGrid() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('التصنيفات الرئيسية', style: AppTypography.h2),
+          const SizedBox(height: 16),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               childAspectRatio: 1.2,
             ),
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final cat = mockCategories[index];
-                return _buildCategoryCard(cat);
-              },
-              childCount: mockCategories.length,
-            ),
+            itemCount: mockCategories.length,
+            itemBuilder: (context, index) {
+              final cat = mockCategories[index];
+              return _buildCategoryCard(cat);
+            },
           ),
         ],
       ),

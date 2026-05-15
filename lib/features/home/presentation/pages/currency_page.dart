@@ -128,10 +128,10 @@ class CurrencyPage extends ConsumerWidget {
                     isSarToTarget = !isSarToTarget;
                   });
                 },
-                icon: Icon(
-                  isSarToTarget ? Icons.arrow_downward : Icons.arrow_upward, 
+                icon: const Icon(
+                  Icons.swap_vert_circle, 
                   color: AppColors.primary,
-                  size: 30,
+                  size: 45,
                 ).animate(target: isSarToTarget ? 0 : 1).rotate(begin: 0, end: 0.5),
                 tooltip: 'تبديل الاتجاه',
               ),

@@ -100,15 +100,6 @@ class AppRoutes {
               GoRoute(
                 path: quran,
                 builder: (context, state) => const SurahListPage(),
-                routes: [
-                  GoRoute(
-                    path: 'detail',
-                    builder: (context, state) {
-                      final initialPage = state.extra as int;
-                      return MushafPageView(initialPage: initialPage);
-                    },
-                  ),
-                ],
               ),
             ],
           ),
@@ -133,6 +124,14 @@ class AppRoutes {
         path: liveStream,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const LiveStreamPage(),
+      ),
+      GoRoute(
+        path: quranDetail,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final initialPage = state.extra as int;
+          return MushafPageView(initialPage: initialPage);
+        },
       ),
     ],
   );
