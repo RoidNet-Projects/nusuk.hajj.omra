@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:in_app_review/in_app_review.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/utils/rating_utils.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -110,6 +109,16 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _launchUrl(String url) async {
     final uri = Uri.parse(url);
+
+    // If it's a WhatsApp link, try to open the app directly first
+    if (url.contains('wa.me')) {
+      final whatsappNativeUri = Uri.parse('whatsapp://send?phone=${AppConfig.whatsappNumber}');
+      if (await canLaunchUrl(whatsappNativeUri)) {
+        await launchUrl(whatsappNativeUri);
+        return;
+      }
+    }
+
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }

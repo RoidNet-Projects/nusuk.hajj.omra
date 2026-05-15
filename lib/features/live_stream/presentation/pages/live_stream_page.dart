@@ -14,6 +14,7 @@ class LiveStreamPage extends StatefulWidget {
 class _LiveStreamPageState extends State<LiveStreamPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  bool _isFullscreen = false;
 
   @override
   void initState() {
@@ -23,45 +24,113 @@ class _LiveStreamPageState extends State<LiveStreamPage>
 
   @override
   void dispose() {
+    _exitFullscreen();
     _tabController.dispose();
     super.dispose();
   }
 
+  void _enterFullscreen() {
+    setState(() => _isFullscreen = true);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  void _exitFullscreen() {
+    if (!_isFullscreen) return;
+    setState(() => _isFullscreen = false);
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        title: const Text('البث المباشر'),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        foregroundColor: AppColors.primary,
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: AppColors.primary,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(text: 'مكة المكرمة'),
-            Tab(text: 'المدينة المنورة'),
+    // Handle back button: exit fullscreen first, then navigate back
+    return PopScope(
+      canPop: !_isFullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _exitFullscreen();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        // Hide AppBar in fullscreen mode
+        appBar: _isFullscreen
+            ? null
+            : AppBar(
+                title: const Text('البث المباشر'),
+                centerTitle: true,
+                backgroundColor: Colors.white,
+                elevation: 0,
+                foregroundColor: AppColors.primary,
+                bottom: TabBar(
+                  controller: _tabController,
+                  labelColor: AppColors.primary,
+                  unselectedLabelColor: Colors.grey,
+                  indicatorColor: AppColors.primary,
+                  indicatorWeight: 3,
+                  tabs: const [
+                    Tab(text: 'مكة المكرمة'),
+                    Tab(text: 'المدينة المنورة'),
+                  ],
+                ),
+              ),
+        body: Stack(
+          children: [
+            // The WebView TabBarView
+            TabBarView(
+              controller: _tabController,
+              physics: const NeverScrollableScrollPhysics(),
+              children: const [
+                LiveChannelView(
+                  channelId: 'UCos52azQNBgW63_9uDJoPDA',
+                  label: 'مكة المكرمة - قناة القرآن الكريم',
+                ),
+                LiveChannelView(
+                  channelId: 'UCROKYPep-UuODNwyipe6JMw',
+                  label: 'المدينة المنورة - قناة السنة النبوية',
+                ),
+              ],
+            ),
+
+            // Floating control buttons overlay
+            Positioned(
+              bottom: _isFullscreen ? 24 : 16,
+              right: 16,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Fullscreen toggle button
+                  _buildControlButton(
+                    icon: _isFullscreen
+                        ? Icons.fullscreen_exit
+                        : Icons.fullscreen,
+                    onTap: _isFullscreen ? _exitFullscreen : _enterFullscreen,
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        physics: const NeverScrollableScrollPhysics(),
-        children: const [
-          LiveChannelView(
-            channelId: 'UCos52azQNBgW63_9uDJoPDA',
-            label: 'مكة المكرمة - قناة القرآن الكريم',
-          ),
-          LiveChannelView(
-            channelId: 'UCROKYPep-UuODNwyipe6JMw',
-            label: 'المدينة المنورة - قناة السنة النبوية',
-          ),
-        ],
+    );
+  }
+
+  Widget _buildControlButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Colors.black54,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white24, width: 0.5),
+        ),
+        child: Icon(icon, color: Colors.white, size: 24),
       ),
     );
   }
@@ -69,7 +138,6 @@ class _LiveStreamPageState extends State<LiveStreamPage>
 
 /// A simple WebView that loads the YouTube channel's /live page directly.
 /// No pre-fetching, no extra HTTP requests — fast and reliable.
-/// Supports native Android fullscreen via WebChromeClient.
 class LiveChannelView extends StatefulWidget {
   final String channelId;
   final String label;
@@ -91,7 +159,7 @@ class _LiveChannelViewState extends State<LiveChannelView>
   OverlayEntry? _fullscreenOverlay;
 
   @override
-  bool get wantKeepAlive => true; // Keep WebView alive when switching tabs
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -123,28 +191,23 @@ class _LiveChannelViewState extends State<LiveChannelView>
         headers: {'Referer': 'https://www.youtube.com/'},
       );
 
-    // Setup native fullscreen support on Android
+    // Also keep Android's native fullscreen support via WebChromeClient
     _setupAndroidFullscreen();
   }
 
-  /// Hooks into Android's WebChromeClient to handle YouTube's native
-  /// fullscreen button. When the user taps fullscreen:
-  /// 1. An overlay covers the entire screen (including AppBar/TabBar)
-  /// 2. Screen rotates to landscape
-  /// 3. System bars are hidden (immersive mode)
+  /// Handles YouTube's own fullscreen button (if the user taps it inside the player).
   void _setupAndroidFullscreen() {
     final platform = _controller.platform;
     if (platform is AndroidWebViewController) {
       platform.setCustomWidgetCallbacks(
-        onShowCustomWidget: (Widget widget, OnHideCustomWidgetCallback callback) {
-          // Go landscape + immersive
+        onShowCustomWidget:
+            (Widget widget, OnHideCustomWidgetCallback callback) {
           SystemChrome.setPreferredOrientations([
             DeviceOrientation.landscapeLeft,
             DeviceOrientation.landscapeRight,
           ]);
           SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
-          // Show fullscreen overlay on top of everything
           _fullscreenOverlay = OverlayEntry(
             builder: (_) => Material(
               color: Colors.black,
@@ -154,7 +217,6 @@ class _LiveChannelViewState extends State<LiveChannelView>
           Overlay.of(context).insert(_fullscreenOverlay!);
         },
         onHideCustomWidget: () {
-          // Remove overlay and restore orientation
           _fullscreenOverlay?.remove();
           _fullscreenOverlay = null;
           SystemChrome.setPreferredOrientations(DeviceOrientation.values);
@@ -166,7 +228,6 @@ class _LiveChannelViewState extends State<LiveChannelView>
 
   @override
   void dispose() {
-    // Clean up fullscreen state if active
     _fullscreenOverlay?.remove();
     _fullscreenOverlay = null;
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
@@ -176,7 +237,7 @@ class _LiveChannelViewState extends State<LiveChannelView>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context); // Required for AutomaticKeepAliveClientMixin
+    super.build(context);
 
     return Container(
       color: Colors.black,
@@ -194,7 +255,8 @@ class _LiveChannelViewState extends State<LiveChannelView>
                   const SizedBox(height: 16),
                   Text(
                     widget.label,
-                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                 ],
               ),

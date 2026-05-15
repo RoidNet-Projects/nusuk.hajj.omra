@@ -24,7 +24,8 @@ class AppConfig {
   static String get appStoreUrl =>
       'https://play.google.com/store/apps/details?id=$packageName';
   static String get roidnetUrl => 'https://roidnet.com/';
-  static String get whatsappUrl => 'https://wa.me/905510185488';
+  static String get whatsappNumber => '905510185488';
+  static String get whatsappUrl => 'https://wa.me/$whatsappNumber';
   static const String supportEmail = 'info@roidnet.com';
   static const String developerName = 'RoidNet';
 }

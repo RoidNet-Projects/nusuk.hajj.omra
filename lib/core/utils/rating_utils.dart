@@ -33,13 +33,9 @@ class RatingUtils {
             onPressed: () async {
               Navigator.pop(context);
               final InAppReview inAppReview = InAppReview.instance;
-              // Usually for spontaneous prompts, requestReview is used. 
-              // But if the user clicks "I like it", we definitely want to take them to the store if requestReview fails.
-              if (await inAppReview.isAvailable()) {
-                await inAppReview.requestReview();
-              } else {
-                await inAppReview.openStoreListing();
-              }
+              // requestReview is quota limited and may silently fail.
+              // Since the user explicitly clicked "I like it", we open the store listing directly.
+              await inAppReview.openStoreListing();
             },
             child: const Text('نعم، أعجبني!'),
           ),

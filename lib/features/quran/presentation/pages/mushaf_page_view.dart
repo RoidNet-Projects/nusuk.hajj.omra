@@ -11,6 +11,14 @@ const _kGoldDark = Color(0xFF8B6914);
 const _kGoldLight = Color(0xFFD4AF37);
 const _kHeaderTextColor = Color(0xFFFFFFFF);
 
+// ── Shared diacritics regex (compiled once) ──
+final _diacriticsRegex = RegExp(r'[\u064B-\u0652\u0670\u06D6-\u06DC]');
+final _verseEndRegex = RegExp(r'\u06DD[\u0660-\u0669]+');
+
+// ── Font size cache: avoids re-computing on every rebuild ──
+// Key: "pageNumber-widthInt-heightInt"
+final Map<String, double> _fontSizeCache = {};
+
 class MushafPageView extends ConsumerStatefulWidget {
   final int initialPage;
 
@@ -39,7 +47,6 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _kPageBg,
-      // No AppBar — fullscreen reading, system nav stays visible
       body: SafeArea(
         child: Directionality(
           textDirection: TextDirection.rtl,
@@ -76,7 +83,7 @@ class _MushafPageBody extends ConsumerWidget {
   }
 }
 
-// ─── Main page layout: edge-to-edge, no bars ───
+// ─── Main page layout: edge-to-edge ───
 class _MushafPageLayout extends StatelessWidget {
   final QuranPage page;
   final int pageNumber;
@@ -87,7 +94,6 @@ class _MushafPageLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: _kPageBg,
-      // Minimal horizontal padding — maximize text area
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -103,7 +109,7 @@ class _MushafPageLayout extends StatelessWidget {
   }
 }
 
-// ─── Adaptive content: binary-search optimal font size ───
+// ─── Adaptive content with cached font sizing ───
 class _AdaptiveContent extends StatelessWidget {
   final QuranPage page;
   final int pageNumber;
@@ -117,7 +123,7 @@ class _AdaptiveContent extends StatelessWidget {
     required this.maxHeight,
   });
 
-  // Group verses by surah — reused in estimation and building
+  // Group verses by surah
   ({Map<int, List<QuranVerse>> groups, List<int> order}) _groupVerses() {
     final Map<int, List<QuranVerse>> groups = {};
     final List<int> order = [];
@@ -132,35 +138,46 @@ class _AdaptiveContent extends StatelessWidget {
   }
 
   /// Strip the Bismillah prefix from the first ayah text.
-  /// Uses word-based approach: removes first 4 words if they contain بسم, الله, الرحمن, الرحيم
   String _stripBismillah(String text) {
     final trimmed = text.trimLeft();
-    // Check if text starts with بسم (base letter without diacritics)
     if (!trimmed.startsWith('بِ') && !trimmed.startsWith('ب')) return text;
 
     final words = trimmed.split(' ');
     if (words.length < 4) return text;
 
-    // Check the base letters of the first 4 words match بسم الله الرحمن الرحيم
     final String stripped = _removeDiacritics(words.take(4).join(' '));
     if (stripped == 'بسم الله الرحمـن الرحيم' ||
         stripped == 'بسم الله الرحمن الرحيم') {
-      // Return everything after the first 4 words
       final rest = words.skip(4).join(' ').trimLeft();
       return rest;
     }
     return text;
   }
 
-  /// Remove Arabic diacritics for comparison
   String _removeDiacritics(String text) {
-    // Arabic diacritics range: U+064B to U+0652, U+0670, U+06D6-U+06DC
-    return text.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u06D6-\u06DC]'), '');
+    return text.replaceAll(_diacriticsRegex, '');
+  }
+
+  /// Pre-compute the verse texts for a surah group (used by both estimation and building)
+  String _buildFullText(List<QuranVerse> verses, int sid) {
+    final buf = StringBuffer();
+    for (var i = 0; i < verses.length; i++) {
+      if (i > 0) buf.write(' ');
+      var text = verses[i].text;
+      if (verses[i].isFirstAyah && sid != 1 && sid != 9) {
+        text = _stripBismillah(text);
+      }
+      buf.write(text);
+    }
+    return buf.toString();
   }
 
   @override
   Widget build(BuildContext context) {
-    final fontSize = _findOptimalFontSize();
+    // Use cached font size if available
+    final cacheKey = '$pageNumber-${maxWidth.toInt()}-${maxHeight.toInt()}';
+    double fontSize = _fontSizeCache[cacheKey] ?? _findOptimalFontSize(cacheKey);
+
     return SizedBox(
       width: maxWidth,
       height: maxHeight,
@@ -173,58 +190,68 @@ class _AdaptiveContent extends StatelessWidget {
     );
   }
 
-  // ── Binary search for the largest font that fits ──
-  double _findOptimalFontSize() {
+  // ── Binary search for the largest font that fits (with caching) ──
+  double _findOptimalFontSize(String cacheKey) {
+    final g = _groupVerses();
+
+    // Pre-compute all text strings once for the entire search
+    final surahTexts = <int, String>{};
+    for (var sid in g.order) {
+      surahTexts[sid] = _buildFullText(g.groups[sid]!, sid);
+    }
+
     double lo = 8, hi = 80, best = lo;
-    for (int i = 0; i < 40; i++) {
+    for (int i = 0; i < 20; i++) {
       final mid = (lo + hi) / 2;
-      if (_estimateHeight(mid) <= maxHeight) {
+      if (_estimateHeight(mid, g, surahTexts) <= maxHeight) {
         best = mid;
-        lo = mid + 0.05;
+        lo = mid + 0.5;
       } else {
-        hi = mid - 0.05;
+        hi = mid - 0.5;
       }
     }
+
+    _fontSizeCache[cacheKey] = best;
     return best;
   }
 
   // ── Height estimation using TextPainter ──
-  double _estimateHeight(double fs) {
+  double _estimateHeight(
+    double fs,
+    ({Map<int, List<QuranVerse>> groups, List<int> order}) g,
+    Map<int, String> surahTexts,
+  ) {
     double h = 0;
-    final g = _groupVerses();
     final textStyle = TextStyle(
       fontFamily: 'Uthmani',
       fontSize: fs,
       height: 1.75,
       fontWeight: FontWeight.w700,
     );
+    // Tiny style for the invisible line-break trick (forces last-line justification)
+    final tinyStyle = TextStyle(fontSize: 1, height: 0.01);
 
     for (var sid in g.order) {
       final verses = g.groups[sid]!;
       final first = verses.first;
 
-      // Surah header — only on first-ayah pages
+      // Surah header
       if (first.isFirstAyah) {
-        h += fs * 1.2 + 10; // header height
-        // Bismillah (except surah 1 & 9)
+        h += fs * 1.2 + 10;
         if (sid != 1 && sid != 9) {
           h += fs * 0.9 + 2;
         }
       }
 
-      // Build verse text — strip bismillah from first ayah if it has a header
-      final verseTexts = <String>[];
-      for (var v in verses) {
-        var text = v.text;
-        if (v.isFirstAyah && sid != 1 && sid != 9) {
-          text = _stripBismillah(text);
-        }
-        verseTexts.add(text);
-      }
-      final fullText = verseTexts.join(' ');
-
+      // Verse text height — includes the tiny \n trick
+      final fullText = surahTexts[sid]!;
       final tp = TextPainter(
-        text: TextSpan(text: fullText, style: textStyle),
+        text: TextSpan(
+          children: [
+            TextSpan(text: fullText, style: textStyle),
+            TextSpan(text: '\n\u200B', style: tinyStyle),
+          ],
+        ),
         textDirection: TextDirection.rtl,
         textAlign: TextAlign.justify,
         maxLines: 500,
@@ -233,9 +260,8 @@ class _AdaptiveContent extends StatelessWidget {
       tp.dispose();
     }
 
-    // Page number at bottom
+    // Page number
     h += 16;
-
     return h;
   }
 
@@ -255,7 +281,7 @@ class _AdaptiveContent extends StatelessWidget {
       final verses = g.groups[sid]!;
       final first = verses.first;
 
-      // ── Surah header: only when this page contains ayah 1 ──
+      // ── Surah header ──
       if (first.isFirstAyah) {
         widgets.add(_SurahHeader(
           name: first.surahName,
@@ -264,7 +290,7 @@ class _AdaptiveContent extends StatelessWidget {
           fontSize: fs,
         ));
 
-        // ── Bismillah: once, centered, decorative ──
+        // ── Bismillah ──
         if (sid != 1 && sid != 9) {
           widgets.add(Padding(
             padding: EdgeInsets.only(bottom: fs * 0.05),
@@ -283,20 +309,16 @@ class _AdaptiveContent extends StatelessWidget {
         }
       }
 
-      // ── Verse text: full width, justified, edge-to-edge ──
-      // Strip bismillah from first ayah text if header is shown
-      final verseTexts = <String>[];
-      for (var v in verses) {
-        var text = v.text;
-        if (v.isFirstAyah && sid != 1 && sid != 9) {
-          text = _stripBismillah(text);
-        }
-        verseTexts.add(text);
-      }
-      final fullText = verseTexts.join(' ');
-
-      // Build styled spans with ornamental verse markers
+      // ── Verse text with last-line justification trick ──
+      final fullText = _buildFullText(verses, sid);
       final spans = _buildStyledSpans(fullText, textStyle, fs);
+
+      // Append invisible newline to force the last visible line to be justified
+      spans.add(TextSpan(
+        text: '\n\u200B',
+        style: const TextStyle(fontSize: 1, height: 0.01),
+      ));
+
       widgets.add(RichText(
         text: TextSpan(children: spans),
         textAlign: TextAlign.justify,
@@ -304,7 +326,7 @@ class _AdaptiveContent extends StatelessWidget {
       ));
     }
 
-    // Fill remaining space then page number at bottom
+    // Page number at bottom
     widgets.add(const Spacer());
     widgets.add(Padding(
       padding: const EdgeInsets.only(bottom: 1),
@@ -322,22 +344,18 @@ class _AdaptiveContent extends StatelessWidget {
     return widgets;
   }
 
-  // ── Parse text and style verse-end markers with gold ornamental color ──
+  // ── Parse text and style verse-end markers ──
   List<TextSpan> _buildStyledSpans(String text, TextStyle baseStyle, double fs) {
     final spans = <TextSpan>[];
-    // Match the end-of-ayah marker ۝ (U+06DD) followed by Arabic-Indic digits
-    final regex = RegExp(r'\u06DD[\u0660-\u0669]+');
     int lastEnd = 0;
 
-    for (final match in regex.allMatches(text)) {
-      // Add text before this marker
+    for (final match in _verseEndRegex.allMatches(text)) {
       if (match.start > lastEnd) {
         spans.add(TextSpan(
           text: text.substring(lastEnd, match.start),
           style: baseStyle,
         ));
       }
-      // Add the verse marker with ornamental gold styling
       spans.add(TextSpan(
         text: match.group(0),
         style: baseStyle.copyWith(
@@ -348,7 +366,6 @@ class _AdaptiveContent extends StatelessWidget {
       lastEnd = match.end;
     }
 
-    // Add remaining text after last marker
     if (lastEnd < text.length) {
       spans.add(TextSpan(
         text: text.substring(lastEnd),
@@ -398,9 +415,7 @@ class _SurahHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Surah number ornament
           _OrnamentalNumber(number: surahNumber, size: hfs * 1.8),
-          // Surah name — centered
           Expanded(
             child: Text(
               'سورة $name',
@@ -413,7 +428,6 @@ class _SurahHeader extends StatelessWidget {
               ),
             ),
           ),
-          // Ayah count ornament
           if (verseCount != null)
             _OrnamentalNumber(number: verseCount!, size: hfs * 1.8),
         ],
@@ -422,7 +436,6 @@ class _SurahHeader extends StatelessWidget {
   }
 }
 
-// ─── Ornamental number circle with decorative border ───
 class _OrnamentalNumber extends StatelessWidget {
   final int number;
   final double size;
