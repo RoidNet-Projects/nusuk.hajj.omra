@@ -47,13 +47,13 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
       body: SafeArea(
         child: initAsync.when(
           data: (_) => Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: TextDirection.ltr,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 return PageView.builder(
                   controller: _pageController,
                   itemCount: 604,
-                  reverse: false,
+                  reverse: true,
                   itemBuilder: (context, index) {
                     final pageNumber = index + 1;
                     return _MushafPageBody(
@@ -201,11 +201,11 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
   List<Widget> _computeWidgets() {
     final widgets = <Widget>[];
     final g = _groupVerses();
-    final fs = (widget.pageNumber <= 2) ? 34.0 : 24.0;
+    final fs = (widget.pageNumber <= 2) ? 28.0 : 21.0;
     final textStyle = TextStyle(
       fontFamily: 'Uthmani',
       fontSize: fs,
-      height: 1.75,
+      height: 1.35,
       color: _kTextColor,
       fontWeight: FontWeight.w700,
     );
