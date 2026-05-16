@@ -108,10 +108,6 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    // Calculate slider position and visibility
-    final double sliderTop = 10 - _scrollOffset;
-    final double sliderOpacity = (1 - (_scrollOffset / 130)).clamp(0.0, 1.0);
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -129,7 +125,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
       body: Stack(
         children: [
-          // 1. Global Background Pattern (Bottom Layer)
+          // Global Background Pattern
           Positioned.fill(
             child: Image.asset(
               AppAssets.islamicBg,
@@ -138,15 +134,38 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
 
-          // 2. The Content (Middle Layer)
           CustomScrollView(
             controller: _scrollController,
             slivers: [
-              // Transparent space for the ads
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 150), 
+              // 1. Ads Sliver Header
+              SliverAppBar(
+                expandedHeight: 150,
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                pinned: false,
+                stretch: true,
+                flexibleSpace: FlexibleSpaceBar(
+                  background: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(25),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _buildSlider(),
+                    ),
+                  ),
+                ),
               ),
 
+              // 2. Main Content
               SliverToBoxAdapter(
                 child: Container(
                   decoration: const BoxDecoration(
@@ -155,7 +174,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                   child: Column(
                     children: [
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 10),
                       _buildCategoriesGrid(),
                       _buildTasbihBanner(),
                       const LiveBroadcastBlock(),
@@ -168,33 +187,6 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ],
           ),
-
-          // 3. The Slider (Top Layer - Interactive)
-          // We place it last in the Stack so it receives touch events
-          if (_scrollOffset < 150)
-            Positioned(
-              top: sliderTop,
-              left: 16,
-              right: 16,
-              child: Opacity(
-                opacity: sliderOpacity,
-                child: Container(
-                  height: 130,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(25),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.1),
-                        blurRadius: 15,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: _buildSlider(),
-                ),
-              ),
-            ),
         ],
       ),
     );

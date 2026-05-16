@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import '../providers/quran_provider.dart';
 import '../../domain/models/quran_page.dart';
 
-// ── Mushaf color palette (matching traditional printed Mushaf) ──
-const _kPageBg = Color(0xFFFFF8E1);
-const _kTextColor = Color(0xFF1A1200);
-const _kGold = Color(0xFFBF9B30);
-const _kGoldDark = Color(0xFF8B6914);
-const _kGoldLight = Color(0xFFD4AF37);
+// ── Mushaf color palette (Green & Cream theme) ──
+const _kPageBg = Color(0xFFFCF9F1);
+const _kTextColor = Color(0xFF1B261D);
+const _kGreenPrimary = Color(0xFF155E27);
+const _kGreenAccent = Color(0xFF2E7D32);
+const _kGreenLight = Color(0xFF4CAF50);
 const _kHeaderTextColor = Color(0xFFFFFFFF);
 
-// ── Shared verse-end regex (compiled once) ──
+// ── Shared verse-end regex ──
 final _verseEndRegex = RegExp(r'\u06DD[\u0660-\u0669]+');
 
 class MushafPageView extends ConsumerStatefulWidget {
@@ -24,19 +25,8 @@ class MushafPageView extends ConsumerStatefulWidget {
 }
 
 class _MushafPageViewState extends ConsumerState<MushafPageView> {
-  late PageController _pageController;
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController(initialPage: widget.initialPage - 1);
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
+  final ItemScrollController _itemScrollController = ItemScrollController();
+  final ItemPositionsListener _itemPositionsListener = ItemPositionsListener.create();
 
   @override
   Widget build(BuildContext context) {
@@ -47,31 +37,31 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
       body: SafeArea(
         child: initAsync.when(
           data: (_) => Directionality(
-            textDirection: TextDirection.ltr,
+            textDirection: TextDirection.rtl,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                // Read repository once — pages are cached internally.
                 final repository = ref.read(quranRepositoryProvider);
-                return PageView.builder(
-                  controller: _pageController,
+                return ScrollablePositionedList.builder(
+                  itemScrollController: _itemScrollController,
+                  itemPositionsListener: _itemPositionsListener,
+                  initialScrollIndex: widget.initialPage - 1,
                   itemCount: 604,
-                  reverse: true,
+                  physics: const BouncingScrollPhysics(),
                   itemBuilder: (context, index) {
                     final pageNumber = index + 1;
                     final page = repository.getPageSync(pageNumber);
                     return _MushafPageBody(
                       page: page,
                       pageNumber: pageNumber,
-                      maxWidth: constraints.maxWidth - 8,
+                      maxWidth: constraints.maxWidth - 20,
                       maxHeight: constraints.maxHeight,
-                      pageController: _pageController,
                     );
                   },
                 );
               },
             ),
           ),
-          loading: () => const Center(child: CircularProgressIndicator(color: _kGold)),
+          loading: () => const Center(child: CircularProgressIndicator(color: _kGreenPrimary)),
           error: (e, s) => Center(child: Text('خطأ: $e')),
         ),
       ),
@@ -79,20 +69,17 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
   }
 }
 
-// ─── Page body: kept alive, no Riverpod, builds ONCE ───
 class _MushafPageBody extends StatefulWidget {
   final QuranPage page;
   final int pageNumber;
   final double maxWidth;
   final double maxHeight;
-  final PageController pageController;
 
   const _MushafPageBody({
     required this.page,
     required this.pageNumber,
     required this.maxWidth,
     required this.maxHeight,
-    required this.pageController,
   });
 
   @override
@@ -107,64 +94,34 @@ class _MushafPageBodyState extends State<_MushafPageBody>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return _MushafPageLayout(
-      page: widget.page,
-      pageNumber: widget.pageNumber,
-      maxWidth: widget.maxWidth,
-      maxHeight: widget.maxHeight,
-      pageController: widget.pageController,
-    );
-  }
-}
-
-// ─── Main page layout: edge-to-edge ───
-class _MushafPageLayout extends StatelessWidget {
-  final QuranPage page;
-  final int pageNumber;
-  final double maxWidth;
-  final double maxHeight;
-  final PageController pageController;
-
-  const _MushafPageLayout({
-    required this.page,
-    required this.pageNumber,
-    required this.maxWidth,
-    required this.maxHeight,
-    required this.pageController,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: Container(
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
         color: _kPageBg,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: _AdaptiveContent(
-          page: page,
-          pageNumber: pageNumber,
-          maxWidth: maxWidth,
-          maxHeight: maxHeight,
-          pageController: pageController,
-        ),
+        border: Border(bottom: BorderSide(color: Color(0xFFE0E0E0), width: 0.5)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
+      child: _AdaptiveContent(
+        page: widget.page,
+        pageNumber: widget.pageNumber,
+        maxWidth: widget.maxWidth,
+        maxHeight: widget.maxHeight,
       ),
     );
   }
 }
 
-// ─── Adaptive content with cached widget computation ───
 class _AdaptiveContent extends StatefulWidget {
   final QuranPage page;
   final int pageNumber;
   final double maxWidth;
   final double maxHeight;
-  final PageController pageController;
 
   const _AdaptiveContent({
     required this.page,
     required this.pageNumber,
     required this.maxWidth,
     required this.maxHeight,
-    required this.pageController,
   });
 
   @override
@@ -172,7 +129,6 @@ class _AdaptiveContent extends StatefulWidget {
 }
 
 class _AdaptiveContentState extends State<_AdaptiveContent> {
-  /// Pre-computed widget list — built once in initState, never recomputed.
   late final List<Widget> _cachedWidgets;
 
   @override
@@ -181,18 +137,15 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
     _cachedWidgets = _computeWidgets();
   }
 
-  // ── Responsive font size based on screen height ──
   double _computeFontSize() {
-    // Base: screen height / 30 → slightly smaller, adapts to any screen.
-    var fs = (widget.maxHeight / 30).clamp(18.0, 24.0);
-    // Pages 1-2 (Al-Fatiha + start of Al-Baqarah): 15% larger.
+    // Increased font size for better readability as requested
+    var fs = (widget.maxHeight / 26).clamp(22.0, 28.0);
     if (widget.pageNumber <= 2) {
-      fs = (fs * 1.15).clamp(20.0, 26.0);
+      fs = (fs * 1.2).clamp(26.0, 32.0);
     }
     return fs;
   }
 
-  // ── Group verses by surah ──
   ({Map<int, List<QuranVerse>> groups, List<int> order}) _groupVerses() {
     final Map<int, List<QuranVerse>> groups = {};
     final List<int> order = [];
@@ -206,7 +159,6 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
     return (groups: groups, order: order);
   }
 
-  /// Concatenate verse texts, optionally skipping the first N words.
   String _buildFullText(List<QuranVerse> verses, {int skipFirstNWords = 0}) {
     final buf = StringBuffer();
     for (var i = 0; i < verses.length; i++) {
@@ -223,7 +175,6 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
     return buf.toString();
   }
 
-  /// One-time computation — runs only in initState.
   List<Widget> _computeWidgets() {
     final widgets = <Widget>[];
     final g = _groupVerses();
@@ -231,9 +182,9 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
     final textStyle = TextStyle(
       fontFamily: 'Uthmani',
       fontSize: fs,
-      height: 1.35,
+      height: 1.6,
       color: _kTextColor,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.bold,
     );
 
     for (var sid in g.order) {
@@ -241,7 +192,6 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
       final first = verses.first;
       final bool hasBismillah = first.isFirstAyah && sid != 1 && sid != 9;
 
-      // ── Surah header ──
       if (first.isFirstAyah) {
         widgets.add(_SurahHeader(
           name: first.surahName,
@@ -251,51 +201,46 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
         ));
       }
 
-      // ── Bismillah: extracted from source text, no regex needed ──
       int skipWords = 0;
       if (hasBismillah) {
         final words = first.text.trimLeft().split(' ');
         if (words.length >= 4) {
           skipWords = 4;
           widgets.add(Padding(
-            padding: EdgeInsets.only(bottom: fs * 0.05),
+            padding: const EdgeInsets.symmetric(vertical: 15),
             child: Text(
               words.take(4).join(' '),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Uthmani',
-                fontSize: fs * 0.82,
-                height: 1.4,
-                color: _kTextColor,
-                fontWeight: FontWeight.w700,
+                fontSize: fs * 0.9,
+                color: _kGreenPrimary,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ));
         }
       }
 
-      // ── Verse text (skip Bismillah words from first ayah) ──
       final fullText = _buildFullText(verses, skipFirstNWords: skipWords);
       final spans = _buildStyledSpans(fullText, textStyle, fs);
 
-      widgets.add(RichText(
-        text: TextSpan(children: spans),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.rtl,
+      widgets.add(Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        child: RichText(
+          text: TextSpan(children: spans),
+          textAlign: TextAlign.justify,
+          textDirection: TextDirection.rtl,
+        ),
       ));
     }
 
-    // Page number + navigation arrows at bottom
-    widgets.add(const Spacer());
-    widgets.add(_BottomNavBar(
-      pageNumber: widget.pageNumber,
-      pageController: widget.pageController,
-    ));
+    widgets.add(const SizedBox(height: 30));
+    widgets.add(_PageNumberFooter(pageNumber: widget.pageNumber));
 
     return widgets;
   }
 
-  // ── Parse text and style verse-end markers ──
   List<TextSpan> _buildStyledSpans(String text, TextStyle baseStyle, double fs) {
     final spans = <TextSpan>[];
     int lastEnd = 0;
@@ -308,10 +253,10 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
         ));
       }
       spans.add(TextSpan(
-        text: match.group(0),
+        text: ' ${match.group(0)} ',
         style: baseStyle.copyWith(
-          color: _kGoldDark,
-          fontSize: fs * 0.95,
+          color: _kGreenAccent,
+          fontSize: fs * 0.85,
         ),
       ));
       lastEnd = match.end;
@@ -329,94 +274,14 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.maxWidth,
-      height: widget.maxHeight,
-      child: Column(
-        mainAxisSize: MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: _cachedWidgets,
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: _cachedWidgets,
     );
   }
 }
 
-// ─── Bottom navigation bar: arrows + page number ───
-class _BottomNavBar extends StatelessWidget {
-  final int pageNumber;
-  final PageController pageController;
-
-  const _BottomNavBar({
-    required this.pageNumber,
-    required this.pageController,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: Row(
-        children: [
-          // Next page (left in RTL reading, but PageView is LTR+reverse)
-          _NavArrow(
-            icon: Icons.chevron_left,
-            onTap: pageNumber < 604
-                ? () => pageController.animateToPage(
-                      pageNumber, // index = pageNumber (0-based already offset)
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeInOut,
-                    )
-                : null,
-          ),
-          const Spacer(),
-          Text(
-            '$pageNumber',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Uthmani',
-              fontSize: 12,
-              color: _kGoldDark.withValues(alpha: 0.6),
-            ),
-          ),
-          const Spacer(),
-          // Previous page
-          _NavArrow(
-            icon: Icons.chevron_right,
-            onTap: pageNumber > 1
-                ? () => pageController.animateToPage(
-                      pageNumber - 2, // index = pageNumber - 2 (0-based)
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeInOut,
-                    )
-                : null,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NavArrow extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  const _NavArrow({required this.icon, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Opacity(
-        opacity: onTap != null ? 1.0 : 0.2,
-        child: Icon(icon, size: 22, color: _kGoldDark),
-      ),
-    );
-  }
-}
-
-// ─── Golden ornamental surah header ───
 class _SurahHeader extends StatelessWidget {
   final String name;
   final int? verseCount;
@@ -432,77 +297,99 @@ class _SurahHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hfs = (fontSize * 0.5).clamp(12.0, 18.0);
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.only(bottom: fontSize * 0.1, top: 1),
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
+      margin: const EdgeInsets.only(bottom: 20, top: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [_kGoldDark, _kGold, _kGoldLight, _kGold, _kGoldDark],
-          stops: [0.0, 0.2, 0.5, 0.8, 1.0],
-        ),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: _kGoldDark, width: 1.2),
+        color: _kGreenPrimary,
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: _kGold.withValues(alpha: 0.3),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _OrnamentalNumber(number: surahNumber, size: hfs * 1.8),
-          Expanded(
-            child: Text(
-              'سورة $name',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Almarai',
-                fontSize: hfs,
-                fontWeight: FontWeight.bold,
-                color: _kHeaderTextColor,
-              ),
+          _InfoBadge(label: 'رقمها', value: '$surahNumber'),
+          Text(
+            'سورة $name',
+            style: const TextStyle(
+              fontFamily: 'Almarai',
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: _kHeaderTextColor,
             ),
           ),
-          if (verseCount != null)
-            _OrnamentalNumber(number: verseCount!, size: hfs * 1.8),
+          if (verseCount != null) _InfoBadge(label: 'آياتها', value: '$verseCount'),
         ],
       ),
     );
   }
 }
 
-class _OrnamentalNumber extends StatelessWidget {
-  final int number;
-  final double size;
+class _InfoBadge extends StatelessWidget {
+  final String label;
+  final String value;
 
-  const _OrnamentalNumber({
-    required this.number,
-    required this.size,
-  });
+  const _InfoBadge({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: _kHeaderTextColor.withValues(alpha: 0.8), width: 1),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        '$number',
-        style: TextStyle(
-          fontFamily: 'Almarai',
-          fontSize: size * 0.38,
-          fontWeight: FontWeight.bold,
-          color: _kHeaderTextColor,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Almarai',
+            fontSize: 10,
+            color: _kHeaderTextColor.withValues(alpha: 0.8),
+          ),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            fontFamily: 'Almarai',
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: _kHeaderTextColor,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PageNumberFooter extends StatelessWidget {
+  final int pageNumber;
+
+  const _PageNumberFooter({required this.pageNumber});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        decoration: BoxDecoration(
+          border: Border.all(color: _kGreenPrimary.withValues(alpha: 0.3)),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          'صفحة $pageNumber',
+          style: const TextStyle(
+            fontFamily: 'Almarai',
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: _kGreenPrimary,
+          ),
         ),
       ),
     );
   }
 }
+
