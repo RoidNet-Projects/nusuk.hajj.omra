@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/ads_widgets.dart';
 import '../../data/poi_data.dart';
 import '../../data/virtual_tour_data.dart';
 import '../widgets/osm_map_view.dart';
@@ -40,8 +41,8 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
         foregroundColor: AppColors.primary,
         bottom: TabBar(
           controller: _tabController,
-          isScrollable: true, // Allow scrolling to prevent text clipping
-          tabAlignment: TabAlignment.center, // Center the tabs
+          isScrollable: true,
+          tabAlignment: TabAlignment.center,
           labelColor: AppColors.primary,
           unselectedLabelColor: Colors.grey,
           indicatorColor: AppColors.primary,
@@ -65,6 +66,8 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
             ),
           ),
           _buildVirtualToursSection(),
+          const BannerAdBlock(),
+          SizedBox(height: MediaQuery.of(context).padding.bottom),
         ],
       ),
     );
@@ -168,7 +171,6 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
   Future<void> _launchTour(String url) async {
     final uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
-      // Use externalApplication to allow the OS to open the link in the appropriate app (like Google Maps)
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }

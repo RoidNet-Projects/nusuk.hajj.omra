@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/ads_widgets.dart';
 
 class LiveStreamPage extends StatefulWidget {
   const LiveStreamPage({super.key});
@@ -76,41 +77,51 @@ class _LiveStreamPageState extends State<LiveStreamPage>
                   ],
                 ),
               ),
-        body: Stack(
+        body: Column(
           children: [
-            // The WebView TabBarView
-            TabBarView(
-              controller: _tabController,
-              physics: const NeverScrollableScrollPhysics(),
-              children: const [
-                LiveChannelView(
-                  channelId: 'UCos52azQNBgW63_9uDJoPDA',
-                  label: 'مكة المكرمة - قناة القرآن الكريم',
-                ),
-                LiveChannelView(
-                  channelId: 'UCROKYPep-UuODNwyipe6JMw',
-                  label: 'المدينة المنورة - قناة السنة النبوية',
-                ),
-              ],
-            ),
-
-            // Floating control buttons overlay
-            Positioned(
-              bottom: _isFullscreen ? 24 : 16,
-              right: 16,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            Expanded(
+              child: Stack(
                 children: [
-                  // Fullscreen toggle button
-                  _buildControlButton(
-                    icon: _isFullscreen
-                        ? Icons.fullscreen_exit
-                        : Icons.fullscreen,
-                    onTap: _isFullscreen ? _exitFullscreen : _enterFullscreen,
+                  // The WebView TabBarView
+                  TabBarView(
+                    controller: _tabController,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: const [
+                      LiveChannelView(
+                        channelId: 'UCos52azQNBgW63_9uDJoPDA',
+                        label: 'مكة المكرمة - قناة القرآن الكريم',
+                      ),
+                      LiveChannelView(
+                        channelId: 'UCROKYPep-UuODNwyipe6JMw',
+                        label: 'المدينة المنورة - قناة السنة النبوية',
+                      ),
+                    ],
+                  ),
+
+                  // Floating control buttons overlay
+                  Positioned(
+                    bottom: _isFullscreen ? 24 : 16,
+                    right: 16,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Fullscreen toggle button
+                        _buildControlButton(
+                          icon: _isFullscreen
+                              ? Icons.fullscreen_exit
+                              : Icons.fullscreen,
+                          onTap: _isFullscreen ? _exitFullscreen : _enterFullscreen,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
+            if (!_isFullscreen) ...[
+              const BannerAdBlock(),
+              SizedBox(height: MediaQuery.of(context).padding.bottom),
+            ],
           ],
         ),
       ),

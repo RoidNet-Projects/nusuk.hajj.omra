@@ -12,6 +12,7 @@ import '../providers/favorites_provider.dart';
 import '../providers/font_size_provider.dart';
 
 import '../../../../core/widgets/ads_widgets.dart';
+import '../../../../core/services/ad_service.dart';
 
 class ArticleDetailPage extends ConsumerStatefulWidget {
   final Article article;
@@ -23,6 +24,14 @@ class ArticleDetailPage extends ConsumerStatefulWidget {
 }
 
 class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
+  @override
+  void initState() {
+    super.initState();
+    // Show interstitial when opening an article
+    Future.delayed(const Duration(milliseconds: 500), () {
+      AdService.showInterstitial();
+    });
+  }
   @override
   Widget build(BuildContext context) {
     final isFav = ref.watch(favoritesProvider).contains(widget.article.id);

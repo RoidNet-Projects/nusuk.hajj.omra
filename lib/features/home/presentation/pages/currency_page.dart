@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/widgets/ads_widgets.dart';
 import '../providers/currency_provider.dart';
 
 class CurrencyPage extends ConsumerWidget {
@@ -33,23 +34,31 @@ class CurrencyPage extends ConsumerWidget {
             ),
           ),
 
-          ratesAsync.when(
-            data: (rates) => GridView.builder(
-              padding: const EdgeInsets.all(16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.1,
+          Column(
+            children: [
+              Expanded(
+                child: ratesAsync.when(
+                  data: (rates) => GridView.builder(
+                    padding: const EdgeInsets.all(16),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.1,
+                    ),
+                    itemCount: rates.length,
+                    itemBuilder: (context, index) {
+                      final rate = rates[index];
+                      return _buildRateCard(context, rate);
+                    },
+                  ),
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (err, stack) => const Center(child: Text('تعذر تحميل البيانات')),
+                ),
               ),
-              itemCount: rates.length,
-              itemBuilder: (context, index) {
-                final rate = rates[index];
-                return _buildRateCard(context, rate);
-              },
-            ),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, stack) => const Center(child: Text('تعذر تحميل البيانات')),
+              const BannerAdBlock(),
+              SizedBox(height: MediaQuery.of(context).padding.bottom),
+            ],
           ),
         ],
       ),

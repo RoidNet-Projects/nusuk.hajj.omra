@@ -34,6 +34,11 @@ class AdService {
   // ── HMS Ads (Petal) ──
   static hms.InterstitialAd? _hmsInterstitial;
 
+  // ── Interstitial Frequency Control ──
+  static DateTime? _lastInterstitialShown;
+  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 30);
+  static int _interstitialShowCount = 0;
+
   static bool get useHms => !_hasGms && _hasHms;
   static bool get adsEnabled => _adsEnabled;
 
@@ -160,15 +165,34 @@ class AdService {
   // ── Public Show Methods ──
   static Future<void> showInterstitial() async {
     if (!_adsEnabled) return;
-    
+
+    // Check cooldown
+    if (_lastInterstitialShown != null) {
+      final elapsed = DateTime.now().difference(_lastInterstitialShown!);
+      if (elapsed < _minIntervalBetweenInterstitials) {
+        debugPrint('AdService: Interstitial skipped (cooldown: ${_minIntervalBetweenInterstitials.inSeconds - elapsed.inSeconds}s remaining)');
+        return;
+      }
+    }
+
+    bool shown = false;
+
     if (useHms) {
       if (await _hmsInterstitial?.isLoaded() ?? false) {
         await _hmsInterstitial?.show();
+        shown = true;
       }
     } else {
       if (_adMobInterstitial != null) {
         await _adMobInterstitial?.show();
+        shown = true;
       }
+    }
+
+    if (shown) {
+      _lastInterstitialShown = DateTime.now();
+      _interstitialShowCount++;
+      debugPrint('AdService: Interstitial shown (total: $_interstitialShowCount)');
     }
   }
 
