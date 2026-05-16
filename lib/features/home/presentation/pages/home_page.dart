@@ -31,9 +31,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final PageController _pageController = PageController(initialPage: 10000);
     final ScrollController _scrollController = ScrollController();
 
-    double _scrollOffset = 0;
     Timer? _sliderTimer;
-    int _currentSliderIndex = 0;
     bool _sliderInitialized = false;
 
     @override
@@ -45,11 +43,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
 
     void _scrollListener() {
-      if (_scrollController.hasClients) {
-        setState(() {
-          _scrollOffset = _scrollController.offset;
-        });
-      }
     }
 
     Future<void> _checkAndRequestReview() async {
@@ -109,6 +102,8 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final sliderAsync = ref.watch(sliderProvider);
+    
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -246,9 +241,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             PageView.builder(
               controller: _pageController,
               onPageChanged: (index) {
-                setState(() {
-                  _currentSliderIndex = index % items.length;
-                });
+                // Index changed
               },
               itemBuilder: (context, index) {
                 // Initialize to start at index 0 of the items

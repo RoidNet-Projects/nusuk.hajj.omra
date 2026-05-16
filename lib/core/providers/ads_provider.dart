@@ -1,13 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../services/ad_service.dart';
 
-final adsEnabledProvider = StateProvider<bool>((ref) => true);
-
-class AdsNotifier extends StateNotifier<bool> {
-  AdsNotifier() : super(true);
+class AdsEnabledNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    return true;
+  }
 
   void setEnabled(bool enabled) {
     state = enabled;
-    AdService.setAdsEnabled(enabled);
   }
 }
+
+final adsEnabledProvider = NotifierProvider<AdsEnabledNotifier, bool>(AdsEnabledNotifier.new);

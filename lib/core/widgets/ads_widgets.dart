@@ -1,149 +1,274 @@
 import 'package:flutter/material.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart' as admob;
 import 'package:huawei_ads/huawei_ads.dart' as hms;
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 import '../services/ad_service.dart';
 import '../config/ad_config.dart';
 import '../theme/app_colors.dart';
 import '../providers/ads_provider.dart';
 
 class BannerAdBlock extends ConsumerStatefulWidget {
-  const BannerAdBlock({super.key});
+  final double height;
+  const BannerAdBlock({super.key, this.height = 50});
 
   @override
   ConsumerState<BannerAdBlock> createState() => _BannerAdBlockState();
 }
 
 class _BannerAdBlockState extends ConsumerState<BannerAdBlock> {
-  BannerAd? _adMobBanner;
-  hms.BannerAd? _hmsBanner;
-  bool _isLoaded = false;
+  admob.BannerAd? _adMobBanner;
+  bool _isAdMobLoaded = false;
+  bool _adMobFailed = false;
+
+  hms.BannerViewController? _hmsBannerController;
+  bool _isHmsLoaded = false;
+  bool _hmsFailed = false;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   @override
   void initState() {
     super.initState();
     _loadAd();
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+      if (results.any((result) => result != ConnectivityResult.none)) {
+        if (_adMobFailed || _hmsFailed || (!_isAdMobLoaded && !AdService.useHms)) {
+          if (mounted) {
+            setState(() {
+              _adMobFailed = false;
+              _hmsFailed = false;
+            });
+            _loadAd();
+          }
+        }
+      }
+    });
   }
 
   void _loadAd() {
-    if (!AdService.useHms) {
-      _adMobBanner = BannerAd(
+    if (AdService.useHms) {
+      _loadHmsBanner();
+    } else {
+      _loadAdMobBanner();
+    }
+  }
+
+  void _loadAdMobBanner() {
+    try {
+      _adMobBanner = admob.BannerAd(
         adUnitId: AdConfig.bannerAdUnitId,
-        size: AdSize.banner,
-        request: const AdRequest(),
-        listener: BannerAdListener(
-          onAdLoaded: (ad) => setState(() => _isLoaded = true),
+        size: admob.AdSize.banner,
+        request: const admob.AdRequest(),
+        listener: admob.BannerAdListener(
+          onAdLoaded: (ad) {
+            if (mounted) setState(() => _isAdMobLoaded = true);
+          },
           onAdFailedToLoad: (ad, error) {
             ad.dispose();
+            if (mounted) {
+              setState(() {
+                _isAdMobLoaded = false;
+                _adMobFailed = true;
+                _adMobBanner = null;
+              });
+            }
             debugPrint('AdMob Banner failed: $error');
           },
         ),
-      )..load();
-    } else {
-      _hmsBanner = hms.BannerAd(
-        adSlotId: AdConfig.petalBannerId,
-        size: hms.BannerAdSize.s320x50,
-        adListener: hms.AdListener(
-          onAdLoaded: () => setState(() => _isLoaded = true),
-          onAdFailedToLoad: (errorCode) => debugPrint('HMS Banner failed: $errorCode'),
-        ),
-      )..loadAd();
+      );
+      _adMobBanner!.load();
+    } catch (e) {
+      debugPrint('BannerAdBlock: Error loading AdMob banner: $e');
     }
+  }
+
+  void _loadHmsBanner() {
+    _hmsBannerController = hms.BannerViewController(
+      listener: (hms.AdEvent event, {int? errorCode}) {
+        if (event == hms.AdEvent.loaded) {
+          if (mounted) setState(() => _isHmsLoaded = true);
+        } else if (event == hms.AdEvent.failed) {
+          if (mounted) setState(() => _hmsFailed = true);
+          debugPrint('HMS Banner failed: $errorCode');
+        }
+      },
+    );
   }
 
   @override
   void dispose() {
+    _connectivitySubscription?.cancel();
     _adMobBanner?.dispose();
-    _hmsBanner?.destroy();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final adsEnabled = ref.watch(adsEnabledProvider);
-    if (!adsEnabled || !_isLoaded) return const SizedBox.shrink();
+    if (!adsEnabled) return const SizedBox.shrink();
 
-    return Container(
-      alignment: Alignment.center,
-      width: double.infinity,
-      height: 50,
-      child: AdService.useHms
-          ? hms.AdWidget(ad: _hmsBanner!)
-          : AdWidget(ad: _adMobBanner!),
-    );
+    if (AdService.useHms) {
+      if (_hmsFailed || !_isHmsLoaded) return const SizedBox.shrink();
+      return Container(
+        alignment: Alignment.center,
+        width: double.infinity,
+        height: widget.height,
+        child: hms.BannerView(
+          adSlotId: AdConfig.petalBannerId,
+          size: hms.BannerAdSize.s320x50,
+          controller: _hmsBannerController,
+        ),
+      );
+    } else {
+      if (_adMobFailed || !_isAdMobLoaded || _adMobBanner == null) {
+        return const SizedBox.shrink();
+      }
+      return Container(
+        alignment: Alignment.center,
+        width: double.infinity,
+        height: widget.height,
+        child: admob.AdWidget(ad: _adMobBanner!),
+      );
+    }
   }
 }
 
 class NativeAdBlock extends ConsumerStatefulWidget {
-  const NativeAdBlock({super.key});
+  final double height;
+  const NativeAdBlock({super.key, this.height = 300});
 
   @override
   ConsumerState<NativeAdBlock> createState() => _NativeAdBlockState();
 }
 
 class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
-  bool _isLoaded = false;
-  NativeAd? _adMobNative;
-  hms.NativeAd? _hmsNative;
+  admob.NativeAd? _adMobNative;
+  bool _isAdMobLoaded = false;
+  bool _adMobFailed = false;
+
+  hms.NativeAdController? _hmsNativeController;
+  bool _isHmsLoaded = false;
+  bool _hmsFailed = false;
+  bool _isLoading = false;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   @override
   void initState() {
     super.initState();
     _loadAd();
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+      if (results.any((result) => result != ConnectivityResult.none)) {
+        if (_adMobFailed || _hmsFailed || (!_isAdMobLoaded && !AdService.useHms)) {
+          if (mounted) {
+            setState(() {
+              _adMobFailed = false;
+              _hmsFailed = false;
+            });
+            _loadAd();
+          }
+        }
+      }
+    });
   }
 
-  void _loadAd() {
-    // Try to get preloaded ad first
-    if (AdService.useHms) {
-      _hmsNative = AdService.getHmsNative();
-      if (_hmsNative != null) {
-        setState(() => _isLoaded = true);
+  Future<void> _loadAd() async {
+    if (_isLoading || _isAdMobLoaded || _isHmsLoaded) return;
+    _isLoading = true;
+
+    try {
+      await AdService.waitUntilInitialized();
+      if (AdService.useHms) {
+        _loadHmsNative();
       } else {
-        _hmsNative = hms.NativeAd(
-          adSlotId: AdConfig.petalNativeId,
-          controller: hms.NativeAdController(),
-          adListener: hms.AdListener(
-            onAdLoaded: () => setState(() => _isLoaded = true),
-          ),
-        )..loadAd();
+        _loadAdMobNative();
       }
-    } else {
-      _adMobNative = AdService.getAdMobNative();
-      if (_adMobNative != null) {
-        setState(() => _isLoaded = true);
-      } else {
-        _adMobNative = NativeAd(
-          adUnitId: AdConfig.nativeAdUnitId,
-          factoryId: 'listTile',
-          request: const AdRequest(),
-          listener: NativeAdListener(
-            onAdLoaded: (ad) => setState(() => _isLoaded = true),
-            onAdFailedToLoad: (ad, error) {
-              ad.dispose();
-            },
-          ),
-        )..load();
-      }
+    } catch (e) {
+      debugPrint('NativeAdBlock: Error during load: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  void _loadAdMobNative() {
+    try {
+      _adMobNative = admob.NativeAd(
+        adUnitId: AdConfig.nativeAdUnitId,
+        factoryId: 'listTile',
+        request: const admob.AdRequest(),
+        listener: admob.NativeAdListener(
+          onAdLoaded: (ad) {
+            if (mounted) setState(() => _isAdMobLoaded = true);
+          },
+          onAdFailedToLoad: (ad, error) {
+            ad.dispose();
+            if (mounted) {
+              setState(() {
+                _isAdMobLoaded = false;
+                _adMobFailed = true;
+                _adMobNative = null;
+              });
+            }
+            debugPrint('AdMob Native failed: $error');
+          },
+        ),
+      );
+      _adMobNative!.load();
+    } catch (e) {
+      debugPrint('NativeAdBlock: AdMob load error: $e');
+    }
+  }
+
+  void _loadHmsNative() {
+    _hmsNativeController = hms.NativeAdController(
+      listener: (hms.AdEvent event, {int? errorCode}) {
+        if (event == hms.AdEvent.loaded) {
+          if (mounted) setState(() => _isHmsLoaded = true);
+        } else if (event == hms.AdEvent.failed) {
+          if (mounted) setState(() => _hmsFailed = true);
+          debugPrint('HMS Native failed: $errorCode');
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _connectivitySubscription?.cancel();
+    _adMobNative?.dispose();
+    _hmsNativeController?.destroy();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final adsEnabled = ref.watch(adsEnabledProvider);
-    if (!adsEnabled || !_isLoaded) return const SizedBox.shrink();
+    if (!adsEnabled) return const SizedBox.shrink();
+
+    bool isLoaded = AdService.useHms ? _isHmsLoaded : _isAdMobLoaded;
+    bool hasFailed = AdService.useHms ? _hmsFailed : _adMobFailed;
+
+    if (hasFailed || !isLoaded || _isLoading) {
+      return const SizedBox.shrink();
+    }
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
       ),
-      height: 100, // Adjust based on your native ad template
+      height: widget.height,
+      clipBehavior: Clip.antiAlias,
       child: AdService.useHms
-          ? hms.NativeAdWidget(ad: _hmsNative!)
-          : AdWidget(ad: _adMobNative!),
+          ? hms.NativeAd(
+              adSlotId: AdConfig.petalNativeId,
+              controller: _hmsNativeController,
+              type: hms.NativeAdType.banner,
+            )
+          : admob.AdWidget(ad: _adMobNative!),
     );
   }
 }

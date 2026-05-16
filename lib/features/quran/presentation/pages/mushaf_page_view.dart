@@ -9,7 +9,6 @@ const _kPageBg = Color(0xFFFCF9F1);
 const _kTextColor = Color(0xFF1B261D);
 const _kGreenPrimary = Color(0xFF155E27);
 const _kGreenAccent = Color(0xFF2E7D32);
-const _kGreenLight = Color(0xFF4CAF50);
 const _kHeaderTextColor = Color(0xFFFFFFFF);
 
 // ── Shared verse-end regex ──

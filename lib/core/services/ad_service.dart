@@ -1,49 +1,62 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:huawei_ads/huawei_ads.dart' as hms;
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import '../config/ad_config.dart';
 
 class AdService {
   static const _channel = MethodChannel('com.roidnet/platform_detect');
-  static bool _hasGms = true;
+
+  static bool _hasGms = false;
   static bool _hasHms = false;
   static bool _isInitialized = false;
-
-  // AdMob Ads
-  static InterstitialAd? _adMobInterstitial;
-  static bool _isAdMobInterstitialLoading = false;
-  static NativeAd? _adMobNative;
-  static bool _isAdMobNativeLoading = false;
-
-  // HMS Ads
-  static hms.InterstitialAd? _hmsInterstitial;
-  static hms.NativeAd? _hmsNative;
-
-  static bool get useHms => !_hasGms && _hasHms;
+  static bool _isInitializing = false;
+  static final Completer<void> _initCompleter = Completer<void>();
+  static StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   // Global settings
   static bool _adsEnabled = true;
   static void setAdsEnabled(bool enabled) {
     _adsEnabled = enabled;
+    if (enabled && _isInitialized) {
+      _preloadAds();
+    }
   }
+
+  // ── GMS Ads (AdMob) ──
+  static InterstitialAd? _adMobInterstitial;
+  static bool _isAdMobInterstitialLoading = false;
+
+  // ── HMS Ads (Petal) ──
+  static hms.InterstitialAd? _hmsInterstitial;
+
+  static bool get useHms => !_hasGms && _hasHms;
+  static bool get adsEnabled => _adsEnabled;
 
   static Future<void> init() async {
     if (_isInitialized) return;
+    if (_isInitializing) return _initCompleter.future;
+    _isInitializing = true;
 
+    // 1. Detect platform services
     if (Platform.isAndroid) {
       try {
-        _hasGms = await _channel.invokeMethod('hasGms') ?? true;
+        _hasGms = await _channel.invokeMethod('hasGms') ?? false;
         _hasHms = await _channel.invokeMethod('hasHms') ?? false;
-        debugPrint('Platform detection: GMS=$_hasGms, HMS=$_hasHms');
       } catch (e) {
         debugPrint('Platform detection error: $e');
       }
+    } else if (Platform.isIOS) {
+      _hasGms = true;
     }
 
+    debugPrint('AdService: hasGms=$_hasGms, hasHms=$_hasHms, useHms=$useHms');
+
+    // 2. Request ATT on iOS
     if (Platform.isIOS) {
       final status = await AppTrackingTransparency.trackingAuthorizationStatus;
       if (status == TrackingStatus.notDetermined) {
@@ -51,20 +64,43 @@ class AdService {
       }
     }
 
+    // 3. Initialize SDKs
     if (useHms) {
       await hms.HwAds.init();
-      _preloadHmsAds();
+      if (_adsEnabled) _preloadHmsAds();
     } else {
       await MobileAds.instance.initialize();
-      _preloadAdMobAds();
+      if (_adsEnabled) _preloadAdMobAds();
     }
 
+    // 4. Listen for connectivity changes to retry loading
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+      if (results.any((result) => result != ConnectivityResult.none)) {
+        if (_adsEnabled) {
+          debugPrint('AdService: Internet restored, retrying to load ads...');
+          _preloadAds();
+        }
+      }
+    });
+
     _isInitialized = true;
+    if (!_initCompleter.isCompleted) _initCompleter.complete();
   }
 
+  static Future<void> waitUntilInitialized() => _initCompleter.future;
+
+  static void _preloadAds() {
+    if (!_adsEnabled) return;
+    if (useHms) {
+      _preloadHmsAds();
+    } else {
+      _preloadAdMobAds();
+    }
+  }
+
+  // ── AdMob Preloading ──
   static void _preloadAdMobAds() {
     _loadAdMobInterstitial();
-    _loadAdMobNative();
   }
 
   static void _loadAdMobInterstitial() {
@@ -99,32 +135,9 @@ class AdService {
     );
   }
 
-  static void _loadAdMobNative() {
-    if (!_adsEnabled || _isAdMobNativeLoading || _adMobNative != null) return;
-    _isAdMobNativeLoading = true;
-
-    _adMobNative = NativeAd(
-      adUnitId: AdConfig.nativeAdUnitId,
-      factoryId: 'listTile', // Ensure you have this native ad factory on Android/iOS
-      request: const AdRequest(),
-      listener: NativeAdListener(
-        onAdLoaded: (ad) {
-          _isAdMobNativeLoading = false;
-          debugPrint('AdMob Native loaded');
-        },
-        onAdFailedToLoad: (ad, error) {
-          _isAdMobNativeLoading = false;
-          ad.dispose();
-          _adMobNative = null;
-          debugPrint('AdMob Native failed to load: $error');
-        },
-      ),
-    )..load();
-  }
-
+  // ── HMS Preloading ──
   static void _preloadHmsAds() {
     _loadHmsInterstitial();
-    _loadHmsNative();
   }
 
   static void _loadHmsInterstitial() {
@@ -137,20 +150,14 @@ class AdService {
         _hmsInterstitial?.destroy();
         _hmsInterstitial = null;
         _loadHmsInterstitial();
+      } else if (event == hms.AdEvent.failed) {
+        debugPrint('HMS Interstitial failed: $errorCode');
       }
     };
     _hmsInterstitial?.loadAd();
   }
 
-  static void _loadHmsNative() {
-    if (!_adsEnabled) return;
-    _hmsNative = hms.NativeAd(
-      adSlotId: AdConfig.petalNativeId,
-      controller: hms.NativeAdController(),
-    );
-    _hmsNative?.loadAd();
-  }
-
+  // ── Public Show Methods ──
   static Future<void> showInterstitial() async {
     if (!_adsEnabled) return;
     
@@ -165,6 +172,7 @@ class AdService {
     }
   }
 
-  static NativeAd? getAdMobNative() => _adMobNative;
-  static hms.NativeAd? getHmsNative() => _hmsNative;
+  static void dispose() {
+    _connectivitySubscription?.cancel();
+  }
 }

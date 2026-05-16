@@ -36,7 +36,7 @@ class MainLayout extends ConsumerWidget {
     
     // Sync ads state
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(adsEnabledProvider.notifier).state = !isQuranSection;
+      ref.read(adsEnabledProvider.notifier).setEnabled(!isQuranSection);
       AdService.setAdsEnabled(!isQuranSection);
     });
 
