@@ -198,9 +198,11 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
         request: const admob.AdRequest(),
         listener: admob.NativeAdListener(
           onAdLoaded: (ad) {
+            debugPrint('NativeAdBlock: AdMob Native loaded successfully');
             if (mounted) setState(() => _isAdMobLoaded = true);
           },
           onAdFailedToLoad: (ad, error) {
+            debugPrint('NativeAdBlock: AdMob Native failed to load: $error');
             ad.dispose();
             if (mounted) {
               setState(() {
@@ -209,7 +211,6 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
                 _adMobNative = null;
               });
             }
-            debugPrint('AdMob Native failed: $error');
           },
         ),
       );
@@ -223,10 +224,11 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
     _hmsNativeController = hms.NativeAdController(
       listener: (hms.AdEvent event, {int? errorCode}) {
         if (event == hms.AdEvent.loaded) {
+          debugPrint('NativeAdBlock: HMS Native loaded');
           if (mounted) setState(() => _isHmsLoaded = true);
         } else if (event == hms.AdEvent.failed) {
+          debugPrint('NativeAdBlock: HMS Native failed: $errorCode');
           if (mounted) setState(() => _hmsFailed = true);
-          debugPrint('HMS Native failed: $errorCode');
         }
       },
     );
@@ -259,6 +261,13 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       height: widget.height,
       clipBehavior: Clip.antiAlias,

@@ -7,8 +7,14 @@ import '../../../../core/config/app_config.dart';
 
 final sliderProvider = FutureProvider<List<SliderItem>>((ref) async {
   try {
-    final response = await http.get(Uri.parse(AppConfig.sliderUrl));
+    debugPrint('SliderProvider: Fetching from ${AppConfig.sliderUrl}');
+    final response = await http.get(Uri.parse(AppConfig.sliderUrl))
+        .timeout(const Duration(seconds: 10));
+    
+    debugPrint('SliderProvider: Response status=${response.statusCode}');
+    
     if (response.statusCode == 200) {
+      debugPrint('SliderProvider: Body=${response.body}');
       final List<dynamic> data = json.decode(response.body);
       return data.map((item) => SliderItem.fromJson(item)).toList();
     } else {

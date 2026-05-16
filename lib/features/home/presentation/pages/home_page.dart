@@ -106,19 +106,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text(AppConfig.appNameAr),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        foregroundColor: AppColors.primary,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () => context.push(AppRoutes.settings),
-          ),
-        ],
-      ),
       body: Stack(
         children: [
           // Global Background Pattern
@@ -130,43 +117,42 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
 
-          CustomScrollView(
-            controller: _scrollController,
-            slivers: [
-              // 1. Ads Block (Fixed Height - Collapses if no ads)
-              sliderAsync.when(
-                data: (items) => items.isEmpty
-                    ? const SliverToBoxAdapter(child: SizedBox.shrink())
-                    : SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                          child: SizedBox(
-                            height: 130,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(25),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.1),
-                                    blurRadius: 15,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                ],
-                              ),
-                              clipBehavior: Clip.antiAlias,
+          Positioned.fill(
+            child: CustomScrollView(
+              controller: _scrollController,
+              slivers: [
+                // 1. Premium Sliver App Bar with Slider
+                sliderAsync.when(
+                  data: (items) => items.isEmpty
+                      ? _buildSimpleAppBar()
+                      : SliverAppBar(
+                          expandedHeight: 180,
+                          floating: false,
+                          pinned: true,
+                          elevation: 0,
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.primary,
+                          flexibleSpace: FlexibleSpaceBar(
+                            background: Padding(
+                              padding: const EdgeInsets.only(top: 80), // Space for title
                               child: _buildSlider(),
                             ),
+                            title: const Text(
+                              AppConfig.appNameAr,
+                              style: TextStyle(color: AppColors.primary, fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                            centerTitle: true,
+                            titlePadding: const EdgeInsets.only(bottom: 150), // Position title at top
                           ),
                         ),
-                      ),
-                loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
-                error: (e, s) => const SliverToBoxAdapter(child: SizedBox.shrink()),
-              ),
+                  loading: () => _buildSimpleAppBar(),
+                  error: (e, s) => _buildSimpleAppBar(),
+                ),
 
-              // 2. Native Ad (New)
-              const SliverToBoxAdapter(
-                child: NativeAdBlock(),
-              ),
+                // 2. Native Ad (New)
+                const SliverToBoxAdapter(
+                  child: NativeAdBlock(),
+                ),
 
               // 3. Main Content
               SliverToBoxAdapter(
@@ -195,8 +181,21 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
+    ),
+  );
+}
+
+  Widget _buildSimpleAppBar() {
+    return SliverAppBar(
+      floating: true,
+      pinned: true,
+      elevation: 0,
+      backgroundColor: Colors.white,
+      foregroundColor: AppColors.primary,
+      title: const Text(AppConfig.appNameAr),
+      centerTitle: true,
     );
   }
 
