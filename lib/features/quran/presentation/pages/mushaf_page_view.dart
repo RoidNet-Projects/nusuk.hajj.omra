@@ -64,6 +64,7 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
                       pageNumber: pageNumber,
                       maxWidth: constraints.maxWidth - 8,
                       maxHeight: constraints.maxHeight,
+                      pageController: _pageController,
                     );
                   },
                 );
@@ -84,12 +85,14 @@ class _MushafPageBody extends StatefulWidget {
   final int pageNumber;
   final double maxWidth;
   final double maxHeight;
+  final PageController pageController;
 
   const _MushafPageBody({
     required this.page,
     required this.pageNumber,
     required this.maxWidth,
     required this.maxHeight,
+    required this.pageController,
   });
 
   @override
@@ -109,6 +112,7 @@ class _MushafPageBodyState extends State<_MushafPageBody>
       pageNumber: widget.pageNumber,
       maxWidth: widget.maxWidth,
       maxHeight: widget.maxHeight,
+      pageController: widget.pageController,
     );
   }
 }
@@ -119,12 +123,14 @@ class _MushafPageLayout extends StatelessWidget {
   final int pageNumber;
   final double maxWidth;
   final double maxHeight;
+  final PageController pageController;
 
   const _MushafPageLayout({
     required this.page,
     required this.pageNumber,
     required this.maxWidth,
     required this.maxHeight,
+    required this.pageController,
   });
 
   @override
@@ -138,6 +144,7 @@ class _MushafPageLayout extends StatelessWidget {
           pageNumber: pageNumber,
           maxWidth: maxWidth,
           maxHeight: maxHeight,
+          pageController: pageController,
         ),
       ),
     );
@@ -150,12 +157,14 @@ class _AdaptiveContent extends StatefulWidget {
   final int pageNumber;
   final double maxWidth;
   final double maxHeight;
+  final PageController pageController;
 
   const _AdaptiveContent({
     required this.page,
     required this.pageNumber,
     required this.maxWidth,
     required this.maxHeight,
+    required this.pageController,
   });
 
   @override
@@ -174,11 +183,11 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
 
   // ── Responsive font size based on screen height ──
   double _computeFontSize() {
-    // Base: screen height / 28 → ~21 on small, ~26 on medium, clamped on large.
-    var fs = (widget.maxHeight / 28).clamp(18.0, 26.0);
+    // Base: screen height / 30 → slightly smaller, adapts to any screen.
+    var fs = (widget.maxHeight / 30).clamp(18.0, 24.0);
     // Pages 1-2 (Al-Fatiha + start of Al-Baqarah): 15% larger.
     if (widget.pageNumber <= 2) {
-      fs = (fs * 1.15).clamp(20.0, 28.0);
+      fs = (fs * 1.15).clamp(20.0, 26.0);
     }
     return fs;
   }
@@ -276,19 +285,11 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
       ));
     }
 
-    // Page number at bottom
+    // Page number + navigation arrows at bottom
     widgets.add(const Spacer());
-    widgets.add(Padding(
-      padding: const EdgeInsets.only(bottom: 1),
-      child: Text(
-        '${widget.pageNumber}',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontFamily: 'Uthmani',
-          fontSize: 12,
-          color: _kGoldDark.withValues(alpha: 0.6),
-        ),
-      ),
+    widgets.add(_BottomNavBar(
+      pageNumber: widget.pageNumber,
+      pageController: widget.pageController,
     ));
 
     return widgets;
@@ -336,6 +337,80 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: _cachedWidgets,
+      ),
+    );
+  }
+}
+
+// ─── Bottom navigation bar: arrows + page number ───
+class _BottomNavBar extends StatelessWidget {
+  final int pageNumber;
+  final PageController pageController;
+
+  const _BottomNavBar({
+    required this.pageNumber,
+    required this.pageController,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Row(
+        children: [
+          // Next page (left in RTL reading, but PageView is LTR+reverse)
+          _NavArrow(
+            icon: Icons.chevron_left,
+            onTap: pageNumber < 604
+                ? () => pageController.animateToPage(
+                      pageNumber, // index = pageNumber (0-based already offset)
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeInOut,
+                    )
+                : null,
+          ),
+          const Spacer(),
+          Text(
+            '$pageNumber',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Uthmani',
+              fontSize: 12,
+              color: _kGoldDark.withValues(alpha: 0.6),
+            ),
+          ),
+          const Spacer(),
+          // Previous page
+          _NavArrow(
+            icon: Icons.chevron_right,
+            onTap: pageNumber > 1
+                ? () => pageController.animateToPage(
+                      pageNumber - 2, // index = pageNumber - 2 (0-based)
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeInOut,
+                    )
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavArrow extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  const _NavArrow({required this.icon, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap != null ? 1.0 : 0.2,
+        child: Icon(icon, size: 22, color: _kGoldDark),
       ),
     );
   }

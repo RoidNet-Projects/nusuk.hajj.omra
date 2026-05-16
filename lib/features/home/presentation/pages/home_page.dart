@@ -30,6 +30,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final PageController _pageController = PageController(initialPage: 10000);
     final ScrollController _scrollController = ScrollController();
 
+    double _scrollOffset = 0;
     Timer? _sliderTimer;
     int _currentSliderIndex = 0;
     bool _sliderInitialized = false;
@@ -37,8 +38,17 @@ class _HomePageState extends ConsumerState<HomePage> {
     @override
     void initState() {
       super.initState();
+      _scrollController.addListener(_scrollListener);
       _startSliderTimer();
       _checkAndRequestReview();
+    }
+
+    void _scrollListener() {
+      if (_scrollController.hasClients) {
+        setState(() {
+          _scrollOffset = _scrollController.offset;
+        });
+      }
     }
 
     Future<void> _checkAndRequestReview() async {
@@ -89,6 +99,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     @override
     void dispose() {
+      _scrollController.removeListener(_scrollListener);
       _sliderTimer?.cancel();
       _scrollController.dispose();
       _pageController.dispose();
@@ -97,6 +108,10 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Calculate slider position and visibility
+    final double sliderTop = 10 - _scrollOffset;
+    final double sliderOpacity = (1 - (_scrollOffset / 130)).clamp(0.0, 1.0);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -114,7 +129,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
       body: Stack(
         children: [
-          // Global Background Pattern
+          // 1. Global Background Pattern (Bottom Layer)
           Positioned.fill(
             child: Image.asset(
               AppAssets.islamicBg,
@@ -123,34 +138,13 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
 
-          // Top Ads Block (Fixed behind the content)
-          Positioned(
-            top: 10,
-            left: 16,
-            right: 16,
-            child: Container(
-              height: 130, // Matches Tasbih section height (20 padding + 90 image + 20 padding)
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(25),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 15,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: _buildSlider(),
-            ),
-          ),
-
+          // 2. The Content (Middle Layer)
           CustomScrollView(
             controller: _scrollController,
             slivers: [
-              // Transparent space for the ads at the top
+              // Transparent space for the ads
               const SliverToBoxAdapter(
-                child: SizedBox(height: 150), // 10 top + 130 height + 10 margin
+                child: SizedBox(height: 150), 
               ),
 
               SliverToBoxAdapter(
@@ -174,6 +168,33 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ],
           ),
+
+          // 3. The Slider (Top Layer - Interactive)
+          // We place it last in the Stack so it receives touch events
+          if (_scrollOffset < 150)
+            Positioned(
+              top: sliderTop,
+              left: 16,
+              right: 16,
+              child: Opacity(
+                opacity: sliderOpacity,
+                child: Container(
+                  height: 130,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.1),
+                        blurRadius: 15,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _buildSlider(),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -260,27 +281,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                       Colors.transparent,
                       Colors.black.withValues(alpha: 0.3),
                     ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  items.length,
-                  (index) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    width: _currentSliderIndex == index ? 12 : 6,
-                    height: 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(3),
-                      color: _currentSliderIndex == index 
-                          ? Colors.white 
-                          : Colors.white.withValues(alpha: 0.5),
-                    ),
                   ),
                 ),
               ),
