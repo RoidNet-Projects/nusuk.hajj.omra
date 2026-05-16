@@ -50,12 +50,10 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
             textDirection: TextDirection.rtl,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                // Pre-build 2 pages in each direction for smooth swiping.
                 return PageView.builder(
                   controller: _pageController,
                   itemCount: 604,
                   reverse: false,
-                  cacheExtent: constraints.maxHeight * 2,
                   itemBuilder: (context, index) {
                     final pageNumber = index + 1;
                     return _MushafPageBody(
