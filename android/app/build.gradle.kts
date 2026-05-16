@@ -3,13 +3,12 @@ plugins {
     id("kotlin-android")
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
     namespace = "com.roidnet.nusuk.hajj.omra"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 34 // Using explicit version for stability
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -18,19 +17,19 @@ android {
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+        jvmTarget = "17"
     }
 
     defaultConfig {
         applicationId = "com.roidnet.nusuk.hajj.omra"
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        minSdk = 21
+        targetSdk = 34
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     buildTypes {
-        release {
+        getByName("release") {
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -46,5 +45,5 @@ dependencies {
     implementation("com.huawei.agconnect:agconnect-core:1.9.1.301")
 }
 
-// Apply Huawei plugin at the end to avoid "com.android.tools.build:gradle is not set" error
+// Applying Huawei plugin at the very end
 apply(plugin = "com.huawei.agconnect")
