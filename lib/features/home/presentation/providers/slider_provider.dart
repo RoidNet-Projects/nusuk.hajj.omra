@@ -1,15 +1,26 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import '../../../../core/config/app_config.dart';
 
 final sliderProvider = FutureProvider<List<SliderItem>>((ref) async {
-  final response = await http.get(Uri.parse(AppConfig.sliderUrl));
-  if (response.statusCode == 200) {
-    final List<dynamic> data = json.decode(response.body);
-    return data.map((item) => SliderItem.fromJson(item)).toList();
-  } else {
-    throw Exception('Failed to load slider data');
+  try {
+    final response = await http.get(Uri.parse(AppConfig.sliderUrl));
+    if (response.statusCode == 200) {
+      final List<dynamic> data = json.decode(response.body);
+      return data.map((item) => SliderItem.fromJson(item)).toList();
+    } else {
+      final error = 'Failed to load slider data: Status ${response.statusCode}';
+      debugPrint(error);
+      FirebaseCrashlytics.instance.log(error);
+      throw Exception(error);
+    }
+  } catch (e, stack) {
+    debugPrint('SliderProvider error: $e');
+    FirebaseCrashlytics.instance.recordError(e, stack, reason: 'Slider data fetch failed');
+    rethrow;
   }
 });
 

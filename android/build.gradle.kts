@@ -7,6 +7,7 @@ buildscript {
     dependencies {
         classpath("com.android.tools.build:gradle:8.11.1") // Satisfy AGConnect plugin
         classpath("com.huawei.agconnect:agcp:1.9.1.301")
+        classpath("com.google.firebase:firebase-crashlytics-gradle:3.0.3")
     }
 }
 

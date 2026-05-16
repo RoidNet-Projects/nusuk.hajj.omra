@@ -2,6 +2,7 @@ package com.roidnet.nusuk.hajj.omra
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.util.Log
 import android.view.LayoutInflater
 import android.widget.Button
 import android.widget.ImageView
@@ -63,60 +64,72 @@ class NativeAdFactoryImpl(private val context: Context) : NativeAdFactory {
         val inflater = context.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
         val adView = inflater.inflate(R.layout.native_ad_layout, null) as NativeAdView
 
-        // Headline
-        val headlineView = adView.findViewById<TextView>(R.id.ad_headline)
-        headlineView.text = nativeAd.headline
-        adView.headlineView = headlineView
-
-        // Body
-        val bodyView = adView.findViewById<TextView>(R.id.ad_body)
-        bodyView.text = nativeAd.body
-        adView.bodyView = bodyView
-
-        // Call to Action
-        val ctaView = adView.findViewById<Button>(R.id.ad_call_to_action)
-        ctaView.text = nativeAd.callToAction
-        adView.callToActionView = ctaView
-
-        // Icon
-        val iconView = adView.findViewById<ImageView>(R.id.ad_icon)
-        nativeAd.icon?.let {
-            iconView.setImageDrawable(it.drawable)
-            iconView.visibility = android.view.View.VISIBLE
-        } ?: run {
-            iconView.visibility = android.view.View.GONE
-        }
-        adView.iconView = iconView
-
-        // Advertiser
-        val advertiserView = adView.findViewById<TextView>(R.id.ad_advertiser)
-        advertiserView.text = nativeAd.advertiser
-        adView.advertiserView = advertiserView
-
-        // Star Rating
-        val starsContainer = adView.findViewById<LinearLayout>(R.id.ad_stars)
-        nativeAd.starRating?.let {
-            if (it.toDouble() > 0) {
-                val ratingBar = RatingBar(context, null, android.R.attr.ratingBarStyleSmall)
-                ratingBar.numStars = 5
-                ratingBar.rating = it.toFloat()
-                starsContainer.removeAllViews()
-                starsContainer.addView(ratingBar)
-                starsContainer.visibility = android.view.View.VISIBLE
-            } else {
-                starsContainer.visibility = android.view.View.GONE
+        try {
+            // Headline
+            adView.findViewById<TextView>(R.id.ad_headline)?.let {
+                it.text = nativeAd.headline
+                adView.headlineView = it
             }
-        } ?: run {
-            starsContainer.visibility = android.view.View.GONE
+
+            // Body
+            adView.findViewById<TextView>(R.id.ad_body)?.let {
+                it.text = nativeAd.body
+                adView.bodyView = it
+            }
+
+            // Call to Action
+            adView.findViewById<Button>(R.id.ad_call_to_action)?.let {
+                it.text = nativeAd.callToAction
+                adView.callToActionView = it
+            }
+
+            // Icon
+            adView.findViewById<ImageView>(R.id.ad_icon)?.let { iconView ->
+                nativeAd.icon?.let {
+                    iconView.setImageDrawable(it.drawable)
+                    iconView.visibility = android.view.View.VISIBLE
+                } ?: run {
+                    iconView.visibility = android.view.View.GONE
+                }
+                adView.iconView = iconView
+            }
+
+            // Advertiser
+            adView.findViewById<TextView>(R.id.ad_advertiser)?.let {
+                it.text = nativeAd.advertiser
+                adView.advertiserView = it
+            }
+
+            // Star Rating
+            adView.findViewById<LinearLayout>(R.id.ad_stars)?.let { starsContainer ->
+                nativeAd.starRating?.let {
+                    if (it.toDouble() > 0) {
+                        val ratingBar = RatingBar(context, null, android.R.attr.ratingBarStyleSmall)
+                        ratingBar.numStars = 5
+                        ratingBar.rating = it.toFloat()
+                        starsContainer.removeAllViews()
+                        starsContainer.addView(ratingBar)
+                        starsContainer.visibility = android.view.View.VISIBLE
+                    } else {
+                        starsContainer.visibility = android.view.View.GONE
+                    }
+                } ?: run {
+                    starsContainer.visibility = android.view.View.GONE
+                }
+            }
+
+            // Media View
+            adView.findViewById<MediaView>(R.id.ad_media)?.let {
+                it.mediaContent = nativeAd.mediaContent
+                adView.mediaView = it
+            }
+
+            // Set the native ad
+            adView.setNativeAd(nativeAd)
+
+        } catch (e: Exception) {
+            Log.e("NativeAdFactory", "Error setting up native ad views", e)
         }
-
-        // Media View
-        val mediaView = adView.findViewById<MediaView>(R.id.ad_media)
-        mediaView.mediaContent = nativeAd.mediaContent
-        adView.mediaView = mediaView
-
-        // Set the native ad
-        adView.setNativeAd(nativeAd)
 
         return adView
     }
