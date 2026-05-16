@@ -29,91 +29,73 @@ class CurrencyExchangeBlock extends ConsumerWidget {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Background Pattern
-          Positioned(
-            right: -20,
-            bottom: -20,
-            child: Opacity(
-              opacity: 0.05,
-              child: Image.asset(
-                AppAssets.islamicBg,
-                height: 150,
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-          
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                InkWell(
-                  onTap: () => context.push(AppRoutes.currency),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: () => context.push(AppRoutes.currency),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
                     children: [
-                      const Row(
-                        children: [
-                          Icon(Icons.currency_exchange, color: AppColors.primary, size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'أسعار الصرف اليوم',
-                            style: AppTypography.h3,
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Text(
-                            'عرض الكل',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: AppColors.secondary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const Icon(Icons.arrow_forward_ios, size: 10, color: AppColors.secondary),
-                        ],
+                      Icon(Icons.currency_exchange, color: AppColors.primary, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'أسعار الصرف اليوم',
+                        style: AppTypography.h3,
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 16),
-                ratesAsync.when(
-                  data: (rates) {
-                    final displayRates = rates.take(4).toList(); // Show first 4 on home
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.4,
+                  Row(
+                    children: [
+                      Text(
+                        'عرض الكل',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: AppColors.secondary,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      itemCount: displayRates.length,
-                      itemBuilder: (context, index) {
-                        final rate = displayRates[index];
-                        return _buildRateItem(context, rate);
-                      },
-                    );
-                  },
-                  loading: () => const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(20),
-                      child: CircularProgressIndicator(),
-                    ),
+                      const Icon(Icons.arrow_forward_ios, size: 10, color: AppColors.secondary),
+                    ],
                   ),
-                  error: (err, stack) => const Center(
-                    child: Text('تعذر تحميل البيانات', style: TextStyle(fontSize: 12, color: Colors.red)),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            ratesAsync.when(
+              data: (rates) {
+                final displayRates = rates.take(4).toList(); // Show first 4 on home
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.4,
+                  ),
+                  itemCount: displayRates.length,
+                  itemBuilder: (context, index) {
+                    final rate = displayRates[index];
+                    return _buildRateItem(context, rate);
+                  },
+                );
+              },
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (err, stack) => const Center(
+                child: Text('تعذر تحميل البيانات', style: TextStyle(fontSize: 12, color: Colors.red)),
+              ),
+            ),
+          ],
+        ),
       ),
     ).animate().fadeIn(duration: 600.ms).slideY(begin: 0.1, end: 0);
   }
