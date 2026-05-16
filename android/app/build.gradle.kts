@@ -2,8 +2,7 @@ plugins {
     id("com.android.application")
     id("kotlin-android")
     id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("com.huawei.agconnect")
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -18,7 +17,7 @@ android {
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+        jvmTarget = "17"
     }
 
     defaultConfig {
@@ -46,5 +45,3 @@ dependencies {
     implementation("com.google.ads.mediation:unity:4.12.0.0")
     implementation("com.huawei.agconnect:agconnect-core:1.9.1.301")
 }
-
-apply(plugin = "com.huawei.agconnect")

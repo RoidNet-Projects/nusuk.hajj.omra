@@ -5,6 +5,7 @@ buildscript {
         maven { url = uri("https://developer.huawei.com/repo/") }
     }
     dependencies {
+        classpath("com.android.tools.build:gradle:8.11.1") // Satisfy AGConnect plugin
         classpath("com.huawei.agconnect:agcp:1.9.1.301")
     }
 }
@@ -13,6 +14,7 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://developer.huawei.com/repo/") }
     }
 }
 
