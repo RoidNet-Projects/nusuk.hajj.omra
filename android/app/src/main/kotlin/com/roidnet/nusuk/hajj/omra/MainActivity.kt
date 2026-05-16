@@ -59,7 +59,7 @@ class MainActivity : FlutterActivity() {
 }
 
 class NativeAdFactoryImpl(private val context: Context) : NativeAdFactory {
-    override fun createNativeAd(nativeAd: NativeAd, customOptions: Map<String, Any>): NativeAdView {
+    override fun createNativeAd(nativeAd: NativeAd, customOptions: Map<String, Any>?): NativeAdView {
         val inflater = context.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
         val adView = inflater.inflate(R.layout.native_ad_layout, null) as NativeAdView
 
