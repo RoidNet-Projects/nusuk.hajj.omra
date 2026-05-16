@@ -137,24 +137,26 @@ class _HomePageState extends ConsumerState<HomePage> {
           CustomScrollView(
             controller: _scrollController,
             slivers: [
-              // 1. Ads Block
+              // 1. Ads Block (Fixed Height)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                  child: Container(
+                  child: SizedBox(
                     height: 130,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(25),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 15,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(25),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _buildSlider(),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: _buildSlider(),
                   ),
                 ),
               ),
@@ -162,6 +164,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               // 2. Main Content
               SliverToBoxAdapter(
                 child: Container(
+                  width: double.infinity,
                   decoration: const BoxDecoration(
                     color: AppColors.background,
                     borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
@@ -170,9 +173,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                     children: [
                       const SizedBox(height: 10),
                       _buildCategoriesGrid(),
+                      const SizedBox(height: 16),
                       _buildTasbihBanner(),
+                      const SizedBox(height: 16),
                       const LiveBroadcastBlock(),
+                      const SizedBox(height: 16),
                       _buildQuickServices(),
+                      const SizedBox(height: 16),
                       const CurrencyExchangeBlock(),
                       const SizedBox(height: 40),
                     ],

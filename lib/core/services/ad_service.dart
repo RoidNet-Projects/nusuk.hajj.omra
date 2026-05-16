@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:huawei_ads/huawei_ads.dart' as hms;
@@ -7,8 +8,9 @@ import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import '../config/ad_config.dart';
 
 class AdService {
-  static final bool _hasGms = true;
-  static final bool _hasHms = false;
+  static const _channel = MethodChannel('com.roidnet/platform_detect');
+  static bool _hasGms = true;
+  static bool _hasHms = false;
   static bool _isInitialized = false;
 
   // AdMob Ads
@@ -25,10 +27,9 @@ class AdService {
 
     if (Platform.isAndroid) {
       try {
-        // In a real app, you'd use a platform channel or a package to detect GMS/HMS
-        // For now, we'll assume GMS is available unless we detect HMS
-        // _hasGms = await _channel.invokeMethod('hasGms') ?? true;
-        // _hasHms = await _channel.invokeMethod('hasHms') ?? false;
+        _hasGms = await _channel.invokeMethod('hasGms') ?? true;
+        _hasHms = await _channel.invokeMethod('hasHms') ?? false;
+        debugPrint('Platform detection: GMS=$_hasGms, HMS=$_hasHms');
       } catch (e) {
         debugPrint('Platform detection error: $e');
       }
