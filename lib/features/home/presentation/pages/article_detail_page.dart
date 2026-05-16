@@ -32,7 +32,6 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(widget.article.title, style: AppTypography.h3.copyWith(color: AppColors.primary)),
         backgroundColor: Colors.white,
         elevation: 0,
         actions: [
@@ -67,11 +66,40 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
           // Vertical Scroll View instead of PageView
           ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            itemCount: blocks.length,
+            itemCount: blocks.length + 1,
             itemBuilder: (context, index) {
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 15,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      widget.article.title,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.h2.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                );
+              }
               return Padding(
                 padding: const EdgeInsets.only(bottom: 24),
-                child: _buildContentPage(context, blocks[index], fontSize, index, blocks.length),
+                child: _buildContentPage(context, blocks[index - 1], fontSize, index - 1, blocks.length),
               );
             },
           ),
