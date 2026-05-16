@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/double_back_to_close.dart';
+import '../../../../core/widgets/ads_widgets.dart';
+import '../../../../core/providers/ads_provider.dart';
+import '../../../../core/services/ad_service.dart';
 
-
-class MainLayout extends StatelessWidget {
+class MainLayout extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   const MainLayout({
@@ -20,15 +23,28 @@ class MainLayout extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // Check if we can pop within the current branch
     final bool canPop = context.canPop();
+    // Quran is index 3 in our BottomNavigationBar
+    final bool isQuranSection = navigationShell.currentIndex == 3;
     
+    // Sync ads state
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(adsEnabledProvider.notifier).state = !isQuranSection;
+      AdService.setAdsEnabled(!isQuranSection);
+    });
+
     return DoubleBackToCloseWrapper(
       canPop: canPop,
       onPop: () => context.pop(),
       child: Scaffold(
-        body: navigationShell,
+        body: Column(
+          children: [
+            Expanded(child: navigationShell),
+            if (!isQuranSection) const BannerAdBlock(),
+          ],
+        ),
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: navigationShell.currentIndex,
           onTap: (index) => _onTap(context, index),

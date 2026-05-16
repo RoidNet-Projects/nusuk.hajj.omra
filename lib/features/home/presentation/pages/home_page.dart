@@ -18,6 +18,7 @@ import '../../domain/content_model.dart';
 import '../../data/mock_content.dart';
 import '../widgets/currency_exchange_block.dart';
 import '../widgets/live_broadcast_block.dart';
+import '../../../../core/widgets/ads_widgets.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -137,31 +138,42 @@ class _HomePageState extends ConsumerState<HomePage> {
           CustomScrollView(
             controller: _scrollController,
             slivers: [
-              // 1. Ads Block (Fixed Height)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                  child: SizedBox(
-                    height: 130,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(25),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 15,
-                            offset: const Offset(0, 5),
+              // 1. Ads Block (Fixed Height - Collapses if no ads)
+              sliderAsync.when(
+                data: (items) => items.isEmpty
+                    ? const SliverToBoxAdapter(child: SizedBox.shrink())
+                    : SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                          child: SizedBox(
+                            height: 130,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(25),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.1),
+                                    blurRadius: 15,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: _buildSlider(),
+                            ),
                           ),
-                        ],
+                        ),
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: _buildSlider(),
-                    ),
-                  ),
-                ),
+                loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
+                error: (e, s) => const SliverToBoxAdapter(child: SizedBox.shrink()),
               ),
 
-              // 2. Main Content
+              // 2. Native Ad (New)
+              const SliverToBoxAdapter(
+                child: NativeAdBlock(),
+              ),
+
+              // 3. Main Content
               SliverToBoxAdapter(
                 child: Container(
                   width: double.infinity,

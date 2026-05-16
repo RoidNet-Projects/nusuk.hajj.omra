@@ -16,11 +16,20 @@ class AdService {
   // AdMob Ads
   static InterstitialAd? _adMobInterstitial;
   static bool _isAdMobInterstitialLoading = false;
+  static NativeAd? _adMobNative;
+  static bool _isAdMobNativeLoading = false;
 
   // HMS Ads
   static hms.InterstitialAd? _hmsInterstitial;
+  static hms.NativeAd? _hmsNative;
 
   static bool get useHms => !_hasGms && _hasHms;
+
+  // Global settings
+  static bool _adsEnabled = true;
+  static void setAdsEnabled(bool enabled) {
+    _adsEnabled = enabled;
+  }
 
   static Future<void> init() async {
     if (_isInitialized) return;
@@ -55,10 +64,11 @@ class AdService {
 
   static void _preloadAdMobAds() {
     _loadAdMobInterstitial();
+    _loadAdMobNative();
   }
 
   static void _loadAdMobInterstitial() {
-    if (_isAdMobInterstitialLoading || _adMobInterstitial != null) return;
+    if (!_adsEnabled || _isAdMobInterstitialLoading || _adMobInterstitial != null) return;
     _isAdMobInterstitialLoading = true;
 
     InterstitialAd.load(
@@ -89,11 +99,36 @@ class AdService {
     );
   }
 
+  static void _loadAdMobNative() {
+    if (!_adsEnabled || _isAdMobNativeLoading || _adMobNative != null) return;
+    _isAdMobNativeLoading = true;
+
+    _adMobNative = NativeAd(
+      adUnitId: AdConfig.nativeAdUnitId,
+      factoryId: 'listTile', // Ensure you have this native ad factory on Android/iOS
+      request: const AdRequest(),
+      listener: NativeAdListener(
+        onAdLoaded: (ad) {
+          _isAdMobNativeLoading = false;
+          debugPrint('AdMob Native loaded');
+        },
+        onAdFailedToLoad: (ad, error) {
+          _isAdMobNativeLoading = false;
+          ad.dispose();
+          _adMobNative = null;
+          debugPrint('AdMob Native failed to load: $error');
+        },
+      ),
+    )..load();
+  }
+
   static void _preloadHmsAds() {
     _loadHmsInterstitial();
+    _loadHmsNative();
   }
 
   static void _loadHmsInterstitial() {
+    if (!_adsEnabled) return;
     _hmsInterstitial = hms.InterstitialAd(
       adSlotId: AdConfig.petalInterstitialId,
     );
@@ -107,7 +142,18 @@ class AdService {
     _hmsInterstitial?.loadAd();
   }
 
+  static void _loadHmsNative() {
+    if (!_adsEnabled) return;
+    _hmsNative = hms.NativeAd(
+      adSlotId: AdConfig.petalNativeId,
+      controller: hms.NativeAdController(),
+    );
+    _hmsNative?.loadAd();
+  }
+
   static Future<void> showInterstitial() async {
+    if (!_adsEnabled) return;
+    
     if (useHms) {
       if (await _hmsInterstitial?.isLoaded() ?? false) {
         await _hmsInterstitial?.show();
@@ -118,4 +164,7 @@ class AdService {
       }
     }
   }
+
+  static NativeAd? getAdMobNative() => _adMobNative;
+  static hms.NativeAd? getHmsNative() => _hmsNative;
 }

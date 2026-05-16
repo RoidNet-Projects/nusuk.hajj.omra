@@ -11,6 +11,8 @@ import '../../../../core/constants/app_assets.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/font_size_provider.dart';
 
+import '../../../../core/widgets/ads_widgets.dart';
+
 class ArticleDetailPage extends ConsumerStatefulWidget {
   final Article article;
 
@@ -28,6 +30,70 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
 
     // Split content into blocks using '---' as delimiter
     final blocks = widget.article.content.split('---').where((s) => s.trim().isNotEmpty).toList();
+
+    // Build the list of widgets to display (Header + Content + Ads)
+    final List<Widget> listItems = [];
+    
+    // 1. Add Title Header
+    listItems.add(
+      Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 15,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Text(
+            widget.article.title,
+            textAlign: TextAlign.center,
+            style: AppTypography.h2.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // 2. Add Content blocks and insert Ads every 2 blocks
+    for (int i = 0; i < blocks.length; i++) {
+      listItems.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: _buildContentPage(context, blocks[i], fontSize, i, blocks.length),
+        ),
+      );
+
+      // Insert an ad after every 2 blocks, but not after the last block
+      if ((i + 1) % 2 == 0 && i != blocks.length - 1) {
+        listItems.add(
+          const Padding(
+            padding: EdgeInsets.only(bottom: 24),
+            child: NativeAdBlock(),
+          ),
+        );
+      }
+    }
+
+    // 3. Add a final Native Ad at the end if we didn't just add one
+    if (blocks.length % 2 != 0 || blocks.length == 1) {
+      listItems.add(
+        const Padding(
+          padding: EdgeInsets.only(top: 10, bottom: 24),
+          child: NativeAdBlock(),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -63,45 +129,10 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
             ),
           ),
 
-          // Vertical Scroll View instead of PageView
-          ListView.builder(
+          // Render the pre-built list of widgets
+          ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            itemCount: blocks.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 20),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 15,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      widget.article.title,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.h2.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                );
-              }
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 24),
-                child: _buildContentPage(context, blocks[index - 1], fontSize, index - 1, blocks.length),
-              );
-            },
+            children: listItems,
           ),
         ],
       ),
