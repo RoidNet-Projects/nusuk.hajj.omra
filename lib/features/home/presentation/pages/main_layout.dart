@@ -16,6 +16,11 @@ class MainLayout extends ConsumerWidget {
   });
 
   void _onTap(BuildContext context, int index) {
+    // Show Interstitial ad when switching sections
+    if (index != navigationShell.currentIndex) {
+      AdService.showInterstitial();
+    }
+
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
