@@ -1,22 +1,27 @@
 package com.roidnet.nusuk.hajj.omra
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RatingBar
 import android.widget.TextView
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        
+
+        // MethodChannel for platform detection
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.roidnet/platform_detect")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -26,12 +31,14 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-        // Register Native Ad Factory for AdMob
-        com.google.android.gms.ads.MobileAds.initialize(this)
-        flutterEngine.plugins.get(com.google.android.gms.ads.flutteradmob.FlutterAdMobPlugin::class.java)
-            ?.nativeAdFactoryRegistry?.registerAdFactory("listTile") { ad, context ->
-                buildNativeAdView(ad, context)
-            }
+        // Register Native Ad Factory for AdMob native ads
+        MobileAds.initialize(this)
+        io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin.registerNativeAdFactory(
+            flutterEngine,
+            "listTile"
+        ) { nativeAd, context ->
+            buildNativeAdView(nativeAd as NativeAd, context)
+        }
     }
 
     private fun buildNativeAdView(nativeAd: NativeAd, context: Context): NativeAdView {
@@ -84,12 +91,8 @@ class MainActivity : FlutterActivity() {
             starsContainer.visibility = View.GONE
         }
 
-        // Attribution (Ad badge)
-        val attributionView = adView.findViewById<TextView>(R.id.ad_attribution)
-        attributionView.text = "Ad"
-
-        // Media View placeholder (using image if available)
-        val mediaView = com.google.android.gms.ads.nativead.MediaView(context)
+        // Media View
+        val mediaView = adView.findViewById<MediaView>(R.id.ad_media)
         mediaView.mediaContent = nativeAd.mediaContent
         adView.mediaView = mediaView
 
