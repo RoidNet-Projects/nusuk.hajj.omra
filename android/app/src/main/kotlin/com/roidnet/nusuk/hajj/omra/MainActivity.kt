@@ -3,19 +3,19 @@ package com.roidnet.nusuk.hajj.omra
 import android.content.Context
 import android.content.pm.PackageManager
 import android.view.LayoutInflater
-import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RatingBar
 import android.widget.TextView
-import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
+import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin.NativeAdFactory
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -32,16 +32,34 @@ class MainActivity : FlutterActivity() {
             }
 
         // Register Native Ad Factory for AdMob native ads
-        MobileAds.initialize(this)
-        io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin.registerNativeAdFactory(
+        GoogleMobileAdsPlugin.registerNativeAdFactory(
             flutterEngine,
-            "listTile"
-        ) { nativeAd, context ->
-            buildNativeAdView(nativeAd as NativeAd, context)
+            "listTile",
+            NativeAdFactoryImpl(this)
+        )
+    }
+
+    private fun hasGms(context: Context): Boolean {
+        return try {
+            context.packageManager.getPackageInfo("com.google.android.gms", 0)
+            true
+        } catch (e: PackageManager.NameNotFoundException) {
+            false
         }
     }
 
-    private fun buildNativeAdView(nativeAd: NativeAd, context: Context): NativeAdView {
+    private fun hasHms(context: Context): Boolean {
+        return try {
+            context.packageManager.getPackageInfo("com.huawei.hwid", 0)
+            true
+        } catch (e: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+}
+
+class NativeAdFactoryImpl(private val context: Context) : NativeAdFactory {
+    override fun createNativeAd(nativeAd: NativeAd, customOptions: Map<String, Any>): NativeAdView {
         val inflater = context.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
         val adView = inflater.inflate(R.layout.native_ad_layout, null) as NativeAdView
 
@@ -64,9 +82,9 @@ class MainActivity : FlutterActivity() {
         val iconView = adView.findViewById<ImageView>(R.id.ad_icon)
         nativeAd.icon?.let {
             iconView.setImageDrawable(it.drawable)
-            iconView.visibility = View.VISIBLE
+            iconView.visibility = android.view.View.VISIBLE
         } ?: run {
-            iconView.visibility = View.GONE
+            iconView.visibility = android.view.View.GONE
         }
         adView.iconView = iconView
 
@@ -82,13 +100,14 @@ class MainActivity : FlutterActivity() {
                 val ratingBar = RatingBar(context, null, android.R.attr.ratingBarStyleSmall)
                 ratingBar.numStars = 5
                 ratingBar.rating = it.toFloat()
+                starsContainer.removeAllViews()
                 starsContainer.addView(ratingBar)
-                starsContainer.visibility = View.VISIBLE
+                starsContainer.visibility = android.view.View.VISIBLE
             } else {
-                starsContainer.visibility = View.GONE
+                starsContainer.visibility = android.view.View.GONE
             }
         } ?: run {
-            starsContainer.visibility = View.GONE
+            starsContainer.visibility = android.view.View.GONE
         }
 
         // Media View
@@ -100,23 +119,5 @@ class MainActivity : FlutterActivity() {
         adView.setNativeAd(nativeAd)
 
         return adView
-    }
-
-    private fun hasGms(context: Context): Boolean {
-        return try {
-            context.packageManager.getPackageInfo("com.google.android.gms", 0)
-            true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
-        }
-    }
-
-    private fun hasHms(context: Context): Boolean {
-        return try {
-            context.packageManager.getPackageInfo("com.huawei.hwid", 0)
-            true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
-        }
     }
 }
