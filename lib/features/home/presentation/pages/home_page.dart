@@ -106,6 +106,19 @@ class _HomePageState extends ConsumerState<HomePage> {
     
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text(AppConfig.appNameAr),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        foregroundColor: AppColors.primary,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () => context.push(AppRoutes.settings),
+          ),
+        ],
+      ),
       body: Stack(
         children: [
           // Global Background Pattern
@@ -121,35 +134,37 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: CustomScrollView(
               controller: _scrollController,
               slivers: [
-                // 1. Premium Sliver App Bar with Slider
+                // 1. Ads Block (Slider)
                 sliderAsync.when(
                   data: (items) => items.isEmpty
-                      ? _buildSimpleAppBar()
-                      : SliverAppBar(
-                          expandedHeight: 180,
-                          floating: false,
-                          pinned: true,
-                          elevation: 0,
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.primary,
-                          flexibleSpace: FlexibleSpaceBar(
-                            background: Padding(
-                              padding: const EdgeInsets.only(top: 80), // Space for title
-                              child: _buildSlider(),
+                      ? const SliverToBoxAdapter(child: SizedBox.shrink())
+                      : SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                            child: SizedBox(
+                              height: 140,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.1),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: _buildSlider(),
+                              ),
                             ),
-                            title: const Text(
-                              AppConfig.appNameAr,
-                              style: TextStyle(color: AppColors.primary, fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
-                            centerTitle: true,
-                            titlePadding: const EdgeInsets.only(bottom: 150), // Position title at top
                           ),
                         ),
-                  loading: () => _buildSimpleAppBar(),
-                  error: (e, s) => _buildSimpleAppBar(),
+                  loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  error: (e, s) => const SliverToBoxAdapter(child: SizedBox.shrink()),
                 ),
 
-                // 2. Native Ad (New)
+                // 2. Native Ad (Main)
                 const SliverToBoxAdapter(
                   child: NativeAdBlock(),
                 ),
@@ -258,6 +273,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: CachedNetworkImage(
                     imageUrl: item.imageUrl,
                     fit: BoxFit.cover,
+                    httpHeaders: const {
+                      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+                    },
                     placeholder: (context, url) => Container(
                       color: Colors.grey[200],
                       child: const Center(child: CircularProgressIndicator()),

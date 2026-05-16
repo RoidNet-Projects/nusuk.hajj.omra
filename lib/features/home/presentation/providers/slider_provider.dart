@@ -8,14 +8,19 @@ import '../../../../core/config/app_config.dart';
 final sliderProvider = FutureProvider<List<SliderItem>>((ref) async {
   try {
     debugPrint('SliderProvider: Fetching from ${AppConfig.sliderUrl}');
-    final response = await http.get(Uri.parse(AppConfig.sliderUrl))
-        .timeout(const Duration(seconds: 10));
+    final response = await http.get(
+      Uri.parse(AppConfig.sliderUrl),
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+        'Accept': 'application/json',
+      },
+    ).timeout(const Duration(seconds: 10));
     
     debugPrint('SliderProvider: Response status=${response.statusCode}');
     
     if (response.statusCode == 200) {
-      debugPrint('SliderProvider: Body=${response.body}');
-      final List<dynamic> data = json.decode(response.body);
+      final String body = response.body.trim();
+      final List<dynamic> data = json.decode(body);
       return data.map((item) => SliderItem.fromJson(item)).toList();
     } else {
       final error = 'Failed to load slider data: Status ${response.statusCode}';
