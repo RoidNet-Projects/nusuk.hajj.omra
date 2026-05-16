@@ -41,7 +41,7 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
   @override
   Widget build(BuildContext context) {
     final initAsync = ref.watch(quranInitProvider);
-    
+
     return Scaffold(
       backgroundColor: _kPageBg,
       body: SafeArea(
@@ -50,13 +50,17 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
             textDirection: TextDirection.ltr,
             child: LayoutBuilder(
               builder: (context, constraints) {
+                // Read repository once — pages are cached internally.
+                final repository = ref.read(quranRepositoryProvider);
                 return PageView.builder(
                   controller: _pageController,
                   itemCount: 604,
                   reverse: true,
                   itemBuilder: (context, index) {
                     final pageNumber = index + 1;
+                    final page = repository.getPageSync(pageNumber);
                     return _MushafPageBody(
+                      page: page,
                       pageNumber: pageNumber,
                       maxWidth: constraints.maxWidth - 8,
                       maxHeight: constraints.maxHeight,
@@ -74,32 +78,34 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
   }
 }
 
-class _MushafPageBody extends ConsumerStatefulWidget {
+// ─── Page body: kept alive, no Riverpod, builds ONCE ───
+class _MushafPageBody extends StatefulWidget {
+  final QuranPage page;
   final int pageNumber;
   final double maxWidth;
   final double maxHeight;
 
   const _MushafPageBody({
+    required this.page,
     required this.pageNumber,
     required this.maxWidth,
     required this.maxHeight,
   });
 
   @override
-  ConsumerState<_MushafPageBody> createState() => _MushafPageBodyState();
+  State<_MushafPageBody> createState() => _MushafPageBodyState();
 }
 
-class _MushafPageBodyState extends ConsumerState<_MushafPageBody>
+class _MushafPageBodyState extends State<_MushafPageBody>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
-    super.build(context); // Required by AutomaticKeepAliveClientMixin
-    final page = ref.watch(quranPageSyncProvider(widget.pageNumber));
+    super.build(context);
     return _MushafPageLayout(
-      page: page,
+      page: widget.page,
       pageNumber: widget.pageNumber,
       maxWidth: widget.maxWidth,
       maxHeight: widget.maxHeight,
@@ -115,7 +121,7 @@ class _MushafPageLayout extends StatelessWidget {
   final double maxHeight;
 
   const _MushafPageLayout({
-    required this.page, 
+    required this.page,
     required this.pageNumber,
     required this.maxWidth,
     required this.maxHeight,
@@ -166,6 +172,17 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
     _cachedWidgets = _computeWidgets();
   }
 
+  // ── Responsive font size based on screen height ──
+  double _computeFontSize() {
+    // Base: screen height / 28 → ~21 on small, ~26 on medium, clamped on large.
+    var fs = (widget.maxHeight / 28).clamp(18.0, 26.0);
+    // Pages 1-2 (Al-Fatiha + start of Al-Baqarah): 15% larger.
+    if (widget.pageNumber <= 2) {
+      fs = (fs * 1.15).clamp(20.0, 28.0);
+    }
+    return fs;
+  }
+
   // ── Group verses by surah ──
   ({Map<int, List<QuranVerse>> groups, List<int> order}) _groupVerses() {
     final Map<int, List<QuranVerse>> groups = {};
@@ -180,7 +197,7 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
     return (groups: groups, order: order);
   }
 
-  /// Concatenate verse texts, optionally skipping the first N words of the first verse.
+  /// Concatenate verse texts, optionally skipping the first N words.
   String _buildFullText(List<QuranVerse> verses, {int skipFirstNWords = 0}) {
     final buf = StringBuffer();
     for (var i = 0; i < verses.length; i++) {
@@ -197,11 +214,11 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
     return buf.toString();
   }
 
-  /// One-time heavy computation — runs only in initState.
+  /// One-time computation — runs only in initState.
   List<Widget> _computeWidgets() {
     final widgets = <Widget>[];
     final g = _groupVerses();
-    final fs = (widget.pageNumber <= 2) ? 28.0 : 21.0;
+    final fs = _computeFontSize();
     final textStyle = TextStyle(
       fontFamily: 'Uthmani',
       fontSize: fs,
@@ -252,16 +269,9 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
       final fullText = _buildFullText(verses, skipFirstNWords: skipWords);
       final spans = _buildStyledSpans(fullText, textStyle, fs);
 
-      // Append invisible kashidas to force justification.
-      // 20 is enough for most screen widths (reduced from 80 for perf).
-      spans.add(TextSpan(
-        text: ' ' + ('ـ' * 20),
-        style: const TextStyle(fontSize: 1, height: 0.01, color: Colors.transparent),
-      ));
-
       widgets.add(RichText(
         text: TextSpan(children: spans),
-        textAlign: TextAlign.justify,
+        textAlign: TextAlign.center,
         textDirection: TextDirection.rtl,
       ));
     }

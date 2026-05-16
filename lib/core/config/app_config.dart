@@ -11,7 +11,8 @@ class AppConfig {
   static const String feedbackCollection = 'feedback';
 
   // Slider API
-  static const String sliderUrl = 'https://pub-734d92d96b2342e99dba0e08e37c94a5.r2.dev/wallpapers/ads/ads_config.json';
+  static const String sliderImagesBaseUrl = 'https://pub-6392e44d0ed64540a385fe9f890e0160.r2.dev/ads/';
+  static const String sliderUrl = '${sliderImagesBaseUrl}ads_config.json';
 
   static String get privacyPolicyUrl =>
       'https://roidnet.com/links/app-privacy.html?utm_source=$packageSuffix';

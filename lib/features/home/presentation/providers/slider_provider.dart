@@ -21,9 +21,8 @@ class SliderItem {
   SliderItem({required this.imageUrl, required this.link, required this.linkType});
 
   factory SliderItem.fromJson(Map<String, dynamic> json) {
-    const baseUrl = 'https://pub-734d92d96b2342e99dba0e08e37c94a5.r2.dev/wallpapers/ads/';
     return SliderItem(
-      imageUrl: '$baseUrl${json['filename_ar']}',
+      imageUrl: '${AppConfig.sliderImagesBaseUrl}${json['filename_ar']}',
       link: json['link'],
       linkType: json['linkType'],
     );

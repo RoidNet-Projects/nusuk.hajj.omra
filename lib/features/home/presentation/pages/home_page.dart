@@ -299,6 +299,10 @@ class _HomePageState extends ConsumerState<HomePage> {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       }
+    } else if (item.linkType == 'internal') {
+      if (item.link.isNotEmpty) {
+        context.push(item.link);
+      }
     }
   }
 

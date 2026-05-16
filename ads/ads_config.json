@@ -1,0 +1,17 @@
+[
+  {
+    "filename_ar": "ad1.webp",
+    "link": "/premium",
+    "linkType": "internal"
+  },
+  {
+    "filename_ar": "ad2.webp",
+    "link": "https://play.google.com/store/apps/details?id=com.roidnet.masarif.MoneyManager.SpendingTracker",
+    "linkType": "external"
+  },
+  {
+    "filename_ar": "ad3.webp",
+    "link": "https://play.google.com/store/apps/details?id=com.roidnet.azkarAlsabah",
+    "linkType": "external"
+  }
+]
