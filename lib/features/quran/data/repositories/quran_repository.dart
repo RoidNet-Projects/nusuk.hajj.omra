@@ -6,6 +6,9 @@ import '../../domain/models/quran_page.dart';
 class QuranRepository {
   Map<String, dynamic>? _cachedData;
 
+  /// Pre-parsed QuranPage objects — built once, reused forever.
+  final Map<int, QuranPage> _parsedPages = {};
+
   static const Map<int, int> _surahVerseCounts = {
     1: 7, 2: 286, 3: 200, 4: 176, 5: 120, 6: 165, 7: 206, 8: 75, 9: 129, 10: 109,
     11: 123, 12: 111, 13: 43, 14: 52, 15: 99, 16: 128, 17: 111, 18: 110, 19: 98, 20: 135,
@@ -58,17 +61,24 @@ class QuranRepository {
     if (_cachedData == null) {
       throw Exception('Data not loaded yet');
     }
-    final pageData = _cachedData![pageNumber.toString()] as Map<String, dynamic>;
-    
-    final verses = (pageData['verses'] as List).map((v) {
-      final surahId = v['surah'] as int;
-      return QuranVerse.fromJson(v as Map<String, dynamic>, totalVerses: _surahVerseCounts[surahId]);
-    }).toList();
 
-    return QuranPage(
-      pageNumber: pageNumber,
-      verses: verses,
-    );
+    // Return cached page if already parsed
+    return _parsedPages.putIfAbsent(pageNumber, () {
+      final pageData = _cachedData![pageNumber.toString()] as Map<String, dynamic>;
+
+      final verses = (pageData['verses'] as List).map((v) {
+        final surahId = v['surah'] as int;
+        return QuranVerse.fromJson(
+          v as Map<String, dynamic>,
+          totalVerses: _surahVerseCounts[surahId],
+        );
+      }).toList();
+
+      return QuranPage(
+        pageNumber: pageNumber,
+        verses: verses,
+      );
+    });
   }
 
   Future<QuranPage> getPage(int pageNumber) async {

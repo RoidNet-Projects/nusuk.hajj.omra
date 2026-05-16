@@ -11,8 +11,7 @@ const _kGoldDark = Color(0xFF8B6914);
 const _kGoldLight = Color(0xFFD4AF37);
 const _kHeaderTextColor = Color(0xFFFFFFFF);
 
-// ── Shared diacritics regex (compiled once) ──
-final _diacriticsRegex = RegExp(r'[\u064B-\u0652\u0670\u06D6-\u06DC]');
+// ── Shared verse-end regex (compiled once) ──
 final _verseEndRegex = RegExp(r'\u06DD[\u0660-\u0669]+');
 
 class MushafPageView extends ConsumerStatefulWidget {
@@ -51,10 +50,12 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
             textDirection: TextDirection.rtl,
             child: LayoutBuilder(
               builder: (context, constraints) {
+                // Pre-build 2 pages in each direction for smooth swiping.
                 return PageView.builder(
                   controller: _pageController,
                   itemCount: 604,
                   reverse: false,
+                  cacheExtent: constraints.maxHeight * 2,
                   itemBuilder: (context, index) {
                     final pageNumber = index + 1;
                     return _MushafPageBody(
@@ -75,11 +76,11 @@ class _MushafPageViewState extends ConsumerState<MushafPageView> {
   }
 }
 
-class _MushafPageBody extends ConsumerWidget {
+class _MushafPageBody extends ConsumerStatefulWidget {
   final int pageNumber;
   final double maxWidth;
   final double maxHeight;
-  
+
   const _MushafPageBody({
     required this.pageNumber,
     required this.maxWidth,
@@ -87,13 +88,23 @@ class _MushafPageBody extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final page = ref.watch(quranPageSyncProvider(pageNumber));
+  ConsumerState<_MushafPageBody> createState() => _MushafPageBodyState();
+}
+
+class _MushafPageBodyState extends ConsumerState<_MushafPageBody>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context); // Required by AutomaticKeepAliveClientMixin
+    final page = ref.watch(quranPageSyncProvider(widget.pageNumber));
     return _MushafPageLayout(
-      page: page, 
-      pageNumber: pageNumber,
-      maxWidth: maxWidth,
-      maxHeight: maxHeight,
+      page: page,
+      pageNumber: widget.pageNumber,
+      maxWidth: widget.maxWidth,
+      maxHeight: widget.maxHeight,
     );
   }
 }
@@ -129,8 +140,8 @@ class _MushafPageLayout extends StatelessWidget {
   }
 }
 
-// ─── Adaptive content with cached font sizing ───
-class _AdaptiveContent extends StatelessWidget {
+// ─── Adaptive content with cached widget computation ───
+class _AdaptiveContent extends StatefulWidget {
   final QuranPage page;
   final int pageNumber;
   final double maxWidth;
@@ -143,11 +154,25 @@ class _AdaptiveContent extends StatelessWidget {
     required this.maxHeight,
   });
 
-  // Group verses by surah
+  @override
+  State<_AdaptiveContent> createState() => _AdaptiveContentState();
+}
+
+class _AdaptiveContentState extends State<_AdaptiveContent> {
+  /// Pre-computed widget list — built once in initState, never recomputed.
+  late final List<Widget> _cachedWidgets;
+
+  @override
+  void initState() {
+    super.initState();
+    _cachedWidgets = _computeWidgets();
+  }
+
+  // ── Group verses by surah ──
   ({Map<int, List<QuranVerse>> groups, List<int> order}) _groupVerses() {
     final Map<int, List<QuranVerse>> groups = {};
     final List<int> order = [];
-    for (var v in page.verses) {
+    for (var v in widget.page.verses) {
       if (!groups.containsKey(v.surah)) {
         groups[v.surah] = [];
         order.add(v.surah);
@@ -157,62 +182,28 @@ class _AdaptiveContent extends StatelessWidget {
     return (groups: groups, order: order);
   }
 
-  /// Strip the Bismillah prefix from the first ayah text.
-  String _stripBismillah(String text) {
-    final trimmed = text.trimLeft();
-    if (!trimmed.startsWith('بِ') && !trimmed.startsWith('ب')) return text;
-
-    final words = trimmed.split(' ');
-    if (words.length < 4) return text;
-
-    final String stripped = _removeDiacritics(words.take(4).join(' '));
-    if (stripped == 'بسم الله الرحمـن الرحيم' ||
-        stripped == 'بسم الله الرحمن الرحيم') {
-      final rest = words.skip(4).join(' ').trimLeft();
-      return rest;
-    }
-    return text;
-  }
-
-  String _removeDiacritics(String text) {
-    return text.replaceAll(_diacriticsRegex, '');
-  }
-
-  /// Pre-compute the verse texts for a surah group (used by both estimation and building)
-  String _buildFullText(List<QuranVerse> verses, int sid) {
+  /// Concatenate verse texts, optionally skipping the first N words of the first verse.
+  String _buildFullText(List<QuranVerse> verses, {int skipFirstNWords = 0}) {
     final buf = StringBuffer();
     for (var i = 0; i < verses.length; i++) {
       if (i > 0) buf.write(' ');
-      var text = verses[i].text;
-      if (verses[i].isFirstAyah && sid != 1 && sid != 9) {
-        text = _stripBismillah(text);
+      if (i == 0 && skipFirstNWords > 0) {
+        final words = verses[i].text.trimLeft().split(' ');
+        if (words.length > skipFirstNWords) {
+          buf.write(words.skip(skipFirstNWords).join(' ').trimLeft());
+        }
+      } else {
+        buf.write(verses[i].text);
       }
-      buf.write(text);
     }
     return buf.toString();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // Fixed font size as requested: 34 for first two pages, 24 for others.
-    final double fontSize = (pageNumber <= 2) ? 34.0 : 24.0;
-
-    return SizedBox(
-      width: maxWidth,
-      height: maxHeight,
-      child: Column(
-        mainAxisSize: MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: _buildWidgets(fontSize),
-      ),
-    );
-  }
-
-  // ── Build the actual widgets ──
-  List<Widget> _buildWidgets(double fs) {
+  /// One-time heavy computation — runs only in initState.
+  List<Widget> _computeWidgets() {
     final widgets = <Widget>[];
     final g = _groupVerses();
+    final fs = (widget.pageNumber <= 2) ? 34.0 : 24.0;
     final textStyle = TextStyle(
       fontFamily: 'Uthmani',
       fontSize: fs,
@@ -224,6 +215,7 @@ class _AdaptiveContent extends StatelessWidget {
     for (var sid in g.order) {
       final verses = g.groups[sid]!;
       final first = verses.first;
+      final bool hasBismillah = first.isFirstAyah && sid != 1 && sid != 9;
 
       // ── Surah header ──
       if (first.isFirstAyah) {
@@ -233,13 +225,18 @@ class _AdaptiveContent extends StatelessWidget {
           surahNumber: sid,
           fontSize: fs,
         ));
+      }
 
-        // ── Bismillah ──
-        if (sid != 1 && sid != 9) {
+      // ── Bismillah: extracted from source text, no regex needed ──
+      int skipWords = 0;
+      if (hasBismillah) {
+        final words = first.text.trimLeft().split(' ');
+        if (words.length >= 4) {
+          skipWords = 4;
           widgets.add(Padding(
             padding: EdgeInsets.only(bottom: fs * 0.05),
             child: Text(
-              'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+              words.take(4).join(' '),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Uthmani',
@@ -253,13 +250,14 @@ class _AdaptiveContent extends StatelessWidget {
         }
       }
 
-      // ── Verse text with last-line justification trick ──
-      final fullText = _buildFullText(verses, sid);
+      // ── Verse text (skip Bismillah words from first ayah) ──
+      final fullText = _buildFullText(verses, skipFirstNWords: skipWords);
       final spans = _buildStyledSpans(fullText, textStyle, fs);
 
-      // Append invisible kashidas to force justification. 80 is enough for most screens.
+      // Append invisible kashidas to force justification.
+      // 20 is enough for most screen widths (reduced from 80 for perf).
       spans.add(TextSpan(
-        text: ' ' + ('ـ' * 80),
+        text: ' ' + ('ـ' * 20),
         style: const TextStyle(fontSize: 1, height: 0.01, color: Colors.transparent),
       ));
 
@@ -275,7 +273,7 @@ class _AdaptiveContent extends StatelessWidget {
     widgets.add(Padding(
       padding: const EdgeInsets.only(bottom: 1),
       child: Text(
-        '$pageNumber',
+        '${widget.pageNumber}',
         textAlign: TextAlign.center,
         style: TextStyle(
           fontFamily: 'Uthmani',
@@ -318,6 +316,20 @@ class _AdaptiveContent extends StatelessWidget {
     }
 
     return spans;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.maxWidth,
+      height: widget.maxHeight,
+      child: Column(
+        mainAxisSize: MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _cachedWidgets,
+      ),
+    );
   }
 }
 
