@@ -1,6 +1,6 @@
 plugins {
     id("com.android.application")
-    id("kotlin-android")
+    id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
     id("dev.flutter.flutter-gradle-plugin")
@@ -8,8 +8,7 @@ plugins {
 
 android {
     namespace = "com.roidnet.nusuk.hajj.omra"
-    compileSdk = 34 // Using explicit version for stability
-    ndkVersion = flutter.ndkVersion
+    compileSdk = 34
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -29,7 +28,7 @@ android {
     }
 
     buildTypes {
-        getByName("release") {
+        release {
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -45,5 +44,4 @@ dependencies {
     implementation("com.huawei.agconnect:agconnect-core:1.9.1.301")
 }
 
-// Applying Huawei plugin at the very end
 apply(plugin = "com.huawei.agconnect")
