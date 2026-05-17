@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,6 +18,7 @@ import '../../data/mock_content.dart';
 import '../widgets/currency_exchange_block.dart';
 import '../widgets/live_broadcast_block.dart';
 import '../../../../core/widgets/ads_widgets.dart';
+import '../widgets/cloudflare_banner_slider.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -28,17 +28,12 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-    final PageController _pageController = PageController(initialPage: 10000);
     final ScrollController _scrollController = ScrollController();
-
-    Timer? _sliderTimer;
-    bool _sliderInitialized = false;
 
     @override
     void initState() {
       super.initState();
       _scrollController.addListener(_scrollListener);
-      _startSliderTimer();
       _checkAndRequestReview();
     }
 
@@ -72,31 +67,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
 
 
-    void _startSliderTimer() {
-      _sliderTimer?.cancel();
-      _sliderTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
-        if (_pageController.hasClients && _pageController.page != null) {
-          final sliderAsync = ref.read(sliderProvider);
-          sliderAsync.whenData((items) {
-            if (items.length <= 1) return;
-            
-            // Move "Left to Right" in RTL by decrementing index
-            _pageController.animateToPage(
-              _pageController.page!.round() - 1,
-              duration: const Duration(milliseconds: 1000),
-              curve: Curves.easeInOut,
-            );
-          });
-        }
-      });
-    }
-
     @override
     void dispose() {
       _scrollController.removeListener(_scrollListener);
-      _sliderTimer?.cancel();
       _scrollController.dispose();
-      _pageController.dispose();
       super.dispose();
     }
 
@@ -134,39 +108,37 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: CustomScrollView(
               controller: _scrollController,
               slivers: [
-                // 1. Ads Block (Slider)
-                sliderAsync.when(
-                  data: (items) => items.isEmpty
-                      ? const SliverToBoxAdapter(child: SizedBox.shrink())
-                      : SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                            child: SizedBox(
-                              height: 140,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.1),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
+                // 1. Ads Block (Slider & Native Ad grouped inside a static parallax container)
+                SliverToBoxAdapter(
+                  child: AnimatedBuilder(
+                    animation: _scrollController,
+                    builder: (context, child) {
+                      double offset = 0.0;
+                      if (_scrollController.hasClients) {
+                        offset = _scrollController.offset.clamp(0.0, double.infinity);
+                      }
+                      return Transform.translate(
+                        offset: Offset(0, offset),
+                        child: child,
+                      );
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        sliderAsync.when(
+                          data: (items) => items.isEmpty
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                                  child: CloudflareBannerSlider(items: items),
                                 ),
-                                clipBehavior: Clip.antiAlias,
-                                child: _buildSlider(),
-                              ),
-                            ),
-                          ),
+                          loading: () => const SizedBox.shrink(),
+                          error: (e, s) => const SizedBox.shrink(),
                         ),
-                  loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
-                  error: (e, s) => const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ),
-
-                // 2. Native Ad (Main)
-                const SliverToBoxAdapter(
-                  child: NativeAdBlock(),
+                        const NativeAdBlock(),
+                      ],
+                    ),
+                  ),
                 ),
 
               // 3. Main Content
@@ -202,17 +174,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   );
 }
 
-  Widget _buildSimpleAppBar() {
-    return SliverAppBar(
-      floating: true,
-      pinned: true,
-      elevation: 0,
-      backgroundColor: Colors.white,
-      foregroundColor: AppColors.primary,
-      title: const Text(AppConfig.appNameAr),
-      centerTitle: true,
-    );
-  }
 
   Widget _buildCategoriesGrid() {
     return Padding(
@@ -242,86 +203,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Widget _buildSlider() {
-    final sliderAsync = ref.watch(sliderProvider);
-
-    return sliderAsync.when(
-      data: (items) {
-        if (items.isEmpty) return const SizedBox.shrink();
-        
-        return Stack(
-          alignment: Alignment.bottomCenter,
-          children: [
-            PageView.builder(
-              controller: _pageController,
-              onPageChanged: (index) {
-                // Index changed
-              },
-              itemBuilder: (context, index) {
-                // Initialize to start at index 0 of the items
-                if (!_sliderInitialized) {
-                  _sliderInitialized = true;
-                  final startPage = 10000 - (10000 % items.length);
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _pageController.jumpToPage(startPage);
-                  });
-                }
-
-                final item = items[index % items.length];
-                return GestureDetector(
-                  onTap: () => _handleSliderTap(item),
-                  child: CachedNetworkImage(
-                    imageUrl: item.imageUrl,
-                    fit: BoxFit.cover,
-                    httpHeaders: const {
-                      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-                    },
-                    placeholder: (context, url) => Container(
-                      color: Colors.grey[200],
-                      child: const Center(child: CircularProgressIndicator()),
-                    ),
-                    errorWidget: (context, url, error) => Image.asset(AppAssets.hero, fit: BoxFit.cover),
-                  ),
-                );
-              },
-            ),
-            IgnorePointer(
-              child: Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.1),
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: 0.3),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, stack) => Image.asset(AppAssets.hero, fit: BoxFit.cover),
-    );
-  }
-
-  void _handleSliderTap(SliderItem item) async {
-    if (item.linkType == 'external') {
-      final uri = Uri.parse(item.link);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } else if (item.linkType == 'internal') {
-      if (item.link.isNotEmpty) {
-        context.push(item.link);
-      }
-    }
-  }
 
 
   Widget _buildCategoryCard(Category category) {
