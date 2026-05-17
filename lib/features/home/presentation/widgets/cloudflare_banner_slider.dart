@@ -67,9 +67,7 @@ class _CloudflareBannerSliderState extends State<CloudflareBannerSlider> {
 
   void _handleUserInteractionStart() {
     if (!_isUserInteracting) {
-      setState(() {
-        _isUserInteracting = true;
-      });
+      _isUserInteracting = true;
       _stopAutoPlay();
     }
     _interactionTimer?.cancel();
@@ -80,9 +78,7 @@ class _CloudflareBannerSliderState extends State<CloudflareBannerSlider> {
     // Restart autoplay after 4 seconds of idle time
     _interactionTimer = Timer(const Duration(seconds: 4), () {
       if (mounted) {
-        setState(() {
-          _isUserInteracting = false;
-        });
+        _isUserInteracting = false;
         _startAutoPlay();
       }
     });
