@@ -30,10 +30,9 @@ end
 
 flutter_root = local_getenv('FLUTTER_ROOT') || ENV['FLUTTER_ROOT']
 if flutter_root.nil?
-  # If FLUTTER_ROOT is not set, look at the default parent directory setup
   podhelper_path = File.join(File.dirname(File.realpath(__FILE__)), 'Flutter', 'podhelper.rb')
 else
-  podhelper_path = File.join(flutter_root, 'packages', 'flutter_tools', 'templates', 'cocoapods', 'podhelper.rb')
+  podhelper_path = File.join(flutter_root, 'packages', 'flutter_tools', 'bin', 'podhelper.rb')
 end
 
 require podhelper_path
