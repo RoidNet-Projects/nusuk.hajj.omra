@@ -34,3 +34,13 @@
 
 # Play Core (Split Install) - Fixes R8 errors for deferred components
 -dontwarn com.google.android.play.core.**
+
+# ---------- Unity Ads & Mediation ----------
+-keep class com.unity3d.ads.** { *; }
+-keep class com.unity3d.services.** { *; }
+-keep class com.google.ads.mediation.unity.** { *; }
+-keep interface com.google.ads.mediation.unity.** { *; }
+
+-dontwarn com.unity3d.ads.**
+-dontwarn com.unity3d.services.**
+-dontwarn com.google.ads.mediation.unity.**

@@ -26,7 +26,6 @@ class _CloudflareBannerSliderState extends State<CloudflareBannerSlider> {
   Timer? _autoPlayTimer;
   Timer? _interactionTimer;
   bool _isUserInteracting = false;
-  bool _isPressed = false;
   
   // Large multiple to support virtually infinite looping
   static const int _infiniteOffsetMultiplier = 1000;
@@ -134,93 +133,94 @@ class _CloudflareBannerSliderState extends State<CloudflareBannerSlider> {
         }
         return false;
       },
-      child: AnimatedScale(
-        scale: _isPressed ? 0.98 : 1.0,
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOutQuad,
-        child: Container(
-          height: widget.height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: const Color(0xFF1E5631).withValues(alpha: 0.12), // Subtle primary color border
-              width: 1.5,
+      child: Container(
+        height: widget.height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: const Color(0xFF1E5631).withValues(alpha: 0.12), // Subtle primary color border
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: PageView.builder(
-            controller: _pageController,
-            physics: const BouncingScrollPhysics(),
-            itemBuilder: (context, index) {
-              final itemIndex = index % widget.items.length;
-              final item = widget.items[itemIndex];
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: PageView.builder(
+          controller: _pageController,
+          physics: const BouncingScrollPhysics(),
+          itemBuilder: (context, index) {
+            final itemIndex = index % widget.items.length;
+            final item = widget.items[itemIndex];
 
-              return GestureDetector(
-                onTapDown: (_) => setState(() => _isPressed = true),
-                onTapUp: (_) => setState(() => _isPressed = false),
-                onTapCancel: () => setState(() => _isPressed = false),
-                onTap: () => _handleSliderTap(item),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // Network Image with Cache
-                    CachedNetworkImage(
-                      imageUrl: item.imageUrl,
-                      fit: BoxFit.cover,
-                      httpHeaders: const {
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-                      },
-                      placeholder: (context, url) => Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              const Color(0xFF1E5631).withValues(alpha: 0.05),
-                              const Color(0xFF1E5631).withValues(alpha: 0.15),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                        ),
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              const Color(0xFF1E5631).withValues(alpha: 0.4),
-                            ),
-                          ),
-                        ),
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                // Network Image with Cache
+                CachedNetworkImage(
+                  imageUrl: item.imageUrl,
+                  fit: BoxFit.cover,
+                  httpHeaders: const {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+                  },
+                  placeholder: (context, url) => Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          const Color(0xFF1E5631).withValues(alpha: 0.05),
+                          const Color(0xFF1E5631).withValues(alpha: 0.15),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                      errorWidget: (context, url, error) => _buildFallbackBanner(),
                     ),
-                    
-                    // Glassmorphic Gradient Overlay for premium style
-                    IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: 0.05),
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.25),
-                            ],
-                          ),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          const Color(0xFF1E5631).withValues(alpha: 0.4),
                         ),
                       ),
                     ),
-                  ],
+                  ),
+                  errorWidget: (context, url, error) => _buildFallbackBanner(),
                 ),
-              );
-            },
-          ),
+                
+                // Glassmorphic Gradient Overlay for premium style
+                IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.05),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.25),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 100% Reliable InkWell touch overlay
+                Positioned.fill(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => _handleSliderTap(item),
+                      splashColor: Colors.white.withValues(alpha: 0.15),
+                      highlightColor: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     ).animate().fade(duration: 500.ms).scale(begin: const Offset(0.96, 0.96));

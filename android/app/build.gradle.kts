@@ -43,6 +43,8 @@ flutter {
 }
 
 dependencies {
-    implementation("com.google.ads.mediation:unity:4.12.0.0")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.unity3d.ads:unity-ads:4.13.1")
+    implementation("com.google.ads.mediation:unity:4.13.1.0")
     implementation("com.huawei.agconnect:agconnect-core:1.9.1.301")
 }
