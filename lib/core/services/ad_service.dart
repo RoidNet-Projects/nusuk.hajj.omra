@@ -61,11 +61,17 @@ class AdService {
 
     debugPrint('AdService: hasGms=$_hasGms, hasHms=$_hasHms, useHms=$useHms');
 
-    // 2. Request ATT on iOS
+    // 2. Request ATT on iOS (with a delay to ensure the app is fully loaded and active)
     if (Platform.isIOS) {
-      final status = await AppTrackingTransparency.trackingAuthorizationStatus;
-      if (status == TrackingStatus.notDetermined) {
-        await AppTrackingTransparency.requestTrackingAuthorization();
+      // Delay requesting ATT to ensure the app is in an active state on launch
+      await Future.delayed(const Duration(milliseconds: 1500));
+      try {
+        final status = await AppTrackingTransparency.trackingAuthorizationStatus;
+        if (status == TrackingStatus.notDetermined) {
+          await AppTrackingTransparency.requestTrackingAuthorization();
+        }
+      } catch (e) {
+        debugPrint('AdService: Error requesting App Tracking Transparency: $e');
       }
     }
 

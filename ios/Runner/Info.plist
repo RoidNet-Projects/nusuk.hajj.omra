@@ -72,6 +72,13 @@
 		<false/>
 		<key>GADApplicationIdentifier</key>
 		<string>ca-app-pub-1953373847953177~8219562179</string>
+		<key>NSUserTrackingUsageDescription</key>
+		<string>This identifier will be used to deliver personalized ads to you.</string>
+		<key>NSAppTransportSecurity</key>
+		<dict>
+			<key>NSAllowsArbitraryLoads</key>
+			<true/>
+		</dict>
 		<key>SKAdNetworkItems</key>
 		<array>
 			<dict>

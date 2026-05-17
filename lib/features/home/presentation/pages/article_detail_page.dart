@@ -223,12 +223,23 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                   icon: const Icon(Icons.copy, color: AppColors.secondary),
                   tooltip: 'نسخ',
                 ),
-                IconButton(
-                  onPressed: () {
-                    SharePlus.instance.share(ShareParams(text: content));
-                  },
-                  icon: const Icon(Icons.share, color: AppColors.primary),
-                  tooltip: 'مشاركة',
+                Builder(
+                  builder: (context) => IconButton(
+                    onPressed: () {
+                      final box = context.findRenderObject() as RenderBox?;
+                      final sharePositionOrigin = box != null
+                          ? box.localToGlobal(Offset.zero) & box.size
+                          : null;
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text: content,
+                          sharePositionOrigin: sharePositionOrigin,
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.share, color: AppColors.primary),
+                    tooltip: 'مشاركة',
+                  ),
                 ),
               ],
             ),

@@ -129,7 +129,16 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _shareApp() {
-    SharePlus.instance.share(ShareParams(text: 'حمل تطبيق ${AppConfig.appNameAr} الآن!\n${AppConfig.appStoreUrl}'));
+    final box = context.findRenderObject() as RenderBox?;
+    final sharePositionOrigin = box != null
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    SharePlus.instance.share(
+      ShareParams(
+        text: 'حمل تطبيق ${AppConfig.appNameAr} الآن!\n${AppConfig.appStoreUrl}',
+        sharePositionOrigin: sharePositionOrigin,
+      ),
+    );
   }
 
   void _showFeedbackDialog() {
