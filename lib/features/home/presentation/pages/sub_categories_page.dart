@@ -47,8 +47,8 @@ class SubCategoriesPage extends StatelessWidget {
               SliverAppBar(
                 expandedHeight: 180,
                 pinned: true,
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primary,
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
                 flexibleSpace: FlexibleSpaceBar(
                   title: Text(
                     category.title, 

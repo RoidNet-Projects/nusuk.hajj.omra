@@ -49,8 +49,8 @@ class ArticlesListPage extends ConsumerWidget {
               SliverAppBar(
                 expandedHeight: 180,
                 pinned: true,
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primary,
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
                 flexibleSpace: FlexibleSpaceBar(
                   title: Text(
                     subCategory.title, 
