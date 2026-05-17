@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart'; // For custom hit testing
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,7 +30,29 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   final ScrollController _scrollController = ScrollController();
-  double _adsHeight = 0.0;
+  bool _isNativeAdLoaded = false;
+
+  // Calculate the ads height dynamically based on the state
+  double get _adsHeight {
+    double height = 0.0;
+
+    // 1. Slider Height:
+    final sliderAsync = ref.read(sliderProvider);
+    final hasSlider = sliderAsync.maybeWhen(
+      data: (items) => items.isNotEmpty,
+      orElse: () => false,
+    );
+    if (hasSlider) {
+      height += 160.0; // 140 height + 20 vertical padding (fromLTRB(16, 10, 16, 10))
+    }
+
+    // 2. Native Ad Height:
+    if (_isNativeAdLoaded) {
+      height += 316.0; // 300 height + 16 vertical margin (margin: symmetric(..., vertical: 8))
+    }
+
+    return height;
+  }
 
   @override
   void initState() {
@@ -72,6 +95,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final sliderAsync = ref.watch(sliderProvider);
+    final currentAdsHeight = _adsHeight; // Capture current height for hit testing
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -99,7 +123,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
 
-          // 2. Premium 3D Parallax Background Ads Layer
+          // 2. Premium 3D Parallax Background Ads Layer (Renders in background)
           Positioned(
             top: 0,
             left: 0,
@@ -111,8 +135,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 if (_scrollController.hasClients) {
                   scrollOffset = _scrollController.offset;
                 }
-                // Translate the background ads upwards at 50% of the scroll speed
-                // only when scrolling up (positive offset) to create a beautiful 3D depth effect
+                // Translate background ads upwards at 50% of scroll speed
                 double yOffset = 0.0;
                 if (scrollOffset > 0) {
                   yOffset = -scrollOffset * 0.5;
@@ -126,42 +149,47 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
 
-          // 3. Foreground Scrollable Interface
+          // 3. Foreground Scrollable Interface (Renders in foreground)
+          // Wrapped in _PassThroughHitTest to allow clicks to pass through the transparent spacer!
           Positioned.fill(
-            child: CustomScrollView(
-              controller: _scrollController,
-              slivers: [
-                // A transparent spacer that perfectly mirrors the background ads height
-                SliverToBoxAdapter(
-                  child: SizedBox(height: _adsHeight),
-                ),
+            child: _PassThroughHitTest(
+              passThroughHeight: currentAdsHeight,
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // A transparent spacer that perfectly mirrors the background ads height
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: currentAdsHeight),
+                  ),
 
-                // Main Content with solid background that slides over the ads
-                SliverToBoxAdapter(
-                  child: Container(
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-                    ),
-                    child: const Column(
-                      children: [
-                        SizedBox(height: 10),
-                        CategoriesGrid(),
-                        SizedBox(height: 16),
-                        TasbihBanner(),
-                        SizedBox(height: 16),
-                        LiveBroadcastBlock(),
-                        SizedBox(height: 16),
-                        QuickServices(),
-                        SizedBox(height: 16),
-                        CurrencyExchangeBlock(),
-                        SizedBox(height: 40),
-                      ],
+                  // Main Content with solid background that slides over the ads
+                  SliverToBoxAdapter(
+                    child: Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                      ),
+                      child: const Column(
+                        children: [
+                          SizedBox(height: 10),
+                          CategoriesGrid(),
+                          SizedBox(height: 16),
+                          TasbihBanner(),
+                          SizedBox(height: 16),
+                          LiveBroadcastBlock(),
+                          SizedBox(height: 16),
+                          QuickServices(),
+                          SizedBox(height: 16),
+                          CurrencyExchangeBlock(),
+                          SizedBox(height: 40),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -170,78 +198,71 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Widget _buildBackgroundAds(AsyncValue<List<SliderItem>> sliderAsync) {
-    return _BackgroundAdsHeader(
-      onHeightChanged: (height) {
-        if (mounted) {
-          setState(() {
-            _adsHeight = height;
-          });
-        }
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          sliderAsync.when(
-            data: (items) => items.isEmpty
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                    child: CloudflareBannerSlider(items: items),
-                  ),
-            loading: () => const SizedBox.shrink(),
-            error: (e, s) => const SizedBox.shrink(),
-          ),
-          const NativeAdBlock(),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        sliderAsync.when(
+          data: (items) => items.isEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  child: CloudflareBannerSlider(items: items),
+                ),
+          loading: () => const SizedBox.shrink(),
+          error: (e, s) => const SizedBox.shrink(),
+        ),
+        NativeAdBlock(
+          onAdLoaded: () {
+            if (mounted) {
+              setState(() {
+                _isNativeAdLoaded = true;
+              });
+            }
+          },
+          onAdFailed: () {
+            if (mounted) {
+              setState(() {
+                _isNativeAdLoaded = false;
+              });
+            }
+          },
+        ),
+      ],
     );
   }
 }
 
-class _BackgroundAdsHeader extends StatefulWidget {
-  final Widget child;
-  final Function(double height) onHeightChanged;
+// Custom widget to allow hit testing to pass through a specified height from the top
+class _PassThroughHitTest extends SingleChildRenderObjectWidget {
+  final double passThroughHeight;
 
-  const _BackgroundAdsHeader({
-    required this.child,
-    required this.onHeightChanged,
-  });
-
-  @override
-  State<_BackgroundAdsHeader> createState() => _BackgroundAdsHeaderState();
-}
-
-class _BackgroundAdsHeaderState extends State<_BackgroundAdsHeader> {
-  final GlobalKey _key = GlobalKey();
-  double _currentHeight = 0.0;
+  const _PassThroughHitTest({
+    required Widget child,
+    required this.passThroughHeight,
+  }) : super(child: child);
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeight());
+  RenderPassThroughHitTest createRenderObject(BuildContext context) {
+    return RenderPassThroughHitTest(passThroughHeight: passThroughHeight);
   }
 
-  void _measureHeight() {
-    if (!mounted) return;
-    final context = _key.currentContext;
-    if (context != null) {
-      final renderBox = context.findRenderObject() as RenderBox?;
-      if (renderBox != null) {
-        final height = renderBox.size.height;
-        if (height != _currentHeight) {
-          _currentHeight = height;
-          widget.onHeightChanged(height);
-        }
-      }
+  @override
+  void updateRenderObject(BuildContext context, RenderPassThroughHitTest renderObject) {
+    renderObject.passThroughHeight = passThroughHeight;
+  }
+}
+
+class RenderPassThroughHitTest extends RenderProxyBox {
+  double passThroughHeight;
+
+  RenderPassThroughHitTest({required this.passThroughHeight});
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    // If the hit position is within the transparent ads area, pass through!
+    if (position.dy < passThroughHeight) {
+      return false;
     }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeight());
-    return Container(
-      key: _key,
-      child: widget.child,
-    );
+    return super.hitTest(result, position: position);
   }
 }

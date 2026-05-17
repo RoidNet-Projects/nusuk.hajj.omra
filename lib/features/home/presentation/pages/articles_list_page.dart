@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../providers/favorites_provider.dart';
+import '../../../../core/widgets/ads_widgets.dart';
 
 class ArticlesListPage extends ConsumerWidget {
   final SubCategory subCategory;
@@ -16,6 +17,20 @@ class ArticlesListPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Build a list of items: either an Article or 'ad' marker
+    final listItems = <dynamic>[];
+    for (int i = 0; i < subCategory.articles.length; i++) {
+      listItems.add(subCategory.articles[i]);
+      // Insert an ad after every 3 articles
+      if ((i + 1) % 3 == 0) {
+        listItems.add('ad');
+      }
+    }
+    // Always append an ad at the end if the list isn't empty and doesn't already end with an ad
+    if (listItems.isNotEmpty && listItems.last != 'ad') {
+      listItems.add('ad');
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
@@ -66,13 +81,21 @@ class ArticlesListPage extends ConsumerWidget {
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
-                      final article = subCategory.articles[index];
+                      final item = listItems[index];
+                      if (item == 'ad') {
+                        return const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: NativeAdBlock(),
+                        );
+                      }
+
+                      final article = item as Article;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _buildArticleCard(context, ref, article, index),
                       );
                     },
-                    childCount: subCategory.articles.length,
+                    childCount: listItems.length,
                   ),
                 ),
               ),

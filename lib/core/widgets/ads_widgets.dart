@@ -136,7 +136,15 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock> {
 
 class NativeAdBlock extends ConsumerStatefulWidget {
   final double height;
-  const NativeAdBlock({super.key, this.height = 300});
+  final VoidCallback? onAdLoaded;
+  final VoidCallback? onAdFailed;
+
+  const NativeAdBlock({
+    super.key,
+    this.height = 300,
+    this.onAdLoaded,
+    this.onAdFailed,
+  });
 
   @override
   ConsumerState<NativeAdBlock> createState() => _NativeAdBlockState();
@@ -199,7 +207,10 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
         listener: admob.NativeAdListener(
           onAdLoaded: (ad) {
             debugPrint('NativeAdBlock: AdMob Native loaded successfully');
-            if (mounted) setState(() => _isAdMobLoaded = true);
+            if (mounted) {
+              setState(() => _isAdMobLoaded = true);
+              widget.onAdLoaded?.call();
+            }
           },
           onAdFailedToLoad: (ad, error) {
             debugPrint('NativeAdBlock: AdMob Native failed to load: $error');
@@ -210,6 +221,7 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
                 _adMobFailed = true;
                 _adMobNative = null;
               });
+              widget.onAdFailed?.call();
             }
           },
         ),
@@ -225,10 +237,16 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
       listener: (hms.AdEvent event, {int? errorCode}) {
         if (event == hms.AdEvent.loaded) {
           debugPrint('NativeAdBlock: HMS Native loaded');
-          if (mounted) setState(() => _isHmsLoaded = true);
+          if (mounted) {
+            setState(() => _isHmsLoaded = true);
+            widget.onAdLoaded?.call();
+          }
         } else if (event == hms.AdEvent.failed) {
           debugPrint('NativeAdBlock: HMS Native failed: $errorCode');
-          if (mounted) setState(() => _hmsFailed = true);
+          if (mounted) {
+            setState(() => _hmsFailed = true);
+            widget.onAdFailed?.call();
+          }
         }
       },
     );
