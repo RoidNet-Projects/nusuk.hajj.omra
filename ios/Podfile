@@ -1,43 +1,34 @@
 # Uncomment this line to define a global platform for your project
 platform :ios, '15.0'
 
-# CocoaPods analytics sends usage stats so we can improve the tool.
-# We don't collect personal information with analytics.
-# To disable these stats run: `pod --no-analytics`
-# info at https://github.com/CocoaPods/CocoaPods/wiki/Analytics
-
-# CocoaPods is not integrated into Xcode by default. You can integrate
-# it manually by running `pod install` in the ios folder or running
-# `flutter build ios` which will do it automatically.
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 
 project 'Runner', {
   'Debug' => :debug,
+  'Profile' => :release,
   'Release' => :release,
-  'Profile' => :profile,
 }
 
-def local_getenv(key)
-  path = File.join(File.dirname(__FILE__), '.env')
-  return nil unless File.exist?(path)
-  File.foreach(path) do |line|
-    key_value = line.strip.split('=', 2)
-    if key_value.length == 2 && key_value[0] == key
-      return key_value[1].gsub(/^['"]|['"]$/, '')
-    end
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure flutter pub get is executed first"
   end
-  nil
+
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Generated.xcconfig, then run flutter pub get"
 end
 
-flutter_root = local_getenv('FLUTTER_ROOT') || ENV['FLUTTER_ROOT']
-if flutter_root.nil?
-  podhelper_path = File.join(File.dirname(File.realpath(__FILE__)), 'Flutter', 'podhelper.rb')
-else
-  podhelper_path = File.join(flutter_root, 'packages', 'flutter_tools', 'bin', 'podhelper.rb')
-end
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
 
-require podhelper_path
+flutter_ios_podfile_setup
 
 target 'Runner' do
+  use_frameworks! :linkage => :static
   use_modular_headers!
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
