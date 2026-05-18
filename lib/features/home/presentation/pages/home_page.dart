@@ -9,6 +9,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/utils/rating_utils.dart';
+import '../../../../core/services/ad_service.dart';
+import '../../../../core/widgets/privacy_dialog.dart';
 import '../providers/slider_provider.dart';
 import '../widgets/currency_exchange_block.dart';
 import '../widgets/live_broadcast_block.dart';
@@ -34,6 +36,49 @@ class _HomePageState extends ConsumerState<HomePage> {
   void initState() {
     super.initState();
     _checkAndRequestReview();
+    _checkPrivacyPolicy();
+  }
+
+  Future<void> _checkPrivacyPolicy() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final bool isPrivacyAccepted = prefs.getBool('privacy_accepted') ?? false;
+      if (!isPrivacyAccepted) {
+        if (mounted) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _showPrivacyDialog();
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error checking privacy policy: $e');
+    }
+  }
+
+  void _showPrivacyDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return PrivacyDialog(
+          onAccept: () async {
+            try {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setBool('privacy_accepted', true);
+              
+              // Safely initialize AdService now that user agreed
+              unawaited(AdService.init());
+              
+              if (mounted) {
+                Navigator.of(context).pop();
+              }
+            } catch (e) {
+              debugPrint('Error saving privacy acceptance: $e');
+            }
+          },
+        );
+      },
+    );
   }
 
   Future<void> _checkAndRequestReview() async {

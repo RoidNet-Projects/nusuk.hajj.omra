@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/services/ad_service.dart';
 
@@ -26,8 +27,18 @@ void main() async {
     debugPrint('Firebase initialization error: $e');
   }
 
-  // Start Ads initialization in background (non-blocking, matches phonewallpaper)
-  unawaited(AdService.init());
+  // Start Ads initialization in background only if privacy is accepted
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final bool isPrivacyAccepted = prefs.getBool('privacy_accepted') ?? false;
+    if (isPrivacyAccepted) {
+      unawaited(AdService.init());
+    } else {
+      debugPrint('AdService: Delaying initialization until privacy policy is accepted.');
+    }
+  } catch (e) {
+    debugPrint('SharedPreferences error: $e');
+  }
 
   runApp(
     const ProviderScope(
