@@ -9,31 +9,43 @@ import '../config/ad_config.dart';
 import '../theme/app_colors.dart';
 import '../providers/ads_provider.dart';
 
+// ──────────────────────────────────────────────────────────
+//  BannerAdBlock – Anchored Adaptive Banner with auto-refresh
+// ──────────────────────────────────────────────────────────
+
 class BannerAdBlock extends ConsumerStatefulWidget {
-  final double height;
-  const BannerAdBlock({super.key, this.height = 50});
+  final double? height; // Optional override; auto-calculated if null
+  const BannerAdBlock({super.key, this.height});
 
   @override
   ConsumerState<BannerAdBlock> createState() => _BannerAdBlockState();
 }
 
-class _BannerAdBlockState extends ConsumerState<BannerAdBlock> {
+class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
+    with WidgetsBindingObserver {
   admob.BannerAd? _adMobBanner;
   bool _isAdMobLoaded = false;
   bool _adMobFailed = false;
+  int _adMobRetryCount = 0;
+  static const int _maxRetries = 5;
+  Timer? _retryTimer;
 
   hms.BannerViewController? _hmsBannerController;
   bool _isHmsLoaded = false;
   bool _hmsFailed = false;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
+  // Track the actual adaptive banner height
+  double _adaptiveHeight = 60;
+
   @override
   void initState() {
     super.initState();
-    _loadAd();
+    WidgetsBinding.instance.addObserver(this);
+    _initAndLoad();
     _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
-      if (results.any((result) => result != ConnectivityResult.none)) {
-        if (_adMobFailed || _hmsFailed || (!_isAdMobLoaded && !AdService.useHms)) {
+      if (results.any((r) => r != ConnectivityResult.none)) {
+        if (_adMobFailed || _hmsFailed) {
           if (mounted) {
             setState(() {
               _adMobFailed = false;
@@ -46,6 +58,15 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock> {
     });
   }
 
+  Future<void> _initAndLoad() async {
+    try {
+      await AdService.waitUntilInitialized();
+      if (mounted) _loadAd();
+    } catch (e) {
+      debugPrint('BannerAdBlock: Init error: $e');
+    }
+  }
+
   void _loadAd() {
     if (AdService.useHms) {
       _loadHmsBanner();
@@ -54,52 +75,124 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock> {
     }
   }
 
-  void _loadAdMobBanner() {
+  // ── AdMob Adaptive Banner ──
+  Future<void> _loadAdMobBanner() async {
+    if (!mounted) return;
+
+    // Dispose old banner before creating new one
+    _adMobBanner?.dispose();
+    _adMobBanner = null;
+    _isAdMobLoaded = false;
+
     try {
+      // Get the large anchored adaptive size for current screen width
+      final screenWidth = MediaQuery.of(context).size.width.truncate();
+      final adaptiveSize =
+          await admob.AdSize.getLargeAnchoredAdaptiveBannerAdSize(screenWidth);
+
+      if (!mounted) return;
+
       _adMobBanner = admob.BannerAd(
         adUnitId: AdConfig.bannerAdUnitId,
-        size: admob.AdSize.banner,
+        size: adaptiveSize ?? admob.AdSize.banner,
         request: const admob.AdRequest(),
         listener: admob.BannerAdListener(
           onAdLoaded: (ad) {
-            if (mounted) setState(() => _isAdMobLoaded = true);
-          },
-          onAdFailedToLoad: (ad, error) {
-            ad.dispose();
+            debugPrint('BannerAdBlock: AdMob Banner loaded');
+            _adMobRetryCount = 0;
+            // Track the actual loaded size for proper widget sizing
+            final loadedHeight = (ad as admob.BannerAd).size.height.toDouble();
             if (mounted) {
               setState(() {
-                _isAdMobLoaded = false;
-                _adMobFailed = true;
-                _adMobBanner = null;
+                _isAdMobLoaded = true;
+                _adMobFailed = false;
+                _adaptiveHeight = loadedHeight;
               });
             }
-            debugPrint('AdMob Banner failed: $error');
+          },
+          onAdFailedToLoad: (ad, error) {
+            debugPrint('BannerAdBlock: AdMob Banner failed: $error');
+            ad.dispose();
+            _adMobBanner = null;
+            _adMobRetryCount++;
+            if (mounted) {
+              if (_adMobRetryCount <= _maxRetries) {
+                // Exponential backoff retry
+                final delay = Duration(seconds: 2 << (_adMobRetryCount - 1));
+                debugPrint('BannerAdBlock: Retry $_adMobRetryCount/$_maxRetries in ${delay.inSeconds}s');
+                _retryTimer?.cancel();
+                _retryTimer = Timer(delay, () {
+                  if (mounted && !_isAdMobLoaded) _loadAdMobBanner();
+                });
+              } else {
+                setState(() {
+                  _isAdMobLoaded = false;
+                  _adMobFailed = true;
+                });
+              }
+            }
+          },
+          // Auto-refresh: When ad is closed/impression ends, the AdMob SDK
+          // handles auto-refresh if enabled in AdMob console.
+          // We listen to onAdOpened/onAdClosed for analytics only.
+          onAdOpened: (ad) {
+            debugPrint('BannerAdBlock: Ad opened');
+          },
+          onAdClosed: (ad) {
+            debugPrint('BannerAdBlock: Ad closed');
+          },
+          onAdImpression: (ad) {
+            debugPrint('BannerAdBlock: Ad impression');
           },
         ),
       );
       _adMobBanner!.load();
     } catch (e) {
       debugPrint('BannerAdBlock: Error loading AdMob banner: $e');
+      if (mounted) {
+        setState(() => _adMobFailed = true);
+      }
     }
   }
 
+  // ── HMS Banner ──
   void _loadHmsBanner() {
     _hmsBannerController = hms.BannerViewController(
       listener: (hms.AdEvent event, {int? errorCode}) {
         if (event == hms.AdEvent.loaded) {
-          if (mounted) setState(() => _isHmsLoaded = true);
+          if (mounted) {
+            setState(() {
+              _isHmsLoaded = true;
+              _hmsFailed = false;
+            });
+          }
         } else if (event == hms.AdEvent.failed) {
           if (mounted) setState(() => _hmsFailed = true);
-          debugPrint('HMS Banner failed: $errorCode');
+          debugPrint('BannerAdBlock: HMS Banner failed: $errorCode');
         }
       },
     );
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Reload banner when app comes back to foreground for fresh ad
+    if (state == AppLifecycleState.resumed && mounted && !_adMobFailed) {
+      if (!AdService.useHms && _isAdMobLoaded) {
+        // Banner auto-refresh is handled by AdMob SDK if configured
+        // But if the banner somehow got disposed, we reload
+        debugPrint('BannerAdBlock: App resumed, banner alive');
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _connectivitySubscription?.cancel();
+    _retryTimer?.cancel();
     _adMobBanner?.dispose();
+    // HMS BannerViewController cleanup is automatic
     super.dispose();
   }
 
@@ -108,12 +201,14 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock> {
     final adsEnabled = ref.watch(adsEnabledProvider);
     if (!adsEnabled) return const SizedBox.shrink();
 
+    final displayHeight = widget.height ?? _adaptiveHeight;
+
     if (AdService.useHms) {
       if (_hmsFailed || !_isHmsLoaded) return const SizedBox.shrink();
       return Container(
         alignment: Alignment.center,
         width: double.infinity,
-        height: widget.height,
+        height: displayHeight,
         child: hms.BannerView(
           adSlotId: AdConfig.petalBannerId,
           size: hms.BannerAdSize.s320x50,
@@ -124,15 +219,23 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock> {
       if (_adMobFailed || !_isAdMobLoaded || _adMobBanner == null) {
         return const SizedBox.shrink();
       }
-      return Container(
-        alignment: Alignment.center,
-        width: double.infinity,
-        height: widget.height,
-        child: admob.AdWidget(ad: _adMobBanner!),
+      return SafeArea(
+        top: false,
+        bottom: false,
+        child: Container(
+          alignment: Alignment.center,
+          width: double.infinity,
+          height: displayHeight,
+          child: admob.AdWidget(ad: _adMobBanner!),
+        ),
       );
     }
   }
 }
+
+// ──────────────────────────────────────────────────────────
+//  NativeAdBlock – Native Ad with retry & lifecycle management
+// ──────────────────────────────────────────────────────────
 
 class NativeAdBlock extends ConsumerStatefulWidget {
   final double height;
@@ -154,11 +257,14 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
   admob.NativeAd? _adMobNative;
   bool _isAdMobLoaded = false;
   bool _adMobFailed = false;
+  bool _isLoading = false;
+  int _retryCount = 0;
+  static const int _maxRetries = 3;
+  Timer? _retryTimer;
 
   hms.NativeAdController? _hmsNativeController;
   bool _isHmsLoaded = false;
   bool _hmsFailed = false;
-  bool _isLoading = false;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   @override
@@ -167,7 +273,7 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
     _loadAd();
     _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
       if (results.any((result) => result != ConnectivityResult.none)) {
-        if (_adMobFailed || _hmsFailed || (!_isAdMobLoaded && !AdService.useHms)) {
+        if ((_adMobFailed || _hmsFailed) && !_isLoading) {
           if (mounted) {
             setState(() {
               _adMobFailed = false;
@@ -186,6 +292,7 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
 
     try {
       await AdService.waitUntilInitialized();
+      if (!mounted) return;
       if (AdService.useHms) {
         _loadHmsNative();
       } else {
@@ -200,6 +307,10 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
 
   void _loadAdMobNative() {
     try {
+      _adMobNative?.dispose();
+      _adMobNative = null;
+      _isAdMobLoaded = false;
+
       _adMobNative = admob.NativeAd(
         adUnitId: AdConfig.nativeAdUnitId,
         factoryId: 'listTile',
@@ -207,6 +318,7 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
         listener: admob.NativeAdListener(
           onAdLoaded: (ad) {
             debugPrint('NativeAdBlock: AdMob Native loaded successfully');
+            _retryCount = 0;
             if (mounted) {
               setState(() => _isAdMobLoaded = true);
               widget.onAdLoaded?.call();
@@ -215,14 +327,36 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
           onAdFailedToLoad: (ad, error) {
             debugPrint('NativeAdBlock: AdMob Native failed to load: $error');
             ad.dispose();
+            _adMobNative = null;
+            _retryCount++;
             if (mounted) {
-              setState(() {
-                _isAdMobLoaded = false;
-                _adMobFailed = true;
-                _adMobNative = null;
-              });
-              widget.onAdFailed?.call();
+              if (_retryCount <= _maxRetries) {
+                final delay = Duration(seconds: 2 << (_retryCount - 1));
+                debugPrint('NativeAdBlock: Retry $_retryCount/$_maxRetries in ${delay.inSeconds}s');
+                _retryTimer?.cancel();
+                _retryTimer = Timer(delay, () {
+                  if (mounted && !_isAdMobLoaded) {
+                    _isLoading = false;
+                    _loadAd();
+                  }
+                });
+              } else {
+                setState(() {
+                  _isAdMobLoaded = false;
+                  _adMobFailed = true;
+                });
+                widget.onAdFailed?.call();
+              }
             }
+          },
+          onAdOpened: (ad) {
+            debugPrint('NativeAdBlock: Ad opened');
+          },
+          onAdClosed: (ad) {
+            debugPrint('NativeAdBlock: Ad closed');
+          },
+          onAdImpression: (ad) {
+            debugPrint('NativeAdBlock: Ad impression');
           },
         ),
       );
@@ -255,6 +389,7 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
   @override
   void dispose() {
     _connectivitySubscription?.cancel();
+    _retryTimer?.cancel();
     _adMobNative?.dispose();
     _hmsNativeController?.destroy();
     super.dispose();

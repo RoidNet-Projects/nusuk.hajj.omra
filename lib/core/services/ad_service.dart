@@ -30,17 +30,23 @@ class AdService {
   // ── GMS Ads (AdMob) ──
   static InterstitialAd? _adMobInterstitial;
   static bool _isAdMobInterstitialLoading = false;
+  static int _interstitialRetryCount = 0;
+  static Timer? _interstitialRetryTimer;
+  static const int _maxInterstitialRetries = 5;
 
   // ── HMS Ads (Petal) ──
   static hms.InterstitialAd? _hmsInterstitial;
+  static int _hmsInterstitialRetryCount = 0;
+  static const int _maxHmsInterstitialRetries = 5;
 
   // ── Interstitial Frequency Control ──
   static DateTime? _lastInterstitialShown;
-  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 30);
+  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 45);
   static int _interstitialShowCount = 0;
 
   static bool get useHms => !_hasGms && _hasHms;
   static bool get adsEnabled => _adsEnabled;
+  static bool get isInitialized => _isInitialized;
 
   static Future<void> init() async {
     if (_isInitialized) return;
@@ -63,7 +69,6 @@ class AdService {
 
     // 2. Request ATT on iOS (with a delay to ensure the app is fully loaded and active)
     if (Platform.isIOS) {
-      // Delay requesting ATT to ensure the app is in an active state on launch
       await Future.delayed(const Duration(milliseconds: 1500));
       try {
         final status = await AppTrackingTransparency.trackingAuthorizationStatus;
@@ -125,22 +130,43 @@ class AdService {
         onAdLoaded: (ad) {
           _adMobInterstitial = ad;
           _isAdMobInterstitialLoading = false;
+          _interstitialRetryCount = 0; // Reset retry count on success
+          debugPrint('AdService: Interstitial loaded successfully');
+
           ad.fullScreenContentCallback = FullScreenContentCallback(
             onAdDismissedFullScreenContent: (ad) {
+              debugPrint('AdService: Interstitial dismissed');
+              ad.dispose();
+              _adMobInterstitial = null;
+              // Preload next interstitial immediately
+              _loadAdMobInterstitial();
+            },
+            onAdFailedToShowFullScreenContent: (ad, error) {
+              debugPrint('AdService: Interstitial failed to show: $error');
               ad.dispose();
               _adMobInterstitial = null;
               _loadAdMobInterstitial();
             },
-            onAdFailedToShowFullScreenContent: (ad, error) {
-              ad.dispose();
-              _adMobInterstitial = null;
-              _loadAdMobInterstitial();
+            onAdImpression: (ad) {
+              debugPrint('AdService: Interstitial impression recorded');
             },
           );
         },
         onAdFailedToLoad: (error) {
           _isAdMobInterstitialLoading = false;
-          debugPrint('AdMob Interstitial failed to load: $error');
+          _interstitialRetryCount++;
+
+          if (_interstitialRetryCount <= _maxInterstitialRetries) {
+            // Exponential backoff: 2s, 4s, 8s, 16s, 32s
+            final delay = Duration(seconds: 2 << (_interstitialRetryCount - 1));
+            debugPrint('AdService: Interstitial load failed (attempt $_interstitialRetryCount/$_maxInterstitialRetries), retrying in ${delay.inSeconds}s: $error');
+            _interstitialRetryTimer?.cancel();
+            _interstitialRetryTimer = Timer(delay, () {
+              _loadAdMobInterstitial();
+            });
+          } else {
+            debugPrint('AdService: Interstitial max retries reached, giving up: $error');
+          }
         },
       ),
     );
@@ -162,7 +188,16 @@ class AdService {
         _hmsInterstitial = null;
         _loadHmsInterstitial();
       } else if (event == hms.AdEvent.failed) {
-        debugPrint('HMS Interstitial failed: $errorCode');
+        _hmsInterstitialRetryCount++;
+        if (_hmsInterstitialRetryCount <= _maxHmsInterstitialRetries) {
+          final delay = Duration(seconds: 2 << (_hmsInterstitialRetryCount - 1));
+          debugPrint('AdService: HMS Interstitial failed (attempt $_hmsInterstitialRetryCount), retrying in ${delay.inSeconds}s');
+          Timer(delay, () => _loadHmsInterstitial());
+        } else {
+          debugPrint('AdService: HMS Interstitial max retries reached: $errorCode');
+        }
+      } else if (event == hms.AdEvent.loaded) {
+        _hmsInterstitialRetryCount = 0;
       }
     };
     _hmsInterstitial?.loadAd();
@@ -179,6 +214,12 @@ class AdService {
         debugPrint('AdService: Interstitial skipped (cooldown: ${_minIntervalBetweenInterstitials.inSeconds - elapsed.inSeconds}s remaining)');
         return;
       }
+    }
+
+    // Make sure we're initialized
+    if (!_isInitialized) {
+      debugPrint('AdService: Not initialized, skipping interstitial');
+      return;
     }
 
     bool shown = false;
@@ -204,5 +245,8 @@ class AdService {
 
   static void dispose() {
     _connectivitySubscription?.cancel();
+    _interstitialRetryTimer?.cancel();
+    _adMobInterstitial?.dispose();
+    _hmsInterstitial?.destroy();
   }
 }
