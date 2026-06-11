@@ -110,7 +110,6 @@ flutter:
 
   assets:
     - assets/icons/
-    - assets/app-style.png
     - assets/quran_pages.json
     - assets/audio/
 

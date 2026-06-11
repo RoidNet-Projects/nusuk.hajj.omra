@@ -15,6 +15,4 @@ class AppAssets {
 
   static const String notification = 'assets/audio/notification.mp3';
 
-  // Style reference
-  static const String styleReference = 'assets/app-style.png';
 }
