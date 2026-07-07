@@ -39,10 +39,10 @@ dependencies:
   go_router: ^17.2.3
   google_mobile_ads: ^8.0.0
   huawei_ads: ^13.4.83+301
-  firebase_core: ^4.8.0
-  firebase_analytics: ^12.4.0
-  firebase_crashlytics: ^5.2.1
-  cloud_firestore: ^6.4.0
+  firebase_core: ^4.7.0
+  firebase_analytics: ^12.0.0
+  firebase_crashlytics: ^5.0.0
+  cloud_firestore: 6.2.0
   cached_network_image: ^3.4.1
   flutter_animate: ^4.5.2
   flutter_svg: ^2.3.0
