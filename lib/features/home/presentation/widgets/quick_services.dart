@@ -18,38 +18,56 @@ class QuickServices extends StatelessWidget {
         children: [
           const Text('خدمات سريعة', style: AppTypography.h2),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          Column(
             children: [
-              _buildServiceItem(
-                context,
-                'النجدة (SOS)',
-                Icons.emergency,
-                () => _showEmergencyBottomSheet(context),
-                color: AppColors.error,
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildServiceItem(
+                      context,
+                      'النجدة (SOS)',
+                      Icons.emergency,
+                      () => _showEmergencyBottomSheet(context),
+                      color: AppColors.error,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildServiceItem(
+                      context,
+                      'المستكشف',
+                      Icons.map_outlined,
+                      () => context.push(AppRoutes.exploration),
+                    ),
+                  ),
+                ],
               ),
-              _buildServiceItem(
-                context,
-                'المستكشف',
-                Icons.map_outlined,
-                () => context.push(AppRoutes.exploration),
-              ),
-              _buildServiceItem(
-                context,
-                'صرف العملات',
-                Icons.currency_exchange,
-                () => context.push(AppRoutes.currency),
-              ),
-              _buildServiceItem(
-                context,
-                'قطار الحرمين',
-                Icons.train,
-                () async {
-                  final uri = Uri.parse('https://sar.hhr.sa/ar/');
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                },
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildServiceItem(
+                      context,
+                      'صرف العملات',
+                      Icons.currency_exchange,
+                      () => context.push(AppRoutes.currency),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildServiceItem(
+                      context,
+                      'قطار الحرمين',
+                      Icons.train,
+                      () async {
+                        final uri = Uri.parse('https://sar.hhr.sa/ar/');
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -67,38 +85,43 @@ class QuickServices extends StatelessWidget {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(50),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 5,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
-            child: Icon(icon, color: color ?? AppColors.primary, size: 24),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: 70,
-            child: Text(
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: (color ?? AppColors.primary).withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color ?? AppColors.primary, size: 40),
+            ),
+            const SizedBox(height: 16),
+            Text(
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: color,
+                color: color ?? AppColors.textPrimary,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -14,6 +14,7 @@ import '../../features/quran/presentation/pages/mushaf_page_view.dart';
 import '../../features/home/presentation/pages/currency_page.dart';
 import '../../features/exploration/presentation/pages/exploration_page.dart';
 import '../../features/live_stream/presentation/pages/live_stream_page.dart';
+import '../../features/home/presentation/pages/affiliates_page.dart';
 
 class AppRoutes {
   static const String home = '/';
@@ -28,6 +29,7 @@ class AppRoutes {
   static const String exploration = '/exploration';
   static const String currency = '/currency';
   static const String liveStream = '/live-stream';
+  static const String affiliates = '/affiliates';
 
   static final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> _homeNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'home');
@@ -124,6 +126,11 @@ class AppRoutes {
         path: liveStream,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const LiveStreamPage(),
+      ),
+      GoRoute(
+        path: affiliates,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AffiliatesPage(),
       ),
       GoRoute(
         path: quranDetail,
