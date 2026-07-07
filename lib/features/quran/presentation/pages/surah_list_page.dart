@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/quran_provider.dart';
@@ -198,15 +199,19 @@ class _SurahListPageState extends State<SurahListPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('القرآن الكريم'),
+        title: const Text(
+          'القرآن الكريم',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+          ),
+        ),
         backgroundColor: isDarkMode ? AppColors.background : AppColors.primary,
         foregroundColor: Colors.white,
+        systemOverlayStyle: isDarkMode ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.bookmarks_outlined),

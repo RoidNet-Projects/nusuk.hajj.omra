@@ -23,7 +23,7 @@ class MainLayout extends ConsumerWidget {
 
     navigationShell.goBranch(
       index,
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: true,
     );
   }
 
