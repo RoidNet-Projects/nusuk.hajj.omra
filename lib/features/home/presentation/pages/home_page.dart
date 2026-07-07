@@ -21,6 +21,7 @@ import '../widgets/cloudflare_banner_slider.dart';
 import '../widgets/categories_grid.dart';
 import '../widgets/tasbih_banner.dart';
 import '../widgets/quick_services.dart';
+import '../widgets/affiliate_services_block.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -185,6 +186,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                         LiveBroadcastBlock(),
                         SizedBox(height: 16),
                         QuickServices(),
+                        SizedBox(height: 16),
+                        AffiliateServicesBlock(),
                         SizedBox(height: 16),
                         CurrencyExchangeBlock(),
                         SizedBox(height: 40),

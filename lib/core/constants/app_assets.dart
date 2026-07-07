@@ -15,4 +15,12 @@ class AppAssets {
 
   static const String notification = 'assets/audio/notification.mp3';
 
+  // Affiliates
+  static const String affSimCard = 'assets/images/affiliates/sim_card.png';
+  static const String affFlight = 'assets/images/affiliates/flight.png';
+  static const String affHotel = 'assets/images/affiliates/hotel.png';
+  static const String affTaxi = 'assets/images/affiliates/taxi.png';
+  static const String affCarRental = 'assets/images/affiliates/car_rental.png';
+  static const String affFlightCompensation = 'assets/images/affiliates/flight_compensation.png';
+
 }
