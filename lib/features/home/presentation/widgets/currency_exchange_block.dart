@@ -40,25 +40,22 @@ class CurrencyExchangeBlock extends ConsumerWidget {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.currency_exchange, color: AppColors.primary, size: 20),
+                      Icon(Icons.currency_exchange, color: AppColors.primary, size: 24),
                       SizedBox(width: 8),
                       Text(
                         'أسعار الصرف اليوم',
-                        style: AppTypography.h3,
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ],
                   ),
-                  Row(
-                    children: [
-                      Text(
-                        'عرض الكل',
-                        style: AppTypography.labelSmall.copyWith(
-                          color: AppColors.secondary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, size: 10, color: AppColors.secondary),
-                    ],
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    size: 20,
+                    color: AppColors.primary.withOpacity(0.8),
                   ),
                 ],
               ),
