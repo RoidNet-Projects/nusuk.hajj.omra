@@ -68,7 +68,10 @@ class CategoriesGrid extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               category.title,
-              style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold),
+              style: AppTypography.bodyMedium.copyWith(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
             ),
           ],
         ),
