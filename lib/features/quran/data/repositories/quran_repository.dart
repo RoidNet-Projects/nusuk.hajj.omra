@@ -85,4 +85,29 @@ class QuranRepository {
     await _loadData();
     return getPageSync(pageNumber);
   }
+
+  /// خريطة "surah:ayah" -> رقم الصفحة (تُبنى مرة واحدة بشكل كسول)
+  Map<String, int>? _ayahToPage;
+
+  /// يُرجع رقم الصفحة التي تحتوي آية محددة، أو null.
+  /// يفيد للانتقال السريع من آية متشابهة إلى صفحتها في المصحف.
+  int? findPageForAyah(int surah, int ayah) {
+    if (_cachedData == null) return null;
+    _ayahToPage ??= _buildAyahToPageMap();
+    return _ayahToPage!['$surah:$ayah'];
+  }
+
+  Map<String, int> _buildAyahToPageMap() {
+    final map = <String, int>{};
+    _cachedData!.forEach((pageStr, data) {
+      final page = int.parse(pageStr);
+      final verses = data['verses'] as List;
+      for (final v in verses) {
+        // أول ظهور يكفي (الآية تظهر في صفحتها الأصلية)
+        final key = '${v['surah']}:${v['ayah']}';
+        map.putIfAbsent(key, () => page);
+      }
+    });
+    return map;
+  }
 }

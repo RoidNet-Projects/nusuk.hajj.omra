@@ -66,6 +66,8 @@ dependencies:
   webview_flutter_android: ^4.3.0
   flutter_native_splash: ^2.4.4
   scrollable_positioned_list: ^0.3.8
+  provider: ^6.1.2
+  equatable: ^2.0.5
 
 dev_dependencies:
   flutter_test:
@@ -111,6 +113,8 @@ flutter:
   assets:
     - assets/icons/
     - assets/quran_pages.json
+    - assets/mutashabihat.json
+    - assets/tafsir.json
     - assets/audio/
 
   fonts:
