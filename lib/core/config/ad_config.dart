@@ -24,6 +24,10 @@ class AdConfig {
   static const String rewardedIos = 'ca-app-pub-1953373847953177/4882952398'; // Using Rewarded Interstitial for iOS as per info
   static String get rewardedAdUnitId => Platform.isAndroid ? rewardedAndroid : rewardedIos;
 
+  static const String appOpenAndroid = 'ca-app-pub-1953373847953177/5396597213';
+  static const String appOpenIos = 'ca-app-pub-1953373847953177/6304530375';
+  static String get appOpenAdUnitId => Platform.isAndroid ? appOpenAndroid : appOpenIos;
+
   // Unity Ads
   static const String unityGameIdAndroid = '6113355';
   static const String unityGameIdIos = '6113354';

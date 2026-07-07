@@ -34,6 +34,13 @@ class AdService {
   static Timer? _interstitialRetryTimer;
   static const int _maxInterstitialRetries = 5;
 
+  // ── App Open Ads (AdMob) ──
+  static AppOpenAd? _appOpenAd;
+  static bool _isAppOpenAdLoading = false;
+  static DateTime? _appOpenLoadTime;
+  static bool _isShowingAppOpenAd = false;
+  static _AdLifecycleObserver? _adLifecycleObserver;
+
   // ── HMS Ads (Petal) ──
   static hms.InterstitialAd? _hmsInterstitial;
   static int _hmsInterstitialRetryCount = 0;
@@ -99,6 +106,12 @@ class AdService {
       }
     });
 
+    // 5. Register App Lifecycle Observer for App Open Ads
+    if (!useHms && _adLifecycleObserver == null) {
+      _adLifecycleObserver = _AdLifecycleObserver();
+      WidgetsBinding.instance.addObserver(_adLifecycleObserver!);
+    }
+
     _isInitialized = true;
     if (!_initCompleter.isCompleted) _initCompleter.complete();
   }
@@ -117,6 +130,7 @@ class AdService {
   // ── AdMob Preloading ──
   static void _preloadAdMobAds() {
     _loadAdMobInterstitial();
+    _loadAppOpenAd();
   }
 
   static void _loadAdMobInterstitial() {
@@ -243,10 +257,80 @@ class AdService {
     }
   }
 
+  // ── App Open Ad Logic ──
+  static void _loadAppOpenAd() {
+    if (!_adsEnabled || _isAppOpenAdLoading || useHms) return;
+    _isAppOpenAdLoading = true;
+
+    AppOpenAd.load(
+      adUnitId: AdConfig.appOpenAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: AppOpenAdLoadCallback(
+        onAdLoaded: (ad) {
+          debugPrint('AdService: AppOpenAd loaded');
+          _appOpenLoadTime = DateTime.now();
+          _appOpenAd = ad;
+          _isAppOpenAdLoading = false;
+        },
+        onAdFailedToLoad: (error) {
+          debugPrint('AdService: AppOpenAd failed to load: $error');
+          _isAppOpenAdLoading = false;
+        },
+      ),
+    );
+  }
+
+  static void showAppOpenAdIfAvailable() {
+    if (!_adsEnabled || useHms || _appOpenAd == null || _isShowingAppOpenAd) return;
+
+    // Check if ad expired (AdMob App Open ads expire after 4 hours)
+    if (_appOpenLoadTime != null && DateTime.now().difference(_appOpenLoadTime!) > const Duration(hours: 4)) {
+      debugPrint('AdService: AppOpenAd expired, reloading...');
+      _appOpenAd?.dispose();
+      _appOpenAd = null;
+      _loadAppOpenAd();
+      return;
+    }
+
+    _isShowingAppOpenAd = true;
+    _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        debugPrint('AdService: AppOpenAd dismissed');
+        _isShowingAppOpenAd = false;
+        ad.dispose();
+        _appOpenAd = null;
+        _loadAppOpenAd(); // Load next ad
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        debugPrint('AdService: AppOpenAd failed to show: $error');
+        _isShowingAppOpenAd = false;
+        ad.dispose();
+        _appOpenAd = null;
+        _loadAppOpenAd();
+      },
+    );
+
+    _appOpenAd!.show();
+  }
+
   static void dispose() {
+    if (_adLifecycleObserver != null) {
+      WidgetsBinding.instance.removeObserver(_adLifecycleObserver!);
+    }
     _connectivitySubscription?.cancel();
     _interstitialRetryTimer?.cancel();
     _adMobInterstitial?.dispose();
+    _appOpenAd?.dispose();
     _hmsInterstitial?.destroy();
+  }
+}
+
+class _AdLifecycleObserver extends WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Show App Open Ad when app returns to foreground
+    if (state == AppLifecycleState.resumed) {
+      AdService.showAppOpenAdIfAvailable();
+    }
   }
 }

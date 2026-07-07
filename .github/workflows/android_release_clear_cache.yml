@@ -17,7 +17,7 @@ on:
       build_type:
         description: 'Target Build Format'
         required: true
-        default: 'both'
+        default: 'apk'
         type: choice
         options:
           - aab

@@ -85,10 +85,10 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
     _isAdMobLoaded = false;
 
     try {
-      // Get the large anchored adaptive size for current screen width
+      // Get the anchored adaptive size for current screen width
       final screenWidth = MediaQuery.of(context).size.width.truncate();
       final adaptiveSize =
-          await admob.AdSize.getLargeAnchoredAdaptiveBannerAdSize(screenWidth);
+          await admob.AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(screenWidth);
 
       if (!mounted) return;
 
@@ -408,29 +408,66 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
     }
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(8),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+        color: Colors.grey.shade50, // تمييز الخلفية عن محتوى التطبيق
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300, width: 1), // إطار مميز
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min, // ليأخذ المساحة المطلوبة فقط
+        children: [
+          // شريط إعلان (Ad Badge) لتوضيح أنه إعلان وليس محتوى
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            color: Colors.grey.shade200,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.amber,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Text(
+                    'Ad',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'إعلان ممول',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade700,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // الإعلان نفسه
+          SizedBox(
+            height: widget.height,
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: AdService.useHms
+                  ? hms.NativeAd(
+                      adSlotId: AdConfig.petalNativeId,
+                      controller: _hmsNativeController,
+                      type: hms.NativeAdType.banner,
+                    )
+                  : admob.AdWidget(ad: _adMobNative!),
+            ),
           ),
         ],
       ),
-      height: widget.height,
-      clipBehavior: Clip.antiAlias,
-      child: AdService.useHms
-          ? hms.NativeAd(
-              adSlotId: AdConfig.petalNativeId,
-              controller: _hmsNativeController,
-              type: hms.NativeAdType.banner,
-            )
-          : admob.AdWidget(ad: _adMobNative!),
     );
   }
 }
