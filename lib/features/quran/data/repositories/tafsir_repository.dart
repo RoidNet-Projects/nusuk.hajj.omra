@@ -20,7 +20,7 @@ class TafsirRepository {
     _error = null;
     try {
       final jsonString = await rootBundle.loadString('assets/tafsir.json');
-      final json = await compute(jsonDecode, jsonString) as Map<String, dynamic>;
+      final json = await compute(_parseJsonTafsir, jsonString) as Map<String, dynamic>;
       _data = TafsirData.fromJson(json);
     } catch (e) {
       _error = 'فشل تحميل بيانات التفسير: $e';
@@ -43,4 +43,9 @@ class TafsirRepository {
   String findText(int surah, int ayah) {
     return findBlock(surah, ayah)?.text ?? '';
   }
+}
+
+// Top-level function for compute
+Map<String, dynamic> _parseJsonTafsir(String text) {
+  return jsonDecode(text) as Map<String, dynamic>;
 }

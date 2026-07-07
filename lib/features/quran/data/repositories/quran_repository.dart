@@ -28,7 +28,7 @@ class QuranRepository {
   Future<void> _loadData() async {
     if (_cachedData != null) return;
     final String response = await rootBundle.loadString('assets/quran_pages.json');
-    _cachedData = await compute(jsonDecode, response);
+    _cachedData = await compute(_parseJsonQuran, response);
   }
 
   Future<List<Surah>> getSurahsFromData() async {
@@ -111,4 +111,9 @@ class QuranRepository {
     });
     return map;
   }
+}
+
+// Top-level function for compute
+Map<String, dynamic> _parseJsonQuran(String text) {
+  return jsonDecode(text) as Map<String, dynamic>;
 }

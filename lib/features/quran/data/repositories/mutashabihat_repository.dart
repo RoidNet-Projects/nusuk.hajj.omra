@@ -23,7 +23,7 @@ class MutashabihatRepository {
     _error = null;
     try {
       final jsonString = await rootBundle.loadString('assets/mutashabihat.json');
-      final json = await compute(jsonDecode, jsonString) as Map<String, dynamic>;
+      final json = await compute(_parseJsonMutashabihat, jsonString) as Map<String, dynamic>;
       _data = MutashabihatData.fromJson(json);
       _buildLookup();
     } catch (e) {
@@ -53,4 +53,9 @@ class MutashabihatRepository {
 
   /// عدد المتشابهات
   int similarCount(int surah, int ayah) => findSimilar(surah, ayah).length;
+}
+
+// Top-level function for compute
+Map<String, dynamic> _parseJsonMutashabihat(String text) {
+  return jsonDecode(text) as Map<String, dynamic>;
 }
