@@ -4,9 +4,9 @@ import 'core/config/app_config.dart';
 import 'core/config/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'package:provider/provider.dart';
-import 'features/quran/data/repositories/quran_repository.dart';
-import 'features/quran/data/repositories/bookmarks_repository.dart';
 import 'features/quran/data/repositories/audio_repository.dart';
+import 'features/quran/data/repositories/tafsir_repository.dart';
+import 'features/quran/data/repositories/mutashabihat_repository.dart';
 import 'features/quran/presentation/providers/quran_provider.dart';
 import 'features/quran/presentation/providers/bookmarks_provider.dart';
 import 'features/quran/presentation/providers/audio_provider.dart';
@@ -20,19 +20,19 @@ class NusukApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => QuranProvider(QuranRepository())),
+        ChangeNotifierProvider(create: (_) => QuranProvider()),
         ChangeNotifierProvider(create: (_) {
-          final provider = BookmarksProvider(BookmarksRepository());
+          final provider = BookmarksProvider();
           provider.loadBookmarks();
           return provider;
         }),
         ChangeNotifierProvider(create: (_) {
-          final provider = AudioProvider(AudioRepository());
+          final provider = AudioProvider(repository: AudioRepository());
           // Wait to initialize until UI is ready if needed, or init now
           return provider;
         }),
-        ChangeNotifierProvider(create: (_) => TafsirProvider()),
-        ChangeNotifierProvider(create: (_) => MutashabihatProvider()),
+        ChangeNotifierProvider(create: (_) => TafsirProvider(repository: TafsirRepository())),
+        ChangeNotifierProvider(create: (_) => MutashabihatProvider(repository: MutashabihatRepository())),
       ],
       child: MaterialApp.router(
         title: AppConfig.appNameAr,
