@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import '../../domain/models/tafsir.dart';
 
@@ -19,7 +20,7 @@ class TafsirRepository {
     _error = null;
     try {
       final jsonString = await rootBundle.loadString('assets/tafsir.json');
-      final json = jsonDecode(jsonString) as Map<String, dynamic>;
+      final json = await compute(jsonDecode, jsonString) as Map<String, dynamic>;
       _data = TafsirData.fromJson(json);
     } catch (e) {
       _error = 'فشل تحميل بيانات التفسير: $e';

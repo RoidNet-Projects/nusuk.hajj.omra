@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import '../../domain/models/mutashabihat.dart';
 
@@ -22,7 +23,7 @@ class MutashabihatRepository {
     _error = null;
     try {
       final jsonString = await rootBundle.loadString('assets/mutashabihat.json');
-      final json = jsonDecode(jsonString) as Map<String, dynamic>;
+      final json = await compute(jsonDecode, jsonString) as Map<String, dynamic>;
       _data = MutashabihatData.fromJson(json);
       _buildLookup();
     } catch (e) {

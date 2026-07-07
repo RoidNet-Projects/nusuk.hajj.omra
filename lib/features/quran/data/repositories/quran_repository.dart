@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../../domain/models/surah.dart';
 import '../../domain/models/quran_page.dart';
@@ -27,7 +28,7 @@ class QuranRepository {
   Future<void> _loadData() async {
     if (_cachedData != null) return;
     final String response = await rootBundle.loadString('assets/quran_pages.json');
-    _cachedData = json.decode(response);
+    _cachedData = await compute(jsonDecode, response);
   }
 
   Future<List<Surah>> getSurahsFromData() async {
