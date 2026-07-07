@@ -16,11 +16,24 @@ class AppAssets {
   static const String notification = 'assets/audio/notification.mp3';
 
   // Affiliates
-  static const String affSimCard = 'assets/images/affiliates/sim_card.png';
-  static const String affFlight = 'assets/images/affiliates/flight.png';
-  static const String affHotel = 'assets/images/affiliates/hotel.png';
-  static const String affTaxi = 'assets/images/affiliates/taxi.png';
-  static const String affCarRental = 'assets/images/affiliates/car_rental.png';
-  static const String affFlightCompensation = 'assets/images/affiliates/flight_compensation.png';
+  static const String affSimCard = 'assets/images/affiliates/11.webp';
+  static const String affFlight = 'assets/images/affiliates/flight.webp';
+  static const String affHotel = 'assets/images/affiliates/hotel.webp';
+  static const String affTaxi = 'assets/images/affiliates/taksi.webp';
+  static const String affDriver = 'assets/images/affiliates/driver.webp';
+  static const String affCarRental = 'assets/images/affiliates/car.webp';
+  static const String affFlightCompensation = 'assets/images/affiliates/forget.webp';
+
+  // Affiliate Logos (SVGs)
+  static const String logoAirHelp = 'assets/images/affiliates/logos/airhelp.svg';
+  static const String logoWelcome = 'assets/images/affiliates/logos/welcome.svg';
+  static const String logoSaily = 'assets/images/affiliates/logos/saily.svg';
+  static const String logoGetRentacar = 'assets/images/affiliates/logos/getrentacar.svg';
+  static const String logoGetTransfer = 'assets/images/affiliates/logos/gettransfer.svg';
+  static const String logoEconomyBookings = 'assets/images/affiliates/logos/economybookings.svg';
+  static const String logoAviasales = 'assets/images/affiliates/logos/aviasales.svg';
+  static const String logoKiwitaxi = 'assets/images/affiliates/logos/kiwitaxi.svg';
+  static const String logoYesim = 'assets/images/affiliates/logos/yesim.svg';
+  static const String logoAiralo = 'assets/images/affiliates/logos/airalo.svg';
 
 }

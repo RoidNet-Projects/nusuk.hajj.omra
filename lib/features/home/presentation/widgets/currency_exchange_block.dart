@@ -74,7 +74,7 @@ class CurrencyExchangeBlock extends ConsumerWidget {
                     crossAxisCount: 2,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 1.4,
+                    childAspectRatio: 1.1,
                   ),
                   itemCount: displayRates.length,
                   itemBuilder: (context, index) {
@@ -117,30 +117,30 @@ class CurrencyExchangeBlock extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(rate.flag, style: const TextStyle(fontSize: 18)),
-                  const SizedBox(width: 4),
+                  Text(rate.flag, style: const TextStyle(fontSize: 24)),
+                  const SizedBox(width: 8),
                   Text(
                     rate.code,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 6),
               Text(
                 rate.name,
-                style: const TextStyle(fontSize: 9, color: AppColors.textSecondary),
+                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 6),
               Text(
                 rate.rate.toStringAsFixed(3),
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
                 ),
