@@ -113,6 +113,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/images/affiliates/
+    - assets/images/affiliates/logos/
     - assets/quran_pages.json
     - assets/mutashabihat.json
     - assets/tafsir.json

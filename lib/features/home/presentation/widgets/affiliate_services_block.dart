@@ -55,7 +55,7 @@ class AffiliateServicesBlock extends StatelessWidget {
     ),
     AffiliateOffer(
       title: 'تكاسي ومواصلات',
-      description: 'احجز تاكسي بخصم 5% مع كود TPO5',
+      description: 'خصم 5% خاص بمستخدمي تطبيق نسك الحج والعمرة مع كود TPO5',
       imageUrl: AppAssets.affTaxi,
       providerLogos: [AppAssets.logoKiwitaxi],
       linkUrl: 'https://kiwitaxi.tpx.lt/AhGbZUgG',
@@ -199,8 +199,9 @@ class AffiliateServicesBlock extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 140, // Elegant compact height for horizontal cards
+          height: 160, // Taller for larger images
           child: ListView.builder(
+            cacheExtent: 2000,
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             itemCount: offers.length,
@@ -216,7 +217,7 @@ class AffiliateServicesBlock extends StatelessWidget {
 
   Widget _buildElegantCard(BuildContext context, AffiliateOffer offer) {
     return Container(
-      width: 300, // Wide enough to hold text and image beautifully side-by-side
+      width: 320, // Even wider for better proportions
       margin: const EdgeInsets.symmetric(horizontal: 6),
       child: Material(
         color: Colors.white,
@@ -288,16 +289,19 @@ class AffiliateServicesBlock extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
-                      width: 70,
-                      height: 70,
+                      width: 90,
+                      height: 90,
                       decoration: BoxDecoration(
                         color: AppColors.primary.withOpacity(0.05),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      padding: const EdgeInsets.all(10),
-                      child: Image.asset(
-                        offer.imageUrl,
-                        fit: BoxFit.contain,
+                      padding: const EdgeInsets.all(4),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          offer.imageUrl,
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
                     if (offer.promoCode != null) ...[

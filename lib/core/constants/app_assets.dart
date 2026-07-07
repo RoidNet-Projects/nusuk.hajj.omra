@@ -16,7 +16,7 @@ class AppAssets {
   static const String notification = 'assets/audio/notification.mp3';
 
   // Affiliates
-  static const String affSimCard = 'assets/images/affiliates/11.webp';
+  static const String affSimCard = 'assets/images/affiliates/sim.webp';
   static const String affFlight = 'assets/images/affiliates/flight.webp';
   static const String affHotel = 'assets/images/affiliates/hotel.webp';
   static const String affTaxi = 'assets/images/affiliates/taksi.webp';
