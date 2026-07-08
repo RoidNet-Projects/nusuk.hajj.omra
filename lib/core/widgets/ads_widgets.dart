@@ -410,43 +410,43 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50, // تمييز الخلفية عن محتوى التطبيق
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300, width: 1), // إطار مميز
+        color: Colors.grey.shade100, // خلفية رمادية مميزة بوضوح لتفادي التشابه مع بطاقات التطبيق البيضاء
+        borderRadius: BorderRadius.circular(4), // حواف حادة لتميزه عن الحواف الدائرية الكبيرة لبطاقات التطبيق
+        border: Border.all(color: Colors.grey.shade400, width: 1.5), // إطار داكن ومميز لتحديد منطقة الإعلان
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min, // ليأخذ المساحة المطلوبة فقط
         children: [
-          // شريط إعلان (Ad Badge) لتوضيح أنه إعلان وليس محتوى
+          // شريط إعلان (Ad Badge) مميز وواضح بلون خلفية داكن
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            color: Colors.grey.shade200,
+            color: Colors.grey.shade300,
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Colors.amber,
-                    borderRadius: BorderRadius.circular(4),
+                    color: Colors.amber.shade700,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                   child: const Text(
                     'Ad',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      color: Colors.white,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'إعلان ممول',
+                const Text(
+                  'إعلان ممول / Sponsored Advertisement',
                   style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade700,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                    color: Colors.black87,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ],
