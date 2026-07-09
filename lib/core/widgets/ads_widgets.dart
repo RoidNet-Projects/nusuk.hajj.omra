@@ -35,7 +35,7 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   // Track the actual adaptive banner height
-  double _adaptiveHeight = 60;
+  double _adaptiveHeight = 50;
 
   @override
   void initState() {
