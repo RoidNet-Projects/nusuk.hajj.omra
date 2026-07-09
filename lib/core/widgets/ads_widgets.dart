@@ -97,10 +97,10 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
         request: const admob.AdRequest(),
         listener: admob.BannerAdListener(
           onAdLoaded: (ad) {
-            debugPrint('BannerAdBlock: AdMob Banner loaded');
+            final loadedHeight = (ad as admob.BannerAd).size.height.toDouble();
+            debugPrint('BannerAdBlock: AdMob Banner loaded. Height: $loadedHeight');
             _adMobRetryCount = 0;
             // Track the actual loaded size for proper widget sizing
-            final loadedHeight = (ad as admob.BannerAd).size.height.toDouble();
             if (mounted) {
               setState(() {
                 _isAdMobLoaded = true;
