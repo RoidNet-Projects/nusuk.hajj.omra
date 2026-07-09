@@ -17,16 +17,13 @@ class SubCategoriesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // Build a list of items: either a SubCategory or 'ad' marker
     final listItems = <dynamic>[];
+    final showAd = category.subCategories.length >= 5;
     for (int i = 0; i < category.subCategories.length; i++) {
       listItems.add(category.subCategories[i]);
-      // Insert an ad after every 3 subcategories
-      if ((i + 1) % 3 == 0) {
+      // Insert an ad after every 4 subcategories, but not at the end
+      if (showAd && (i + 1) % 4 == 0 && i != category.subCategories.length - 1) {
         listItems.add('ad');
       }
-    }
-    // Always append an ad at the end if the list isn't empty and doesn't already end with an ad
-    if (listItems.isNotEmpty && listItems.last != 'ad') {
-      listItems.add('ad');
     }
 
     return Scaffold(

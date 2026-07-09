@@ -74,7 +74,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
       ),
     );
 
-    // 2. Add Content blocks and insert Ads every 2 blocks
+    // 2. Add Content blocks and insert Ads every 3 blocks (if total blocks >= 4)
+    final bool showAd = blocks.length >= 4;
     for (int i = 0; i < blocks.length; i++) {
       listItems.add(
         Padding(
@@ -83,8 +84,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
         ),
       );
 
-      // Insert an ad after every 2 blocks, but not after the last block
-      if ((i + 1) % 2 == 0 && i != blocks.length - 1) {
+      // Insert an ad after every 3 blocks, but not after the last block
+      if (showAd && (i + 1) % 3 == 0 && i != blocks.length - 1) {
         listItems.add(
           const Padding(
             padding: EdgeInsets.only(bottom: 24),
@@ -92,16 +93,6 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
           ),
         );
       }
-    }
-
-    // 3. Add a final Native Ad at the end if we didn't just add one
-    if (blocks.length % 2 != 0 || blocks.length == 1) {
-      listItems.add(
-        const Padding(
-          padding: EdgeInsets.only(top: 10, bottom: 24),
-          child: NativeAdBlock(),
-        ),
-      );
     }
 
     return Scaffold(

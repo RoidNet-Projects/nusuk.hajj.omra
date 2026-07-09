@@ -243,7 +243,7 @@ class NativeAdBlock extends ConsumerStatefulWidget {
 
   const NativeAdBlock({
     super.key,
-    this.height = 300,
+    this.height = 320,
     this.onAdLoaded,
     this.onAdFailed,
   });
@@ -414,58 +414,18 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
         border: Border.all(color: Colors.grey.shade400, width: 1.5), // إطار داكن ومميز لتحديد منطقة الإعلان
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min, // ليأخذ المساحة المطلوبة فقط
-        children: [
-          // شريط إعلان (Ad Badge) مميز وواضح بلون خلفية داكن
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            color: Colors.grey.shade300,
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.shade700,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  child: const Text(
-                    'Ad',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'إعلان ممول / Sponsored Advertisement',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.black87,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // الإعلان نفسه
-          SizedBox(
-            height: widget.height,
-            child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: AdService.useHms
-                  ? hms.NativeAd(
-                      adSlotId: AdConfig.petalNativeId,
-                      controller: _hmsNativeController,
-                      type: hms.NativeAdType.banner,
-                    )
-                  : admob.AdWidget(ad: _adMobNative!),
-            ),
-          ),
-        ],
+      child: SizedBox(
+        height: widget.height,
+        child: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: AdService.useHms
+              ? hms.NativeAd(
+                  adSlotId: AdConfig.petalNativeId,
+                  controller: _hmsNativeController,
+                  type: hms.NativeAdType.banner,
+                )
+              : admob.AdWidget(ad: _adMobNative!),
+        ),
       ),
     );
   }

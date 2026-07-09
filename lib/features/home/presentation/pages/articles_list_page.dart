@@ -19,16 +19,13 @@ class ArticlesListPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Build a list of items: either an Article or 'ad' marker
     final listItems = <dynamic>[];
+    final showAd = subCategory.articles.length >= 5;
     for (int i = 0; i < subCategory.articles.length; i++) {
       listItems.add(subCategory.articles[i]);
-      // Insert an ad after every 3 articles
-      if ((i + 1) % 3 == 0) {
+      // Insert an ad after every 4 articles, but not at the end
+      if (showAd && (i + 1) % 4 == 0 && i != subCategory.articles.length - 1) {
         listItems.add('ad');
       }
-    }
-    // Always append an ad at the end if the list isn't empty and doesn't already end with an ad
-    if (listItems.isNotEmpty && listItems.last != 'ad') {
-      listItems.add('ad');
     }
 
     return Scaffold(

@@ -162,7 +162,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
                   error: (e, s) => const SliverToBoxAdapter(child: SizedBox.shrink()),
                 ),
-                // C. Main Content Container
+                // Main Content Container
                 SliverToBoxAdapter(
                   child: Container(
                     width: double.infinity,

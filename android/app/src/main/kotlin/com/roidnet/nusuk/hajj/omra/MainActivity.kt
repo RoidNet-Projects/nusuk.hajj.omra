@@ -67,22 +67,34 @@ class NativeAdFactoryImpl(private val context: Context) : NativeAdFactory {
         try {
             // Headline
             adView.findViewById<TextView>(R.id.ad_headline)?.let {
-                it.text = nativeAd.headline
-                it.visibility = android.view.View.VISIBLE
+                if (nativeAd.headline != null) {
+                    it.text = nativeAd.headline
+                    it.visibility = android.view.View.VISIBLE
+                } else {
+                    it.visibility = android.view.View.GONE
+                }
                 adView.headlineView = it
             }
 
             // Body
             adView.findViewById<TextView>(R.id.ad_body)?.let {
-                it.text = nativeAd.body
-                it.visibility = android.view.View.VISIBLE
+                if (nativeAd.body != null) {
+                    it.text = nativeAd.body
+                    it.visibility = android.view.View.VISIBLE
+                } else {
+                    it.visibility = android.view.View.GONE
+                }
                 adView.bodyView = it
             }
 
             // Call to Action
             adView.findViewById<Button>(R.id.ad_call_to_action)?.let {
-                it.text = nativeAd.callToAction
-                it.visibility = android.view.View.VISIBLE
+                if (nativeAd.callToAction != null) {
+                    it.text = nativeAd.callToAction
+                    it.visibility = android.view.View.VISIBLE
+                } else {
+                    it.visibility = android.view.View.GONE
+                }
                 adView.callToActionView = it
             }
 
@@ -99,8 +111,12 @@ class NativeAdFactoryImpl(private val context: Context) : NativeAdFactory {
 
             // Advertiser
             adView.findViewById<TextView>(R.id.ad_advertiser)?.let {
-                it.text = nativeAd.advertiser
-                it.visibility = android.view.View.VISIBLE
+                if (nativeAd.advertiser != null) {
+                    it.text = nativeAd.advertiser
+                    it.visibility = android.view.View.VISIBLE
+                } else {
+                    it.visibility = android.view.View.GONE
+                }
                 adView.advertiserView = it
             }
 
@@ -124,8 +140,12 @@ class NativeAdFactoryImpl(private val context: Context) : NativeAdFactory {
 
             // Media View
             adView.findViewById<MediaView>(R.id.ad_media)?.let {
-                it.mediaContent = nativeAd.mediaContent
-                it.visibility = android.view.View.VISIBLE
+                if (nativeAd.mediaContent != null) {
+                    it.mediaContent = nativeAd.mediaContent
+                    it.visibility = android.view.View.VISIBLE
+                } else {
+                    it.visibility = android.view.View.GONE
+                }
                 adView.mediaView = it
             }
 
