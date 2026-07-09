@@ -17,7 +17,7 @@ class CurrencyPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('أسعار العملات اليوم'),
+        title: const Text('سعر الريال اليوم'),
         centerTitle: true,
         backgroundColor: Colors.white,
         elevation: 0,
@@ -36,6 +36,33 @@ class CurrencyPage extends ConsumerWidget {
 
           Column(
             children: [
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline, color: AppColors.primary, size: 22),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'جميع أسعار الصرف المعروضة تمثل قيمة 1 ريال سعودي (ر.س) مقابل العملات الأخرى.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w500,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               Expanded(
                 child: ratesAsync.when(
                   data: (rates) => GridView.builder(
@@ -57,7 +84,6 @@ class CurrencyPage extends ConsumerWidget {
                 ),
               ),
               const BannerAdBlock(),
-              SizedBox(height: MediaQuery.of(context).padding.bottom),
             ],
           ),
         ],

@@ -43,7 +43,7 @@ class CurrencyExchangeBlock extends ConsumerWidget {
                       Icon(Icons.currency_exchange, color: AppColors.primary, size: 24),
                       SizedBox(width: 8),
                       Text(
-                        'أسعار الصرف اليوم',
+                        'سعر الريال اليوم',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
@@ -135,12 +135,13 @@ class CurrencyExchangeBlock extends ConsumerWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                rate.rate.toStringAsFixed(3),
+                '1 ر.س = ${rate.rate.toStringAsFixed(3)} ${rate.code}',
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
                 ),
+                textAlign: TextAlign.center,
               ),
             ],
           ),

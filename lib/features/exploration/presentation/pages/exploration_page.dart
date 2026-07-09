@@ -67,7 +67,6 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
           ),
           _buildVirtualToursSection(),
           const BannerAdBlock(),
-          SizedBox(height: MediaQuery.of(context).padding.bottom),
         ],
       ),
     );

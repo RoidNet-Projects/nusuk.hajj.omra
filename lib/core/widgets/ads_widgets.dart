@@ -204,14 +204,18 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
 
     if (AdService.useHms) {
       if (_hmsFailed || !_isHmsLoaded) return const SizedBox.shrink();
-      return Container(
-        alignment: Alignment.center,
-        width: double.infinity,
-        height: displayHeight,
-        child: hms.BannerView(
-          adSlotId: AdConfig.petalBannerId,
-          size: hms.BannerAdSize.s320x50,
-          controller: _hmsBannerController,
+      return SafeArea(
+        top: false,
+        bottom: true,
+        child: Container(
+          alignment: Alignment.center,
+          width: double.infinity,
+          height: displayHeight,
+          child: hms.BannerView(
+            adSlotId: AdConfig.petalBannerId,
+            size: hms.BannerAdSize.s320x50,
+            controller: _hmsBannerController,
+          ),
         ),
       );
     } else {
@@ -220,7 +224,7 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
       }
       return SafeArea(
         top: false,
-        bottom: false,
+        bottom: true,
         child: Container(
           alignment: Alignment.center,
           width: double.infinity,

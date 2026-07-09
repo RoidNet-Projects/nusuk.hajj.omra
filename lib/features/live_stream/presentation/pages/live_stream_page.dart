@@ -120,7 +120,6 @@ class _LiveStreamPageState extends State<LiveStreamPage>
             ),
             if (!_isFullscreen) ...[
               const BannerAdBlock(),
-              SizedBox(height: MediaQuery.of(context).padding.bottom),
             ],
           ],
         ),

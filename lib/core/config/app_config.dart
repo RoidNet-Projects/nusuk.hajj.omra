@@ -27,6 +27,17 @@ class AppConfig {
   static String get roidnetUrl => 'https://roidnet.com/';
   static String get whatsappNumber => '905510185488';
   static String get whatsappUrl => 'https://wa.me/$whatsappNumber';
+  
+  static String getWhatsappUrl(String languageCode) {
+    final isArabic = languageCode == 'ar';
+    final appName = isArabic ? appNameAr : appNameEn;
+    final message = isArabic
+        ? 'السلام عليكم، أنا قادم من تطبيق ($appName) وأرغب في الاستفسار عن خدمات تطوير التطبيقات مخصصة.'
+        : 'Hello, I am coming from ($appName) app and I want to inquire about custom app development services.';
+    return 'https://wa.me/$whatsappNumber?text=${Uri.encodeComponent(message)}';
+  }
+  static String get whatsappChannelUrl =>
+      'https://roidnet.com/l/wa-channel/?utm_source=$packageSuffix';
   static const String supportEmail = 'info@roidnet.com';
   static const String developerName = 'RoidNet';
 }

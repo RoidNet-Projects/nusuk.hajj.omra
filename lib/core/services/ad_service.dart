@@ -15,6 +15,7 @@ class AdService {
   static bool _hasHms = false;
   static bool _isInitialized = false;
   static bool _isInitializing = false;
+  static bool _adMobInitialized = false;
   static final Completer<void> _initCompleter = Completer<void>();
   static StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
@@ -87,13 +88,56 @@ class AdService {
       }
     }
 
-    // 3. Initialize SDKs
+    // 3. GDPR Consent Flow for Google Mobile Ads
+    if (!useHms) {
+      final completer = Completer<void>();
+      final params = ConsentRequestParameters();
+      
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        params,
+        () async {
+          try {
+            if (await ConsentInformation.instance.isConsentFormAvailable()) {
+              ConsentForm.loadAndShowConsentFormIfRequired((formError) {
+                if (formError != null) {
+                  debugPrint('AdService: Consent form error: ${formError.message}');
+                }
+                completer.complete();
+              });
+            } else {
+              completer.complete();
+            }
+          } catch (e) {
+            debugPrint('AdService: Error during consent form check: $e');
+            completer.complete();
+          }
+        },
+        (FormError error) {
+          debugPrint('AdService: Consent update failed: ${error.message}');
+          completer.complete();
+        },
+      );
+      
+      await completer.future;
+    }
+
+    // 4. Initialize SDKs
     if (useHms) {
       await hms.HwAds.init();
       if (_adsEnabled) _preloadHmsAds();
     } else {
-      await MobileAds.instance.initialize();
-      if (_adsEnabled) _preloadAdMobAds();
+      final canRequestAds = await ConsentInformation.instance.canRequestAds();
+      if (canRequestAds) {
+        try {
+          await MobileAds.instance.initialize();
+          _adMobInitialized = true;
+          if (_adsEnabled) _preloadAdMobAds();
+        } catch (e) {
+          debugPrint('AdService: Error initializing MobileAds: $e');
+        }
+      } else {
+        debugPrint('AdService: Consent not granted, skipping AdMob initialization.');
+      }
     }
 
     // 4. Listen for connectivity changes to retry loading
@@ -134,7 +178,7 @@ class AdService {
   }
 
   static void _loadAdMobInterstitial() {
-    if (!_adsEnabled || _isAdMobInterstitialLoading || _adMobInterstitial != null) return;
+    if (!_adMobInitialized || !_adsEnabled || _isAdMobInterstitialLoading || _adMobInterstitial != null) return;
     _isAdMobInterstitialLoading = true;
 
     InterstitialAd.load(
@@ -259,7 +303,7 @@ class AdService {
 
   // ── App Open Ad Logic ──
   static void _loadAppOpenAd() {
-    if (!_adsEnabled || _isAppOpenAdLoading || useHms) return;
+    if (!_adMobInitialized || !_adsEnabled || _isAppOpenAdLoading || useHms) return;
     _isAppOpenAdLoading = true;
 
     AppOpenAd.load(
