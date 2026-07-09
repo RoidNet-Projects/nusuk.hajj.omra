@@ -20,7 +20,7 @@ class TafsirRepository {
     _error = null;
     try {
       final jsonString = await rootBundle.loadString('assets/tafsir.json');
-      final json = await compute(_parseJsonTafsir, jsonString) as Map<String, dynamic>;
+      final json = await compute(_parseJsonTafsir, jsonString);
       _data = TafsirData.fromJson(json);
     } catch (e) {
       _error = 'فشل تحميل بيانات التفسير: $e';

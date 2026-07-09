@@ -35,7 +35,7 @@ class AffiliateServicesBlock extends StatelessWidget {
                 Icon(
                   Icons.arrow_forward_ios,
                   size: 20,
-                  color: AppColors.primary.withOpacity(0.8),
+                  color: AppColors.primary.withValues(alpha: 0.8),
                 ),
               ],
             ),

@@ -70,7 +70,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               // Safely initialize AdService now that user agreed
               unawaited(AdService.init());
               
-              if (mounted) {
+              if (context.mounted) {
                 Navigator.of(context).pop();
               }
             } catch (e) {
@@ -162,12 +162,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                   loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
                   error: (e, s) => const SliverToBoxAdapter(child: SizedBox.shrink()),
                 ),
-
-                // B. Native Ad (Scrolls naturally)
-                const SliverToBoxAdapter(
-                  child: NativeAdBlock(),
-                ),
-
                 // C. Main Content Container
                 SliverToBoxAdapter(
                   child: Container(
@@ -180,6 +174,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                       children: [
                         SizedBox(height: 10),
                         CategoriesGrid(),
+                        SizedBox(height: 16),
+                        NativeAdBlock(),
                         SizedBox(height: 16),
                         TasbihBanner(),
                         SizedBox(height: 16),

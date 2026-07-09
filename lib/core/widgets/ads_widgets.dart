@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
 import '../services/ad_service.dart';
 import '../config/ad_config.dart';
-import '../theme/app_colors.dart';
 import '../providers/ads_provider.dart';
 
 // ──────────────────────────────────────────────────────────
@@ -88,7 +87,7 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
       // Get the anchored adaptive size for current screen width
       final screenWidth = MediaQuery.of(context).size.width.truncate();
       final adaptiveSize =
-          await admob.AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(screenWidth);
+          await admob.AdSize.getLargeAnchoredAdaptiveBannerAdSize(screenWidth);
 
       if (!mounted) return;
 

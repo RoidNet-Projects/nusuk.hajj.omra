@@ -23,7 +23,7 @@ class MutashabihatRepository {
     _error = null;
     try {
       final jsonString = await rootBundle.loadString('assets/mutashabihat.json');
-      final json = await compute(_parseJsonMutashabihat, jsonString) as Map<String, dynamic>;
+      final json = await compute(_parseJsonMutashabihat, jsonString);
       _data = MutashabihatData.fromJson(json);
       _buildLookup();
     } catch (e) {
