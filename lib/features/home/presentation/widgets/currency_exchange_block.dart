@@ -43,7 +43,7 @@ class CurrencyExchangeBlock extends ConsumerWidget {
                       Icon(Icons.currency_exchange, color: AppColors.primary, size: 24),
                       SizedBox(width: 8),
                       Text(
-                        'سعر الريال اليوم',
+                        'الريال السعودي اليوم',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,

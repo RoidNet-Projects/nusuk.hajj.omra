@@ -74,8 +74,8 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
     }
   }
 
-  // ── AdMob Adaptive Banner ──
-  Future<void> _loadAdMobBanner() async {
+  // ── AdMob Banner ──
+  void _loadAdMobBanner() {
     if (!mounted) return;
 
     // Dispose old banner before creating new one
@@ -84,28 +84,19 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
     _isAdMobLoaded = false;
 
     try {
-      // Get the anchored adaptive size for current screen width
-      final screenWidth = MediaQuery.of(context).size.width.truncate();
-      final adaptiveSize =
-          await admob.AdSize.getLargeAnchoredAdaptiveBannerAdSize(screenWidth);
-
-      if (!mounted) return;
-
       _adMobBanner = admob.BannerAd(
         adUnitId: AdConfig.bannerAdUnitId,
-        size: adaptiveSize ?? admob.AdSize.banner,
+        size: admob.AdSize.banner,
         request: const admob.AdRequest(),
         listener: admob.BannerAdListener(
           onAdLoaded: (ad) {
-            final loadedHeight = (ad as admob.BannerAd).size.height.toDouble();
-            debugPrint('BannerAdBlock: AdMob Banner loaded. Height: $loadedHeight');
+            debugPrint('BannerAdBlock: AdMob Banner loaded.');
             _adMobRetryCount = 0;
-            // Track the actual loaded size for proper widget sizing
             if (mounted) {
               setState(() {
                 _isAdMobLoaded = true;
                 _adMobFailed = false;
-                _adaptiveHeight = loadedHeight;
+                _adaptiveHeight = 50;
               });
             }
           },
@@ -204,33 +195,25 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
 
     if (AdService.useHms) {
       if (_hmsFailed || !_isHmsLoaded) return const SizedBox.shrink();
-      return SafeArea(
-        top: false,
-        bottom: true,
-        child: Container(
-          alignment: Alignment.center,
-          width: double.infinity,
-          height: displayHeight,
-          child: hms.BannerView(
-            adSlotId: AdConfig.petalBannerId,
-            size: hms.BannerAdSize.s320x50,
-            controller: _hmsBannerController,
-          ),
+      return Container(
+        alignment: Alignment.center,
+        width: double.infinity,
+        height: displayHeight,
+        child: hms.BannerView(
+          adSlotId: AdConfig.petalBannerId,
+          size: hms.BannerAdSize.s320x50,
+          controller: _hmsBannerController,
         ),
       );
     } else {
       if (_adMobFailed || !_isAdMobLoaded || _adMobBanner == null) {
         return const SizedBox.shrink();
       }
-      return SafeArea(
-        top: false,
-        bottom: true,
-        child: Container(
-          alignment: Alignment.center,
-          width: double.infinity,
-          height: displayHeight,
-          child: admob.AdWidget(ad: _adMobBanner!),
-        ),
+      return Container(
+        alignment: Alignment.center,
+        width: double.infinity,
+        height: displayHeight,
+        child: admob.AdWidget(ad: _adMobBanner!),
       );
     }
   }
