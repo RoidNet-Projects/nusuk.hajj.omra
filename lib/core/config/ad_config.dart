@@ -45,5 +45,5 @@ class AdConfig {
   static const bool enableNativeAds = false;      // Temporarily disabled to resolve policy rejections
   static const bool enableBannerAds = true;
   static const bool enableInterstitialAds = true;
-  static const bool enableAppOpenAds = false;
+  static const bool enableAppOpenAds = true;
 }
