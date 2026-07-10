@@ -173,8 +173,8 @@ class AdService {
 
   // ── AdMob Preloading ──
   static void _preloadAdMobAds() {
-    _loadAdMobInterstitial();
-    _loadAppOpenAd();
+    if (AdConfig.enableInterstitialAds) _loadAdMobInterstitial();
+    if (AdConfig.enableAppOpenAds) _loadAppOpenAd();
   }
 
   static void _loadAdMobInterstitial() {
@@ -232,7 +232,7 @@ class AdService {
 
   // ── HMS Preloading ──
   static void _preloadHmsAds() {
-    _loadHmsInterstitial();
+    if (AdConfig.enableInterstitialAds) _loadHmsInterstitial();
   }
 
   static void _loadHmsInterstitial() {
@@ -263,7 +263,7 @@ class AdService {
 
   // ── Public Show Methods ──
   static Future<void> showInterstitial() async {
-    if (!_adsEnabled) return;
+    if (!_adsEnabled || !AdConfig.enableInterstitialAds) return;
 
     // Check cooldown
     if (_lastInterstitialShown != null) {
@@ -325,7 +325,7 @@ class AdService {
   }
 
   static void showAppOpenAdIfAvailable() {
-    if (!_adsEnabled || useHms || _appOpenAd == null || _isShowingAppOpenAd) return;
+    if (!_adsEnabled || !AdConfig.enableAppOpenAds || useHms || _appOpenAd == null || _isShowingAppOpenAd) return;
 
     // Check if ad expired (AdMob App Open ads expire after 4 hours)
     if (_appOpenLoadTime != null && DateTime.now().difference(_appOpenLoadTime!) > const Duration(hours: 4)) {

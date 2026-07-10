@@ -189,7 +189,7 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
   @override
   Widget build(BuildContext context) {
     final adsEnabled = ref.watch(adsEnabledProvider);
-    if (!adsEnabled) return const SizedBox.shrink();
+    if (!adsEnabled || !AdConfig.enableBannerAds) return const SizedBox.shrink();
 
     final displayHeight = widget.height ?? _adaptiveHeight;
 
@@ -384,7 +384,7 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
   @override
   Widget build(BuildContext context) {
     final adsEnabled = ref.watch(adsEnabledProvider);
-    if (!adsEnabled) return const SizedBox.shrink();
+    if (!adsEnabled || !AdConfig.enableNativeAds) return const SizedBox.shrink();
 
     bool isLoaded = AdService.useHms ? _isHmsLoaded : _isAdMobLoaded;
     bool hasFailed = AdService.useHms ? _hmsFailed : _adMobFailed;

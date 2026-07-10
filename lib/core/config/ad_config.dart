@@ -39,4 +39,11 @@ class AdConfig {
   static const String petalNativeId = 'y1qji33c2l';
   static const String petalRewardedId = 'v9h6w366r0';
   static const String petalSplashId = 'h6ke0hk31j';
+
+  // Compliance Toggles for AdMob / App Review
+  // We can easily disable native ads or others here.
+  static const bool enableNativeAds = false;      // Temporarily disabled to resolve policy rejections
+  static const bool enableBannerAds = true;
+  static const bool enableInterstitialAds = true;
+  static const bool enableAppOpenAds = false;
 }
