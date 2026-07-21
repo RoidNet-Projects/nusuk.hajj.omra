@@ -127,7 +127,7 @@ jobs:
       # --- Build APKs ---
       - name: Build Release APK
         if: ${{ github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both' }}
-        run: flutter build apk --release --split-per-abi --no-pub
+        run: flutter build apk --release --target-platform android-arm64 --no-pub
 
 
       # --- Create GitHub Release ---
@@ -163,7 +163,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           pip install --quiet telethon
-          APK_PATH="build/app/outputs/apk/release/app-armeabi-v7a-release.apk"
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
           if [ ! -f "$APK_PATH" ]; then
             echo "❌ APK not found: $APK_PATH"
             exit 1
