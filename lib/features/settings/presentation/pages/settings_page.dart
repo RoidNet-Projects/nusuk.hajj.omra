@@ -7,6 +7,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/utils/rating_utils.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/services/app_update_service.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -39,6 +40,7 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.all(16),
         children: [
           _buildSection('التطبيق', [
+            _buildTile(Icons.system_update_rounded, 'التحقق من التحديثات', null, () => AppUpdateService.checkManuallyFromSettings(context)),
             _buildTile(Icons.star_rate, 'قيم التطبيق', null, _rateApp),
             _buildTile(Icons.feedback, 'أرسل اقتراحاً', null, _showFeedbackDialog),
             _buildTile(Icons.share, 'شارك التطبيق', null, _shareApp),

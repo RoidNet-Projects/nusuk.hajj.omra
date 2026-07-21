@@ -136,6 +136,52 @@ class AppUpdateService {
     }
   }
 
+  /// Manually checks for updates (e.g. from Settings page) and shows SnackBar if no update
+  static Future<void> checkManuallyFromSettings(BuildContext context) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            ),
+            SizedBox(width: 12),
+            Text('جاري التتحقق من وجود تحديثات...'),
+          ],
+        ),
+        duration: Duration(seconds: 2),
+      ),
+    );
+
+    final updateInfo = await checkForUpdates();
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    if (updateInfo != null && updateInfo.hasUpdate) {
+      showDialog(
+        context: context,
+        barrierDismissible: !updateInfo.isForceUpdate,
+        builder: (ctx) => PopScope(
+          canPop: !updateInfo.isForceUpdate,
+          child: UpdateDialogWidget(updateInfo: updateInfo),
+        ),
+      );
+    } else {
+      final packageInfo = await PackageInfo.fromPlatform();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('أنت تستخدم أحدث إصدار من التطبيق بالفعل (v${packageInfo.version})'),
+          backgroundColor: Colors.green[700],
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   /// Helper to compare semantic versions (e.g., "2.0.3" vs "2.1.0")
   /// Returns < 0 if v1 < v2, > 0 if v1 > v2, 0 if equal
   static int _compareVersions(String v1, String v2) {
