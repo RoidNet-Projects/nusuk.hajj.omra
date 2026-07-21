@@ -221,12 +221,7 @@ class _SurahListPageState extends State<SurahListPage> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/background.webp'),
-            fit: BoxFit.cover,
-          ),
-        ),
+        color: AppColors.background,
         child: Consumer<QuranProvider>(
           builder: (context, provider, child) {
             if (provider.isLoading) {

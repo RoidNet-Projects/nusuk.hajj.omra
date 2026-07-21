@@ -16,16 +16,16 @@ class AdConfig {
   static const String interstitialIos = 'ca-app-pub-1953373847953177/3407754047';
   static String get interstitialAdUnitId => Platform.isAndroid ? interstitialAndroid : interstitialIos;
 
-  static const String nativeAndroid = 'ca-app-pub-1953373847953177/6601203768';
-  static const String nativeIos = 'ca-app-pub-1953373847953177/6077582161';
+  static const String nativeAndroid = 'ca-app-pub-1953373847953177/1963620211';
+  static const String nativeIos = 'ca-app-pub-1953373847953177/5431377928';
   static String get nativeAdUnitId => Platform.isAndroid ? nativeAndroid : nativeIos;
 
   static const String rewardedAndroid = 'ca-app-pub-1953373847953177/9557813244';
   static const String rewardedIos = 'ca-app-pub-1953373847953177/4882952398'; // Using Rewarded Interstitial for iOS as per info
   static String get rewardedAdUnitId => Platform.isAndroid ? rewardedAndroid : rewardedIos;
 
-  static const String appOpenAndroid = 'ca-app-pub-1953373847953177/5396597213';
-  static const String appOpenIos = 'ca-app-pub-1953373847953177/6304530375';
+  static const String appOpenAndroid = 'ca-app-pub-1953373847953177/2975383781';
+  static const String appOpenIos = 'ca-app-pub-1953373847953177/3946905865';
   static String get appOpenAdUnitId => Platform.isAndroid ? appOpenAndroid : appOpenIos;
 
   // Unity Ads
@@ -42,7 +42,7 @@ class AdConfig {
 
   // Compliance Toggles for AdMob / App Review
   // We can easily disable native ads or others here.
-  static const bool enableNativeAds = false;      // Temporarily disabled to resolve policy rejections
+  static const bool enableNativeAds = true;
   static const bool enableBannerAds = true;
   static const bool enableInterstitialAds = true;
   static const bool enableAppOpenAds = true;

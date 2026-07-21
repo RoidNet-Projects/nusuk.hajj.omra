@@ -149,7 +149,11 @@ class AudioProvider with ChangeNotifier {
       // متابعة التكرار؟ (لا نهائي أو لم نصل للعدد بعد)
       final keep = _repeatCount == null || _repeatIteration < _repeatCount!;
       if (keep) {
-        await _player.stop();
+        try {
+          await _player.stop();
+        } catch (e) {
+          debugPrint('Player stop error: $e');
+        }
         await _playCurrent();
         notifyListeners(); // لتحديث عدّاد التكرار
         return;
@@ -242,10 +246,14 @@ class AudioProvider with ChangeNotifier {
 
   /// تشغيل/إيقاف مؤقت
   Future<void> togglePlayPause() async {
-    if (_isPlaying) {
-      await _player.pause();
-    } else if (_currentIndex >= 0) {
-      await _player.resume();
+    try {
+      if (_isPlaying) {
+        await _player.pause();
+      } else if (_currentIndex >= 0) {
+        await _player.resume();
+      }
+    } catch (e) {
+      debugPrint('Player toggle error: $e');
     }
   }
 
@@ -340,14 +348,22 @@ class AudioProvider with ChangeNotifier {
     }
     // إن كانت تلاوة نشطة، أعد تشغيل الآية بالقارئ الجديد
     if (_currentIndex >= 0) {
-      await _player.stop();
+      try {
+        await _player.stop();
+      } catch (e) {
+        debugPrint('Player stop error: $e');
+      }
       await _playCurrent();
     }
   }
 
   /// إيقاف كامل وإخفاء المشغّل
   Future<void> stop() async {
-    await _player.stop();
+    try {
+      await _player.stop();
+    } catch (e) {
+      debugPrint('Player stop error: $e');
+    }
     _currentIndex = -1;
     _repeatIteration = 0;
     progressNotifier.value = 0.0;
@@ -358,8 +374,12 @@ class AudioProvider with ChangeNotifier {
   /// القفز لنسبي داخل الآية (0.0 - 1.0)
   Future<void> seek(double fraction) async {
     if (_durationMs > 0) {
-      await _player.seek(Duration(
-          milliseconds: (fraction * _durationMs).toInt()));
+      try {
+        await _player.seek(Duration(
+            milliseconds: (fraction * _durationMs).toInt()));
+      } catch (e) {
+        debugPrint('Player seek error: $e');
+      }
     }
   }
 

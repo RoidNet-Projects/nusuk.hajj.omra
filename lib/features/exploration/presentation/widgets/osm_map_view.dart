@@ -48,7 +48,11 @@ class _OsmMapViewState extends State<OsmMapView> {
       children: [
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.nusuk.hajj.omra',
+          userAgentPackageName: 'com.roidnet.nusuk.hajj.omra',
+          evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
+          errorTileCallback: (tile, error, stackTrace) {
+            debugPrint('OSM tile loading error: $error');
+          },
         ),
         MarkerLayer(
           markers: widget.pois.map((poi) {

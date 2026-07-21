@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/config/app_config.dart';
 
@@ -23,15 +22,12 @@ final sliderProvider = FutureProvider<List<SliderItem>>((ref) async {
       final List<dynamic> data = json.decode(body);
       return data.map((item) => SliderItem.fromJson(item)).toList();
     } else {
-      final error = 'Failed to load slider data: Status ${response.statusCode}';
-      debugPrint(error);
-      FirebaseCrashlytics.instance.log(error);
-      throw Exception(error);
+      debugPrint('Failed to load slider data: Status ${response.statusCode}');
+      return [];
     }
-  } catch (e, stack) {
-    debugPrint('SliderProvider error: $e');
-    FirebaseCrashlytics.instance.recordError(e, stack, reason: 'Slider data fetch failed');
-    rethrow;
+  } catch (e) {
+    debugPrint('SliderProvider network/fetch error: $e');
+    return [];
   }
 });
 

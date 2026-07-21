@@ -42,7 +42,11 @@ class MainLayout extends ConsumerWidget {
 
     return DoubleBackToCloseWrapper(
       canPop: canPop,
-      onPop: () => context.pop(),
+      onPop: () {
+        if (context.canPop()) {
+          context.pop();
+        }
+      },
       child: Scaffold(
         body: Column(
           children: [

@@ -331,7 +331,11 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
 
     if (state.isSoundEnabled && isMilestone) {
       // Play the custom notification sound only at milestones (33, 66, 100, etc.)
-      _audioPlayer.play(AssetSource('audio/notification.mp3'));
+      try {
+        _audioPlayer.play(AssetSource('audio/notification.mp3'));
+      } catch (e) {
+        debugPrint('Tasbih notification audio error: $e');
+      }
     }
   }
 

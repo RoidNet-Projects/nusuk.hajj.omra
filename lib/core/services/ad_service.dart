@@ -49,7 +49,9 @@ class AdService {
 
   // ── Interstitial Frequency Control ──
   static DateTime? _lastInterstitialShown;
+  static DateTime? _lastFullScreenAdDismissedTime;
   static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 45);
+  static const Duration _minIntervalBeforeAppOpenAd = Duration(seconds: 25);
   static int _interstitialShowCount = 0;
 
   static bool get useHms => !_hasGms && _hasHms;
@@ -194,6 +196,7 @@ class AdService {
           ad.fullScreenContentCallback = FullScreenContentCallback(
             onAdDismissedFullScreenContent: (ad) {
               debugPrint('AdService: Interstitial dismissed');
+              _lastFullScreenAdDismissedTime = DateTime.now();
               ad.dispose();
               _adMobInterstitial = null;
               // Preload next interstitial immediately
@@ -327,8 +330,17 @@ class AdService {
   static void showAppOpenAdIfAvailable() {
     if (!_adsEnabled || !AdConfig.enableAppOpenAds || useHms || _appOpenAd == null || _isShowingAppOpenAd) return;
 
+    final now = DateTime.now();
+
+    // Guard against showing App Open Ad right after any Interstitial/AppOpen Ad was dismissed
+    if (_lastFullScreenAdDismissedTime != null &&
+        now.difference(_lastFullScreenAdDismissedTime!) < _minIntervalBeforeAppOpenAd) {
+      debugPrint('AdService: AppOpenAd suppressed because a full screen ad was recently dismissed.');
+      return;
+    }
+
     // Check if ad expired (AdMob App Open ads expire after 4 hours)
-    if (_appOpenLoadTime != null && DateTime.now().difference(_appOpenLoadTime!) > const Duration(hours: 4)) {
+    if (_appOpenLoadTime != null && now.difference(_appOpenLoadTime!) > const Duration(hours: 4)) {
       debugPrint('AdService: AppOpenAd expired, reloading...');
       _appOpenAd?.dispose();
       _appOpenAd = null;
@@ -341,6 +353,7 @@ class AdService {
       onAdDismissedFullScreenContent: (ad) {
         debugPrint('AdService: AppOpenAd dismissed');
         _isShowingAppOpenAd = false;
+        _lastFullScreenAdDismissedTime = DateTime.now();
         ad.dispose();
         _appOpenAd = null;
         _loadAppOpenAd(); // Load next ad
@@ -372,7 +385,6 @@ class AdService {
 class _AdLifecycleObserver extends WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Show App Open Ad when app returns to foreground
     if (state == AppLifecycleState.resumed) {
       AdService.showAppOpenAdIfAvailable();
     }
