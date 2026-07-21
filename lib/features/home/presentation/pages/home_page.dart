@@ -11,6 +11,7 @@ import '../../../../core/config/app_routes.dart';
 import '../../../../core/utils/rating_utils.dart';
 import '../../../../core/services/ad_service.dart';
 import '../../../../core/widgets/privacy_dialog.dart';
+import '../../../../core/services/app_update_service.dart';
 import '../providers/slider_provider.dart';
 import '../widgets/currency_exchange_block.dart';
 import '../widgets/live_broadcast_block.dart';
@@ -38,6 +39,15 @@ class _HomePageState extends ConsumerState<HomePage> {
     super.initState();
     _checkAndRequestReview();
     _checkPrivacyPolicy();
+    _checkAppUpdate();
+  }
+
+  Future<void> _checkAppUpdate() async {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AppUpdateService.checkAndShowUpdateDialog(context);
+      }
+    });
   }
 
   Future<void> _checkPrivacyPolicy() async {
