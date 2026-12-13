@@ -53,7 +53,7 @@ class PoiData {
     // --- Gates ---
     MapPoi(
       id: 'bab_abdulaziz',
-      name: 'باب الملك عبد العزيز (1)',
+      name: 'باب الملك عبد العزيز (١)',
       description: 'أحد الأبواب الرئيسية الكبرى في الجهة الجنوبية',
       latitude: 21.4194,
       longitude: 39.8258,
@@ -62,7 +62,7 @@ class PoiData {
     ),
     MapPoi(
       id: 'bab_fahad',
-      name: 'باب الملك فهد (79)',
+      name: 'باب الملك فهد (٧٩)',
       description: 'المدخل الرئيسي للتوسعة السعودية الثانية',
       latitude: 21.4211,
       longitude: 39.8242,
@@ -71,7 +71,7 @@ class PoiData {
     ),
     MapPoi(
       id: 'bab_umrah',
-      name: 'باب العمرة (62)',
+      name: 'باب العمرة (٦٢)',
       description: 'بوابة تاريخية في الجهة الشمالية الغربية',
       latitude: 21.4228,
       longitude: 39.8235,
@@ -80,7 +80,7 @@ class PoiData {
     ),
     MapPoi(
       id: 'bab_abdullah',
-      name: 'باب الملك عبد الله (100)',
+      name: 'باب الملك عبد الله (١٠٠)',
       description: 'أضخم أبواب التوسعة السعودية الثالثة (الشمالية)',
       latitude: 21.4255,
       longitude: 39.8245,
@@ -150,7 +150,7 @@ class PoiData {
     MapPoi(
       id: 'uhud_martyrs',
       name: 'مقبرة شهداء أحد',
-      description: 'تضم رفات 70 من الصحابة استشهدوا في غزوة أحد',
+      description: 'تضم رفات ٧٠ من الصحابة استشهدوا في غزوة أحد',
       latitude: 24.5005,
       longitude: 39.6110,
       category: PoiCategory.landmark,
@@ -178,7 +178,7 @@ class PoiData {
     // --- Gates ---
     MapPoi(
       id: 'bab_salam_madinah',
-      name: 'باب السلام (1)',
+      name: 'باب السلام (١)',
       description: 'المدخل الرئيسي للسلام على رسول الله ﷺ',
       latitude: 24.4678,
       longitude: 39.6105,
@@ -187,7 +187,7 @@ class PoiData {
     ),
     MapPoi(
       id: 'bab_nisa_madinah',
-      name: 'باب النساء (39)',
+      name: 'باب النساء (٣٩)',
       description: 'أحد المداخل الرئيسية المخصصة للنساء',
       latitude: 24.4682,
       longitude: 39.6122,
@@ -227,7 +227,7 @@ class PoiData {
     ),
     MapPoi(
       id: 'train_mina_1',
-      name: 'محطة قطار منى 1',
+      name: 'محطة قطار منى ١',
       description: 'محطة قطار المشاعر المقدسة - منطقة الخيام',
       latitude: 21.4110,
       longitude: 39.9050,
@@ -236,7 +236,7 @@ class PoiData {
     ),
     MapPoi(
       id: 'train_mina_3',
-      name: 'محطة قطار منى 3 (الجمرات)',
+      name: 'محطة قطار منى ٣ (الجمرات)',
       description: 'أقرب محطة قطار لمنطقة الجمرات',
       latitude: 21.4210,
       longitude: 39.8720,
@@ -256,7 +256,7 @@ class PoiData {
     ),
     MapPoi(
       id: 'train_muzdalifah_2',
-      name: 'محطة قطار مزدلفة 2',
+      name: 'محطة قطار مزدلفة ٢',
       description: 'محطة قطار المشاعر في مشعر مزدلفة',
       latitude: 21.3910,
       longitude: 39.9180,
@@ -294,7 +294,7 @@ class PoiData {
     ),
     MapPoi(
       id: 'train_arafat_3',
-      name: 'محطة قطار عرفات 3 (الجبل)',
+      name: 'محطة قطار عرفات ٣ (الجبل)',
       description: 'أقرب محطة لجبل الرحمة',
       latitude: 21.3550,
       longitude: 39.9810,

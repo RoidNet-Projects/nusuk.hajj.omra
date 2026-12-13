@@ -451,7 +451,7 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(hintText: 'مثلاً: 1000', border: OutlineInputBorder()),
+          decoration: const InputDecoration(hintText: 'مثلاً: ١٠٠٠', border: OutlineInputBorder()),
           textAlign: TextAlign.center,
         ),
         actions: [

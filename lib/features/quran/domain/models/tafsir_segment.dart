@@ -69,7 +69,7 @@ List<TafsirSegment> parseTafsirBlock(String text) {
   return segs;
 }
 
-/// يحوّل "165 ـ 166 ـ 167" إلى "165-167" (أول رقم ـ آخر رقم)
+/// يحوّل "١٦٥ ـ ١٦٦ ـ ١٦٧" إلى "١٦٥-١٦٧" (أول رقم ـ آخر رقم)
 String _normalizeRange(String raw) {
   final nums = RegExp(r'\d+').allMatches(raw).map((m) => m.group(0)!).toList();
   if (nums.length < 2) return raw.trim();

@@ -29,7 +29,7 @@ class AffiliateOffer {
     ),
     AffiliateOffer(
       title: 'تكاسي ومواصلات',
-      description: 'خصم 5% خاص بمستخدمي تطبيق نسك الحج والعمرة مع كود TPO5',
+      description: 'خصم ٥% خاص بمستخدمي تطبيق نسك الحج والعمرة مع كود TPO5',
       imageUrl: 'assets/images/affiliates/taksi.webp',
       providerLogos: ['assets/images/affiliates/logos/kiwitaxi.svg'],
       linkUrl: 'https://kiwitaxi.tpx.lt/AhGbZUgG',
@@ -37,7 +37,7 @@ class AffiliateOffer {
     ),
     AffiliateOffer(
       title: 'تعويضات الطيران',
-      description: 'تأخرت رحلتك أو ألغيت؟ احصل على تعويضات تصل حتى 600 يورو',
+      description: 'تأخرت رحلتك أو ألغيت؟ احصل على تعويضات تصل حتى ٦٠٠ يورو',
       imageUrl: 'assets/images/affiliates/forget.webp',
       providerLogos: ['assets/images/affiliates/logos/airhelp.svg'],
       linkUrl: 'https://airhelp.tpx.lt/XRCQyEre',

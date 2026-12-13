@@ -32,14 +32,14 @@ class AudioRepository {
     Reciter(id: 'ar.aymanswoaid', name: 'أيمن سويد', bitrate: 64),
     Reciter(id: 'ar.hanirifai', name: 'هاني الرفاعي', bitrate: 64),
     // نسخ بديلة لبعض القرّاء (تسجيل مختلف)
-    Reciter(id: 'ar.alafasy-2', name: 'مشاري العفاسي (تسجيل بديل)', bitrate: 128),
-    Reciter(id: 'ar.mahermuaiqly-2', name: 'ماهر المعيقلي (تسجيل بديل)', bitrate: 128),
-    Reciter(id: 'ar.minshawi-2', name: 'المنشاوي (تسجيل بديل)', bitrate: 128),
-    Reciter(id: 'ar.husary-2', name: 'الحصري (تسجيل بديل)', bitrate: 128),
-    Reciter(id: 'ar.husarymujawwad-2', name: 'الحصري المجوّد (تسجيل بديل)', bitrate: 128),
-    Reciter(id: 'ar.hudhaify-2', name: 'الحذيفي (تسجيل بديل)', bitrate: 128),
-    Reciter(id: 'ar.muhammadayyoub-2', name: 'محمد أيوب (تسجيل بديل)', bitrate: 128),
-    Reciter(id: 'ar.muhammadjibreel-2', name: 'محمد جبريل (تسجيل بديل)', bitrate: 128),
+    Reciter(id: 'ar.alafasy-٢', name: 'مشاري العفاسي (تسجيل بديل)', bitrate: 128),
+    Reciter(id: 'ar.mahermuaiqly-٢', name: 'ماهر المعيقلي (تسجيل بديل)', bitrate: 128),
+    Reciter(id: 'ar.minshawi-٢', name: 'المنشاوي (تسجيل بديل)', bitrate: 128),
+    Reciter(id: 'ar.husary-٢', name: 'الحصري (تسجيل بديل)', bitrate: 128),
+    Reciter(id: 'ar.husarymujawwad-٢', name: 'الحصري المجوّد (تسجيل بديل)', bitrate: 128),
+    Reciter(id: 'ar.hudhaify-٢', name: 'الحذيفي (تسجيل بديل)', bitrate: 128),
+    Reciter(id: 'ar.muhammadayyoub-٢', name: 'محمد أيوب (تسجيل بديل)', bitrate: 128),
+    Reciter(id: 'ar.muhammadjibreel-٢', name: 'محمد جبريل (تسجيل بديل)', bitrate: 128),
   ];
 
   /// القارئ الافتراضي (السديس).
