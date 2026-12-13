@@ -157,7 +157,7 @@ class _SurahListPageState extends State<SurahListPage> {
                               ),
                             ),
                             subtitle: Text(
-                              'أُضيفت في: ${bookmark.addedAt.year}-${bookmark.addedAt.month.toString().padLeft(٢, '0')}-${bookmark.addedAt.day.toString().padLeft(٢, '0')} ${bookmark.addedAt.hour.toString().padLeft(٢, '0')}:${bookmark.addedAt.minute.toString().padLeft(٢, '0')}',
+                              'أُضيفت في: ${bookmark.addedAt.year}-${bookmark.addedAt.month.toString().padLeft(2, '0')}-${bookmark.addedAt.day.toString().padLeft(2, '0')} ${bookmark.addedAt.hour.toString().padLeft(2, '0')}:${bookmark.addedAt.minute.toString().padLeft(2, '0')}',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isDarkMode ? AppColors.textSecondary : AppColors.textSecondary,

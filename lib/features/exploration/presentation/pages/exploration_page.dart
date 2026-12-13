@@ -99,7 +99,7 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
         children: [
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text('جولات افتراضية ٣٦٠ درجة', style: AppTypography.h3),
+            child: Text('جولات افتراضية 360 درجة', style: AppTypography.h3),
           ),
           const SizedBox(height: 12),
           Expanded(
