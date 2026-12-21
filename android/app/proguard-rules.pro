@@ -44,3 +44,17 @@
 -dontwarn com.unity3d.ads.**
 -dontwarn com.unity3d.services.**
 -dontwarn com.google.ads.mediation.unity.**
+
+# WorkManager / Room (launch crash: WorkDatabase creation under R8)
+-keep class androidx.work.** { *; }
+-keep class androidx.room.** { *; }
+-keep class androidx.startup.** { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-dontwarn androidx.work.**
+-dontwarn androidx.room.**
+
+# Firebase + RevenueCat
+-keep class com.google.firebase.** { *; }
+-keep class com.revenuecat.** { *; }
+-dontwarn com.google.firebase.**
+-dontwarn com.revenuecat.**
