@@ -21,9 +21,26 @@ class AdService {
 
   // Global settings
   static bool _adsEnabled = true;
+  static bool _adsRemoved = false;
+
+  /// Remove-ads purchase: stops every ad format at once.
+  static void setAdsRemoved(bool removed) {
+    _adsRemoved = removed;
+    if (removed) {
+      _adMobInterstitial?.dispose();
+      _adMobInterstitial = null;
+      _appOpenAd?.dispose();
+      _appOpenAd = null;
+      _hmsInterstitial?.destroy();
+      _hmsInterstitial = null;
+    }
+  }
+
+  static bool get adsRemoved => _adsRemoved;
+
   static void setAdsEnabled(bool enabled) {
-    _adsEnabled = enabled;
-    if (enabled && _isInitialized) {
+    _adsEnabled = enabled && !_adsRemoved;
+    if (_adsEnabled && _isInitialized) {
       _preloadAds();
     }
   }
@@ -55,7 +72,7 @@ class AdService {
   static int _interstitialShowCount = 0;
 
   static bool get useHms => !_hasGms && _hasHms;
-  static bool get adsEnabled => _adsEnabled;
+  static bool get adsEnabled => _adsEnabled && !_adsRemoved;
   static bool get isInitialized => _isInitialized;
 
   static Future<void> init() async {
