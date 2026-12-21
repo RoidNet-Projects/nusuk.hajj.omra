@@ -3,7 +3,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/config/app_config.dart';
+import '../../../../core/config/app_routes.dart';
+import '../../../../core/services/purchase_service.dart';
 import '../../../../core/utils/rating_utils.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -39,6 +42,14 @@ class _SettingsPageState extends State<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _buildSection('الإعلانات', [
+            _buildTile(
+              Icons.block_rounded,
+              'إزالة الإعلانات مدى الحياة',
+              PurchaseService.adsRemoved.value ? 'مفعّلة' : null,
+              () => context.push(AppRoutes.removeAds),
+            ),
+          ]),
           _buildSection('التطبيق', [
             _buildTile(Icons.system_update_rounded, 'التحقق من التحديثات', null, () => AppUpdateService.checkManuallyFromSettings(context)),
             _buildTile(Icons.star_rate, 'قيم التطبيق', null, _rateApp),
