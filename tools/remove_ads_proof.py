@@ -11,7 +11,6 @@ def sh(*args, check=False):
     if check and r.returncode: sys.exit(r.returncode)
     return r
 def shot(name):
-    sh("adb", "exec-out", "screencap", "-p", check=False)
     with open(f"proof/{name}.png", "wb") as f:
         subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f)
     print("SHOT", name)
