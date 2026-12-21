@@ -15,11 +15,13 @@ import '../../features/home/presentation/pages/currency_page.dart';
 import '../../features/exploration/presentation/pages/exploration_page.dart';
 import '../../features/live_stream/presentation/pages/live_stream_page.dart';
 import '../../features/home/presentation/pages/affiliates_page.dart';
+import '../../features/purchase/presentation/pages/remove_ads_page.dart';
 
 class AppRoutes {
   static const String home = '/';
   static const String tasbih = '/tasbih';
   static const String settings = '/settings';
+  static const String removeAds = '/remove-ads';
   static const String subCategories = '/sub-categories';
   static const String articlesList = '/articles-list';
   static const String articleDetail = '/article-detail';
@@ -106,6 +108,11 @@ class AppRoutes {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: removeAds,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const RemoveAdsPage(),
       ),
       GoRoute(
         path: settings,
