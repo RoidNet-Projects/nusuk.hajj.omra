@@ -38,12 +38,23 @@ jobs:
           AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
           $AAPT dump badging app-release.apk | grep -E "package:|application-label|icon" | head -5
           unzip -l app-release.apk | grep -iE "launcher_icon|mipmap" | head -10
+      - name: Free disk + enable KVM
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL /usr/local/.ghcup || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Emulator proof
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
+          ram-size: 4096M
+          heap-size: 576M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-boot-timeout: 900
           arch: x86_64
-          profile: pixel_6
+          profile: Nexus 6
           script: python3 tools/remove_ads_proof.py
       - uses: actions/upload-artifact@v4
         if: always()
