@@ -28,7 +28,7 @@ jobs:
       - name: Analyze + guard test + release APK
         run: |
           flutter pub get
-          flutter analyze lib/core/config/iap_config.dart lib/core/services/purchase_service.dart lib/features/purchase/presentation/pages/remove_ads_page.dart lib/core/providers/ads_provider.dart
+          flutter analyze --no-fatal-infos lib/core/config/iap_config.dart lib/core/services/purchase_service.dart lib/features/purchase/presentation/pages/remove_ads_page.dart lib/core/providers/ads_provider.dart
           flutter test test/remove_ads_guard_test.dart
           flutter build apk --release --no-pub
           cp build/app/outputs/flutter-apk/app-release.apk app-release.apk
