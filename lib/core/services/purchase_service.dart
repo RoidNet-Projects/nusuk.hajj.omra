@@ -87,7 +87,7 @@ class PurchaseService {
   /// user cancellation returns false without an error.
   static Future<bool> buyRemoveAds(Package package) async {
     try {
-      final result = await Purchases.purchasePackage(package);
+      final result = await Purchases.purchase(PurchaseParams.package(package));
       _applyCustomerInfo(result.customerInfo);
       return adsRemoved.value;
     } on PurchasesErrorCode catch (e) {
