@@ -10,6 +10,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/utils/rating_utils.dart';
 import '../../../../core/services/ad_service.dart';
+import '../../../../core/services/purchase_service.dart';
 import '../../../../core/widgets/privacy_dialog.dart';
 import '../../../../core/services/app_update_service.dart';
 import '../providers/slider_provider.dart';
@@ -180,10 +181,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                       color: AppColors.background,
                       borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
                     ),
-                    child: const Column(
+                    child: Column(
                       children: [
                         SizedBox(height: 10),
                         CategoriesGrid(),
+                        SizedBox(height: 16),
+                        _RemoveAdsEntry(),
                         SizedBox(height: 16),
                         NativeAdBlock(),
                         SizedBox(height: 16),
@@ -206,6 +209,38 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+/// Calm remove-ads entry on the home screen. Hidden for owners.
+class _RemoveAdsEntry extends StatelessWidget {
+  const _RemoveAdsEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: PurchaseService.adsRemoved,
+      builder: (context, owned, _) {
+        if (owned) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Card(
+            child: ListTile(
+              leading: const Icon(Icons.block_rounded,
+                  color: AppColors.primary),
+              title: const Text(
+                'إزالة الإعلانات مدى الحياة',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: const Text('دفعة واحدة، وكل المحتوى يبقى مفتوحًا للجميع'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+              onTap: () => context.push(AppRoutes.removeAds),
+            ),
+          ),
+        );
+      },
     );
   }
 }
