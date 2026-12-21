@@ -47,7 +47,7 @@ time.sleep(12)
 shot("01_launch")
 xml = dump()
 print("DUMP_HAS_PRIVACY", "الخصوصية" in xml or "موافق" in xml or "قبول" in xml)
-for word in ("موافق", "قبول", "أوافق", "تم"):
+for word in ("موافق ومتابعة", "موافق", "قبول", "أوافق"):
     if tap_text(xml, word):
         time.sleep(4); break
 shot("02_home")
@@ -59,7 +59,13 @@ sh("adb", "shell", "input", "swipe", "540", "1600", "540", "700", "400")
 time.sleep(5)
 shot("03_home_scrolled")
 xml = dump()
-if tap_text(xml, "إزالة الإعلانات مدى الحياة"):
+for _ in range(4):
+    if "إزالة الإعلانات" in xml: break
+    sh("adb", "shell", "input", "swipe", "540", "1600", "540", "700", "400")
+    time.sleep(3); xml = dump()
+shot("03b_home_scrolled2")
+print("HOME2_HAS_REMOVE_ADS", "إزالة الإعلانات" in xml)
+if tap_text(xml, "إزالة الإعلانات"):
     time.sleep(6)
     shot("04_remove_ads_page")
     xml = dump()
