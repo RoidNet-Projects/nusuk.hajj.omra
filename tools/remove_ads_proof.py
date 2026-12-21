@@ -72,5 +72,10 @@ else:
 r = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True)
 fatal = [l for l in r.stdout.splitlines()
          if "FATAL EXCEPTION" in l and PKG in r.stdout]
-print("LOG_FATAL_LINES", len([l for l in r.stdout.splitlines() if "FATAL EXCEPTION" in l]))
+lines=r.stdout.splitlines()
+print("LOG_FATAL_LINES", len([l for l in lines if "FATAL EXCEPTION" in l]))
+for i,l in enumerate(lines):
+    if "FATAL EXCEPTION" in l or "Fatal signal" in l:
+        for x in lines[i:i+30]: print("FATALCTX",x[-300:])
+print("PIDOF", subprocess.run(["adb","shell","pidof",PKG],capture_output=True,text=True).stdout)
 print("PROOF_DONE")
