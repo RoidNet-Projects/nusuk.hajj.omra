@@ -61,10 +61,26 @@ def dump(name):
     return nodes
 
 
+def dismiss_anr(nodes):
+    """Pixel Launcher ANR dialog on fresh emulator blocks the UI dump."""
+    texts = [n["text"] for n in nodes]
+    if any("isn't responding" in t or "isn’t responding" in t for t in texts):
+        for label in ("Wait", "Close app"):
+            hit = next((n for n in nodes if n["text"] == label), None)
+            if hit:
+                print(f"dismiss ANR via {label}", flush=True)
+                adb("shell", "input", "tap", str(hit["cx"]), str(hit["cy"]))
+                time.sleep(3)
+                return True
+    return False
+
+
 def tap_text(needle, name, exact=False, lowest=False, timeout_s=30, required=True):
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         nodes = dump(name)
+        if dismiss_anr(nodes):
+            continue
         hits = [n for n in nodes
                 if (n["text"] == needle or n["desc"] == needle) if exact] or \
                [n for n in nodes if needle in n["text"] or needle in n["desc"]]
@@ -89,6 +105,8 @@ def launch():
 
 def main():
     adb("wait-for-device")
+    time.sleep(15)  # let Pixel Launcher settle; fresh boot ANRs otherwise
+    dismiss_anr(dump("00_boot"))
     adb("shell", "input", "keyevent", "82", check=False)  # unlock
     # Fresh install
     adb("uninstall", PKG, check=False)
