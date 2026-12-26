@@ -134,4 +134,4 @@ flutter:
           weight: 300
     - family: Uthmani
       fonts:
-        - asset: assets/fonts/quran/UthmanicHafs.ttf
+        - asset: assets/fonts/quran/UthmanicHafs-v-3.0.ttf

@@ -1,0 +1,120 @@
+name: Quran Hafs Proof
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quran-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Guard tests and analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Guard tests (604 pages / 6236 ayahs / 112 basmalah / no U+06DD)
+        run: flutter test test/quran_hafs_guard_test.dart
+      - name: Analyze changed Quran files
+        run: >-
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          lib/features/quran/domain/models/quran_page.dart
+          lib/features/quran/presentation/pages/mushaf_page_view.dart
+          lib/features/quran/presentation/utils/ayah_marker.dart
+          lib/features/quran/presentation/utils/surah_title.dart
+          lib/features/quran/presentation/widgets/mushaf_surah_header.dart
+          test/quran_hafs_guard_test.dart
+
+  emulator:
+    name: Release-build emulator proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.pub-cache
+          key: ${{ runner.os }}-quran-proof-${{ hashFiles('pubspec.lock', 'android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-quran-proof-
+      - name: Prepare Android signing (same keystore as release)
+        run: |
+          echo "storePassword=${{ secrets.KEYSTORE_STORE_PASSWORD }}" > android/key.properties
+          echo "keyPassword=${{ secrets.KEYSTORE_KEY_PASSWORD }}" >> android/key.properties
+          echo "keyAlias=${{ secrets.KEYSTORE_KEY_ALIAS }}" >> android/key.properties
+          echo "storeFile=upload-key.jks" >> android/key.properties
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-key.jks
+          sed -i '/org.gradle.java.home/d' android/gradle.properties || true
+      - run: flutter pub get
+      - name: Build release APK (x86_64 for emulator, same version/code)
+        run: flutter build apk --release --target-platform android-x64 --no-pub
+      - name: Icon inside APK and version check
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging build/app/outputs/flutter-apk/app-release.apk > badging.txt
+          head -8 badging.txt
+          python3 - <<'PY'
+          import re, zipfile
+          apk = "build/app/outputs/flutter-apk/app-release.apk"
+          names = set(zipfile.ZipFile(apk).namelist())
+          badging = open("badging.txt").read()
+          print([ln for ln in badging.splitlines() if "icon" in ln or ln.startswith("package:")])
+          icons = re.findall(r"application-icon[^:]*:'([^']+)'", badging)
+          print("application-icon entries:", icons)
+          assert icons, "no application-icon in badging"
+          for icon in icons:
+              assert icon in names, f"icon {icon} missing from APK"
+          fonts = [n for n in names if "UthmanicHafs" in n]
+          print("quran font entries:", fonts)
+          assert any("UthmanicHafs-v-3.0" in n for n in fonts), fonts
+          assert "versionCode='1057'" in badging and "versionName='2.0.5'" in badging, badging[:500]
+          PY
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Emulator proof (fresh install, Quran, bookmark, launcher)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 .github/scripts/quran_emulator_proof.py build/app/outputs/flutter-apk/app-release.apk
+      - name: Upload proof screenshots and dumps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-emulator-proof
+          path: proof/
+          if-no-files-found: warn

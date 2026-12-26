@@ -13,16 +13,14 @@ import '../../domain/models/quran_page.dart';
 import '../widgets/mutashabihat_bottom_sheet.dart';
 import '../widgets/tafsir_bottom_sheet.dart';
 import '../widgets/audio_mini_player.dart';
+import '../utils/ayah_marker.dart';
+import '../widgets/mushaf_surah_header.dart';
 
 // ── Mushaf color palette (Green & Cream theme) ──
 const _kPageBg = Color(0xFFFCF9F1);
 const _kTextColor = Color(0xFF1B261D);
 const _kGreenPrimary = Color(0xFF155E27);
 const _kGreenAccent = Color(0xFF2E7D32);
-const _kHeaderTextColor = Color(0xFFFFFFFF);
-
-// ── Shared verse-end regex ──
-final _verseEndRegex = RegExp(r'\u06DD[\u0660-\u0669]+');
 
 class MushafPageView extends StatefulWidget {
   final int initialPage;
@@ -422,10 +420,10 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
     for (var sid in g.order) {
       final verses = g.groups[sid]!;
       final first = verses.first;
-      final bool hasBismillah = first.isFirstAyah && sid != 1 && sid != 9;
+      final String? basmalah = first.basmalah;
 
       if (first.isFirstAyah) {
-        widgets.add(_SurahHeader(
+        widgets.add(MushafSurahHeader(
           name: first.surahName,
           verseCount: first.totalVerses,
           surahNumber: sid,
@@ -433,25 +431,21 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
         ));
       }
 
-      int skipWords = 0;
-      if (hasBismillah) {
-        final words = first.text.trimLeft().split(' ');
-        if (words.length >= 4) {
-          skipWords = 4;
-          widgets.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 15),
-            child: Text(
-              words.take(4).join(' '),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Uthmani',
-                fontSize: fs * 0.9,
-                color: _kGreenPrimary,
-                fontWeight: FontWeight.bold,
-              ),
+      // البسملة سطر مستقل من حقل البيانات نفسه، لا تُقتطع من نص الآية.
+      if (basmalah != null && basmalah.isNotEmpty) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.symmetric(vertical: 15),
+          child: Text(
+            basmalah,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Uthmani',
+              fontSize: fs * 0.9,
+              color: _kGreenPrimary,
+              fontWeight: FontWeight.bold,
             ),
-          ));
-        }
+          ),
+        ));
       }
 
       widgets.add(Padding(
@@ -460,7 +454,6 @@ class _AdaptiveContentState extends State<_AdaptiveContent> {
           verses: verses,
           baseStyle: textStyle,
           fontSize: fs,
-          skipFirstNWords: skipWords,
           onJumpToAyah: widget.onJumpToAyah,
         ),
       ));
@@ -490,14 +483,12 @@ class _MutashabihatAwareVerseText extends StatefulWidget {
   final List<QuranVerse> verses;
   final TextStyle baseStyle;
   final double fontSize;
-  final int skipFirstNWords;
   final void Function(int surah, int ayah)? onJumpToAyah;
 
   const _MutashabihatAwareVerseText({
     required this.verses,
     required this.baseStyle,
     required this.fontSize,
-    required this.skipFirstNWords,
     this.onJumpToAyah,
   });
 
@@ -625,15 +616,7 @@ class _MutashabihatAwareVerseTextState
 
     for (var i = 0; i < widget.verses.length; i++) {
       final verse = widget.verses[i];
-      var text = verse.text;
-
-      // تخطي البسملة إن لزم
-      if (i == 0 && widget.skipFirstNWords > 0) {
-        final words = text.trimLeft().split(' ');
-        if (words.length > widget.skipFirstNWords) {
-          text = words.skip(widget.skipFirstNWords).join(' ').trimLeft();
-        }
-      }
+      final text = verse.text;
 
       final hasSimilar = mutashProvider.hasSimilar(verse.surah, verse.ayah);
       // حالة التشغيل لهذه الآية
@@ -668,27 +651,18 @@ class _MutashabihatAwareVerseTextState
       // علامة الآية: قابلة للنقر للتشغيل فقط عند تفعيل الاستماع
       final playRecognizer = audio.isListeningEnabled ? _playRecognizers[i] : null;
 
-      final match = _verseEndRegex.firstMatch(text);
-      if (match != null) {
-        if (match.start > 0) {
-          spans.add(TextSpan(
-            text: text.substring(0, match.start),
-            style: widget.baseStyle.copyWith(backgroundColor: bg),
-            recognizer: recognizer,
-          ));
-        }
-        spans.add(TextSpan(
-          text: ' ${match.group(0)} ',
-          style: verseEndStyle.copyWith(color: markerColor, backgroundColor: bg),
-          recognizer: playRecognizer,
-        ));
-      } else {
-        spans.add(TextSpan(
-          text: text,
-          style: widget.baseStyle.copyWith(backgroundColor: bg),
-          recognizer: recognizer,
-        ));
-      }
+      spans.add(TextSpan(
+        text: text,
+        style: widget.baseStyle.copyWith(backgroundColor: bg),
+        recognizer: recognizer,
+      ));
+      // علامة نهاية الآية تُبنى عند العرض فقط (النص المعتمد بلا علامة)،
+      // ونقرها يشغّل التلاوة كما كان.
+      spans.add(TextSpan(
+        text: ' ${ayahMarker(verse.ayah)} ',
+        style: verseEndStyle.copyWith(color: markerColor, backgroundColor: bg),
+        recognizer: playRecognizer,
+      ));
 
       // فاصل بين الآيات
       if (i < widget.verses.length - 1) {
@@ -700,86 +674,6 @@ class _MutashabihatAwareVerseTextState
       text: TextSpan(children: spans),
       textAlign: TextAlign.justify,
       textDirection: TextDirection.rtl,
-    );
-  }
-}
-
-class _SurahHeader extends StatelessWidget {
-  final String name;
-  final int? verseCount;
-  final int surahNumber;
-  final double fontSize;
-
-  const _SurahHeader({
-    required this.name,
-    required this.verseCount,
-    required this.surahNumber,
-    required this.fontSize,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 20, top: 10),
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-      decoration: BoxDecoration(
-        color: _kGreenPrimary,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _InfoBadge(label: 'رقمها', value: '$surahNumber'),
-          Text(
-            'سورة $name',
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: _kHeaderTextColor,
-            ),
-          ),
-          if (verseCount != null) _InfoBadge(label: 'آياتها', value: '$verseCount'),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoBadge extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoBadge({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: _kHeaderTextColor.withValues(alpha: 0.8),
-          ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: _kHeaderTextColor,
-          ),
-        ),
-      ],
     );
   }
 }
