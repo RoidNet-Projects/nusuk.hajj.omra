@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:huawei_ads/huawei_ads.dart' as hms;
-import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import '../config/ad_config.dart';
 
@@ -95,17 +94,8 @@ class AdService {
     debugPrint('AdService: hasGms=$_hasGms, hasHms=$_hasHms, useHms=$useHms');
 
     // 2. Request ATT on iOS (with a delay to ensure the app is fully loaded and active)
-    if (Platform.isIOS) {
-      await Future.delayed(const Duration(milliseconds: 1500));
-      try {
-        final status = await AppTrackingTransparency.trackingAuthorizationStatus;
-        if (status == TrackingStatus.notDetermined) {
-          await AppTrackingTransparency.requestTrackingAuthorization();
-        }
-      } catch (e) {
-        debugPrint('AdService: Error requesting App Tracking Transparency: $e');
-      }
-    }
+    // No App Tracking Transparency prompt: this app requests
+    // non-personalised ads only, so there is nothing to ask to track.
 
     // 3. GDPR Consent Flow for Google Mobile Ads
     if (!useHms) {
@@ -202,7 +192,7 @@ class AdService {
 
     InterstitialAd.load(
       adUnitId: AdConfig.interstitialAdUnitId,
-      request: const AdRequest(),
+      request: const AdRequest(nonPersonalizedAds: true),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
           _adMobInterstitial = ad;
@@ -328,7 +318,7 @@ class AdService {
 
     AppOpenAd.load(
       adUnitId: AdConfig.appOpenAdUnitId,
-      request: const AdRequest(),
+      request: const AdRequest(nonPersonalizedAds: true),
       adLoadCallback: AppOpenAdLoadCallback(
         onAdLoaded: (ad) {
           debugPrint('AdService: AppOpenAd loaded');

@@ -87,7 +87,7 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
       _adMobBanner = admob.BannerAd(
         adUnitId: AdConfig.bannerAdUnitId,
         size: admob.AdSize.banner,
-        request: const admob.AdRequest(),
+        request: const admob.AdRequest(nonPersonalizedAds: true),
         listener: admob.BannerAdListener(
           onAdLoaded: (ad) {
             debugPrint('BannerAdBlock: AdMob Banner loaded.');
@@ -300,7 +300,7 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
       _adMobNative = admob.NativeAd(
         adUnitId: AdConfig.nativeAdUnitId,
         factoryId: 'listTile',
-        request: const admob.AdRequest(),
+        request: const admob.AdRequest(nonPersonalizedAds: true),
         listener: admob.NativeAdListener(
           onAdLoaded: (ad) {
             debugPrint('NativeAdBlock: AdMob Native loaded successfully');
