@@ -24,6 +24,8 @@ class QuranVerse {
   final String surahName;
   final bool isFirstAyah;
   final int? totalVerses;
+  /// البسملة كسطر مستقل أعلى أول آية في السورة (غير موجودة في الفاتحة والتوبة)
+  final String? basmalah;
 
   QuranVerse({
     required this.surah,
@@ -32,6 +34,7 @@ class QuranVerse {
     required this.surahName,
     required this.isFirstAyah,
     this.totalVerses,
+    this.basmalah,
   });
 
   factory QuranVerse.fromJson(Map<String, dynamic> json, {int? totalVerses}) {
@@ -42,6 +45,7 @@ class QuranVerse {
       surahName: json['surahName'] as String,
       isFirstAyah: json['isFirstAyah'] as bool,
       totalVerses: totalVerses,
+      basmalah: json['basmalah'] as String?,
     );
   }
 }
