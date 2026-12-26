@@ -87,6 +87,12 @@ jobs:
           assert any("UthmanicHafs-v-3.0" in n for n in fonts), fonts
           assert "versionCode='1057'" in badging and "versionName='2.0.5'" in badging, badging[:500]
           PY
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
       - name: Emulator proof (fresh install, Quran, bookmark, launcher)
         uses: reactivecircus/android-emulator-runner@v2
         with:
