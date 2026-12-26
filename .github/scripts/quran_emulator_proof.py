@@ -75,11 +75,26 @@ def dismiss_anr(nodes):
     return False
 
 
-def tap_text(needle, name, exact=False, lowest=False, timeout_s=30, required=True):
+def dismiss_ad(nodes):
+    """Interstitial/app-open ads can cover the reader; close them."""
+    texts = [n["text"] + n["desc"] for n in nodes]
+    if any("Unity Ads" in t or "Test game" in t or t.strip() == "Ad" for t in texts):
+        hit = next((n for n in nodes if n["text"] == "Close" or n["desc"] == "Close"), None)
+        if hit:
+            print("dismiss ad via Close", flush=True)
+            adb("shell", "input", "tap", str(hit["cx"]), str(hit["cy"]))
+            time.sleep(3)
+            return True
+        time.sleep(3)  # close button may appear after a delay
+        return True
+    return False
+
+
+def tap_text(needle, name, exact=False, lowest=False, timeout_s=60, required=True):
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         nodes = dump(name)
-        if dismiss_anr(nodes):
+        if dismiss_anr(nodes) or dismiss_ad(nodes):
             continue
         hits = [n for n in nodes
                 if (n["text"] == needle or n["desc"] == needle) if exact] or \
