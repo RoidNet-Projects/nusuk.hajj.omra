@@ -65,7 +65,7 @@ def dismiss_anr(nodes):
     """Pixel Launcher ANR dialog on fresh emulator blocks the UI dump."""
     texts = [n["text"] for n in nodes]
     if any("isn't responding" in t or "isn’t responding" in t for t in texts):
-        for label in ("Wait", "Close app"):
+        for label in ("Close app", "Wait"):
             hit = next((n for n in nodes if n["text"] == label), None)
             if hit:
                 print(f"dismiss ANR via {label}", flush=True)
@@ -90,7 +90,7 @@ def dismiss_ad(nodes):
     return False
 
 
-def tap_text(needle, name, exact=False, lowest=False, timeout_s=60, required=True):
+def tap_text(needle, name, exact=False, lowest=False, timeout_s=150, required=True):
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         nodes = dump(name)
