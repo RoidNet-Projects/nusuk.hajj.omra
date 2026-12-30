@@ -1,0 +1,46 @@
+name: Store submit (Play send + Apple submit, API only)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [audit, play, apple, verify]
+        default: audit
+      version_name:
+        default: '2.0.6'
+      version_code:
+        default: '1058'
+      tag:
+        description: 'Release tag holding the AAB (play mode)'
+        default: 'v2.0.6-1058'
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet pyjwt cryptography requests google-auth
+      - name: Download AAB from release (play mode)
+        if: inputs.mode == 'play'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p aab
+          gh release download "${{ inputs.tag }}" --pattern '*.aab' --dir aab
+          ls -la aab/
+          mv aab/*.aab aab/app-release.aab
+      - env:
+          MODE: ${{ inputs.mode }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          AAB_PATH: aab/app-release.aab
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: XNCL6YSP92
+          ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
+          REVENUECAT_DEV_KEY: ${{ secrets.REVENUECAT_DEV_KEY }}
+        run: python3 tools/store_submit.py
