@@ -94,7 +94,9 @@ jobs:
           fonts = [n for n in names if "UthmanicHafs" in n]
           print("quran font entries:", fonts)
           assert any("UthmanicHafs-v-3.0" in n for n in fonts), fonts
-          assert "versionCode='1057'" in badging and "versionName='2.0.5'" in badging, badging[:500]
+          pub = open("pubspec.yaml").read()
+          m = re.search(r"^version: ([^+]+)\+(\d+)", pub, re.M)
+          assert m and f"versionCode='{m.group(2)}'" in badging and f"versionName='{m.group(1)}'" in badging, badging[:500]
           PY
       - name: Enable KVM
         run: |
