@@ -89,6 +89,20 @@ async def send_to_telegram(
 
         target = await resolve_chat(client, chat_id)
 
+        # Delete this app's old APKs first so only the newest remains
+        # (Muhammad rule). Identified by document + caption naming the app.
+        app_tag = os.environ.get("TELEGRAM_APP_TAG", "").strip()
+        if app_tag:
+            old_ids = []
+            async for msg in client.iter_messages(target, limit=300):
+                if msg.document and app_tag in (msg.message or ""):
+                    old_ids.append(msg.id)
+            if old_ids:
+                await client.delete_messages(target, old_ids)
+                print(f"Deleted {len(old_ids)} old APK message(s): {old_ids}")
+            else:
+                print("No old APK messages found for", app_tag)
+
         progress_last = {"p": -1}
 
         def progress(sent: int, total: int):
@@ -99,7 +113,7 @@ async def send_to_telegram(
                 progress_last["p"] = bucket
                 print(f"   ⬆️  {pct}% ({sent // (1024 * 1024)} / {total // (1024 * 1024)} MB)")
 
-        await client.send_file(
+        sent = await client.send_file(
             entity=target,
             file=file_path,
             caption=caption[:1024],  # Telegram caption limit
@@ -107,7 +121,16 @@ async def send_to_telegram(
             progress_callback=progress,
             force_document=True,
         )
-        print("✅ Sent to Telegram!")
+        print(f"✅ Sent to Telegram! message_id={sent.id}")
+        if app_tag:
+            remaining = []
+            async for msg in client.iter_messages(target, limit=300):
+                if msg.document and app_tag in (msg.message or ""):
+                    remaining.append(msg.id)
+            print(f"APK messages for {app_tag} now: {remaining}")
+            if remaining != [sent.id]:
+                print("❌ Expected exactly one APK (the new one) to remain")
+                return 1
         return 0
     except Exception as e:  # noqa: BLE001
         print(f"❌ Telegram send failed: {e}")

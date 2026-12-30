@@ -46,4 +46,5 @@ class AdConfig {
   static const bool enableBannerAds = true;
   static const bool enableInterstitialAds = true;
   static const bool enableAppOpenAds = true;
+  static const bool enableRewardedAds = true;
 }

@@ -134,6 +134,7 @@ jobs:
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_APP_TAG: ${{ github.event.repository.name }}
         run: |
           pip install --quiet telethon
           APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
@@ -142,7 +143,7 @@ jobs:
             exit 1
           fi
           python .github/scripts/send_to_telegram.py "$APK_PATH" \
-            "🚀 ${{ github.event.repository.name }} v${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}"
+            "🚀 ${{ github.event.repository.name }} v${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }} — Muse"
 
       # --- Notify on build FAILURE (short message, no logs) ---
       - name: Set up Python (on failure)

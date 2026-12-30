@@ -30,6 +30,10 @@ class AdService {
       _adMobInterstitial = null;
       _appOpenAd?.dispose();
       _appOpenAd = null;
+      _rewardedAd?.dispose();
+      _rewardedAd = null;
+      _rewardedInterstitialAd?.dispose();
+      _rewardedInterstitialAd = null;
       _hmsInterstitial?.destroy();
       _hmsInterstitial = null;
     }
@@ -58,6 +62,16 @@ class AdService {
   static bool _isShowingAppOpenAd = false;
   static _AdLifecycleObserver? _adLifecycleObserver;
 
+  // ── Rewarded Ads (AdMob) ──
+  // Android unit is a rewarded unit; the iOS unit was created in AdMob as
+  // rewarded-interstitial, so iOS must load RewardedInterstitialAd.
+  // Loading the wrong class (or nothing, as before) means zero requests.
+  static RewardedAd? _rewardedAd;
+  static RewardedInterstitialAd? _rewardedInterstitialAd;
+  static bool _isRewardedLoading = false;
+  static bool get rewardedReady =>
+      _rewardedAd != null || _rewardedInterstitialAd != null;
+
   // ── HMS Ads (Petal) ──
   static hms.InterstitialAd? _hmsInterstitial;
   static int _hmsInterstitialRetryCount = 0;
@@ -73,6 +87,12 @@ class AdService {
   static bool get useHms => !_hasGms && _hasHms;
   static bool get adsEnabled => _adsEnabled && !_adsRemoved;
   static bool get isInitialized => _isInitialized;
+
+  /// True only when the AdMob SDK really initialized (consent granted).
+  /// Banner/native/rewarded must not load before this: those loads can
+  /// never show, they only waste requests. Gating on this cannot reduce
+  /// legitimate shows.
+  static bool get adMobReady => _adMobInitialized;
 
   static Future<void> init() async {
     if (_isInitialized) return;
@@ -184,6 +204,7 @@ class AdService {
   static void _preloadAdMobAds() {
     if (AdConfig.enableInterstitialAds) _loadAdMobInterstitial();
     if (AdConfig.enableAppOpenAds) _loadAppOpenAd();
+    if (AdConfig.enableRewardedAds) _loadRewardedAd();
   }
 
   static void _loadAdMobInterstitial() {
@@ -313,7 +334,7 @@ class AdService {
 
   // ── App Open Ad Logic ──
   static void _loadAppOpenAd() {
-    if (!_adMobInitialized || !_adsEnabled || _isAppOpenAdLoading || useHms) return;
+    if (!_adMobInitialized || !_adsEnabled || _isAppOpenAdLoading || _appOpenAd != null || _isShowingAppOpenAd || useHms) return;
     _isAppOpenAdLoading = true;
 
     AppOpenAd.load(
@@ -377,6 +398,97 @@ class AdService {
     _appOpenAd!.show();
   }
 
+  // ── Rewarded Ad Logic (opt-in entry only; replaces nothing) ──
+  static void _loadRewardedAd() {
+    if (!_adMobInitialized || !_adsEnabled || _adsRemoved || useHms) return;
+    if (_isRewardedLoading || rewardedReady) return;
+    _isRewardedLoading = true;
+    const request = AdRequest(nonPersonalizedAds: true);
+    if (Platform.isIOS) {
+      RewardedInterstitialAd.load(
+        adUnitId: AdConfig.rewardedAdUnitId,
+        request: request,
+        rewardedInterstitialAdLoadCallback: RewardedInterstitialAdLoadCallback(
+          onAdLoaded: (ad) {
+            debugPrint('AdService: RewardedInterstitial loaded');
+            _rewardedInterstitialAd = ad;
+            _isRewardedLoading = false;
+          },
+          onAdFailedToLoad: (error) {
+            debugPrint('AdService: RewardedInterstitial failed to load: $error');
+            _isRewardedLoading = false;
+          },
+        ),
+      );
+    } else {
+      RewardedAd.load(
+        adUnitId: AdConfig.rewardedAdUnitId,
+        request: request,
+        rewardedAdLoadCallback: RewardedAdLoadCallback(
+          onAdLoaded: (ad) {
+            debugPrint('AdService: Rewarded loaded');
+            _rewardedAd = ad;
+            _isRewardedLoading = false;
+          },
+          onAdFailedToLoad: (error) {
+            debugPrint('AdService: Rewarded failed to load: $error');
+            _isRewardedLoading = false;
+          },
+        ),
+      );
+    }
+  }
+
+  /// Shows the opt-in rewarded ad. [onReward] runs only when the user
+  /// earns the reward. Returns false when no ad is ready yet (a load is
+  /// kicked off so the next tap can show).
+  static bool showRewardedAd({required void Function() onReward}) {
+    if (!_adsEnabled || _adsRemoved || !AdConfig.enableRewardedAds || useHms) {
+      return false;
+    }
+    void dismissed() {
+      _lastFullScreenAdDismissedTime = DateTime.now();
+      _loadRewardedAd();
+    }
+    if (_rewardedAd != null) {
+      final ad = _rewardedAd!;
+      _rewardedAd = null;
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (ad) { ad.dispose(); dismissed(); },
+        onAdFailedToShowFullScreenContent: (ad, error) {
+          debugPrint('AdService: Rewarded failed to show: $error');
+          ad.dispose(); dismissed();
+        },
+        onAdImpression: (ad) => debugPrint('AdService: Rewarded impression'),
+      );
+      ad.show(onUserEarnedReward: (ad, reward) {
+        debugPrint('AdService: Rewarded earned ${reward.amount} ${reward.type}');
+        onReward();
+      });
+      return true;
+    }
+    if (_rewardedInterstitialAd != null) {
+      final ad = _rewardedInterstitialAd!;
+      _rewardedInterstitialAd = null;
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (ad) { ad.dispose(); dismissed(); },
+        onAdFailedToShowFullScreenContent: (ad, error) {
+          debugPrint('AdService: RewardedInterstitial failed to show: $error');
+          ad.dispose(); dismissed();
+        },
+        onAdImpression: (ad) =>
+            debugPrint('AdService: RewardedInterstitial impression'),
+      );
+      ad.show(onUserEarnedReward: (ad, reward) {
+        debugPrint('AdService: Rewarded earned ${reward.amount} ${reward.type}');
+        onReward();
+      });
+      return true;
+    }
+    _loadRewardedAd();
+    return false;
+  }
+
   static void dispose() {
     if (_adLifecycleObserver != null) {
       WidgetsBinding.instance.removeObserver(_adLifecycleObserver!);
@@ -385,6 +497,8 @@ class AdService {
     _interstitialRetryTimer?.cancel();
     _adMobInterstitial?.dispose();
     _appOpenAd?.dispose();
+    _rewardedAd?.dispose();
+    _rewardedInterstitialAd?.dispose();
     _hmsInterstitial?.destroy();
   }
 }

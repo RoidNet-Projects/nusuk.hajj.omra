@@ -67,9 +67,10 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
   }
 
   void _loadAd() {
+    if (AdService.adsRemoved) return;
     if (AdService.useHms) {
       _loadHmsBanner();
-    } else {
+    } else if (AdService.adMobReady) {
       _loadAdMobBanner();
     }
   }
@@ -279,9 +280,10 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
     try {
       await AdService.waitUntilInitialized();
       if (!mounted) return;
+      if (AdService.adsRemoved) return;
       if (AdService.useHms) {
         _loadHmsNative();
-      } else {
+      } else if (AdService.adMobReady) {
         _loadAdMobNative();
       }
     } catch (e) {
