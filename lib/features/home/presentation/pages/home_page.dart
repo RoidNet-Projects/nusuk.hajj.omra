@@ -188,6 +188,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                         SizedBox(height: 16),
                         _RemoveAdsEntry(),
                         SizedBox(height: 16),
+                        _RewardedDuaEntry(),
+                        SizedBox(height: 16),
                         NativeAdBlock(),
                         SizedBox(height: 16),
                         TasbihBanner(),
@@ -237,6 +239,69 @@ class _RemoveAdsEntry extends StatelessWidget {
               subtitle: const Text('دفعة واحدة، وكل المحتوى يبقى مفتوحًا للجميع'),
               trailing: const Icon(Icons.arrow_forward_ios, size: 14),
               onTap: () => context.push(AppRoutes.removeAds),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+
+/// Opt-in rewarded entry: watching a short ad opens a bonus dua.
+/// Nothing in the app is locked behind it and it replaces no other ad;
+/// hidden for remove-ads owners.
+class _RewardedDuaEntry extends StatelessWidget {
+  const _RewardedDuaEntry();
+
+  void _tap(BuildContext context) {
+    final shown = AdService.showRewardedAd(
+      onReward: () {
+        if (!context.mounted) return;
+        showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('دعاء لك'),
+            content: const Text(
+              'بارك الله فيك. اللهم تقبل منا ومنك صالح الأعمال، '
+              'وارزقنا حجًا مبرورًا وسعيًا مشكورًا وذنبًا مغفورًا.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('آمين'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (!shown && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الإعلان غير جاهز بعد، حاول بعد قليل')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: PurchaseService.adsRemoved,
+      builder: (context, owned, _) {
+        if (owned) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Card(
+            child: ListTile(
+              leading: const Icon(Icons.play_circle_fill_rounded,
+                  color: AppColors.primary),
+              title: const Text(
+                'شاهد إعلانًا قصيرًا وافتح دعاءً لك',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: const Text('اختياري تمامًا، وكل المحتوى مفتوح للجميع'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+              onTap: () => _tap(context),
             ),
           ),
         );
