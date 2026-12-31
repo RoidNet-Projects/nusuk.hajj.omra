@@ -118,9 +118,6 @@ class _LiveStreamPageState extends State<LiveStreamPage>
                 ],
               ),
             ),
-            if (!_isFullscreen) ...[
-              const BannerAdBlock(),
-            ],
           ],
         ),
       ),

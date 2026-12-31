@@ -80,7 +80,7 @@ class AdService {
   // ── Interstitial Frequency Control ──
   static DateTime? _lastInterstitialShown;
   static DateTime? _lastFullScreenAdDismissedTime;
-  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 90);
+  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 180);
   // No full-screen ad in the first moments of a session, and app-open at
   // most once per 30 minutes and only after a real absence (>=60s in
   // background), never on a brief return from a share sheet / browser /
@@ -93,6 +93,7 @@ class AdService {
   static DateTime? _backgroundedAt;
   static const Duration _minIntervalBeforeAppOpenAd = Duration(seconds: 25);
   static int _interstitialShowCount = 0;
+  static const int _maxInterstitialsPerSession = 4;
 
   static bool get useHms => !_hasGms && _hasHms;
   static bool get adsEnabled => _adsEnabled && !_adsRemoved;
@@ -305,6 +306,7 @@ class AdService {
   // ── Public Show Methods ──
   static Future<void> showInterstitial({int contentLength = 0}) async {
     if (!_adsEnabled || !AdConfig.enableInterstitialAds) return;
+    if (_interstitialShowCount >= _maxInterstitialsPerSession) return;
     // Thin content never gets a full-screen ad in front of it.
     if (contentLength > 0 && contentLength < 600) return;
     if (DateTime.now().difference(_sessionStart) <

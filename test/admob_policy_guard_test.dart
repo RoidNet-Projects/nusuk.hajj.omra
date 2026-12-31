@@ -16,7 +16,10 @@ void main() {
         read('lib/features/home/presentation/pages/article_detail_page.dart');
     expect(detail, contains('contentLength: widget.article.content.length'));
     final s = read('lib/core/services/ad_service.dart');
-    expect(s, contains('Duration(seconds: 90)')); // interstitial cooldown
+    expect(s, contains('Duration(seconds: 180)'));
+    expect(s, contains('_maxInterstitialsPerSession = 4'));
+    expect(detail, contains('_maybeShowExitInterstitial'));
+    expect(detail, isNot(contains('Future.delayed')));
     expect(s, contains('contentLength < 600')); // thin content: no full-screen
     expect(s, contains('_minSessionAgeBeforeInterstitial'));
   });
@@ -77,6 +80,16 @@ void main() {
     expect(s, contains('InterstitialAd.load('));
     expect(s, contains('AppOpenAd.load('));
     expect(s, contains('RewardedAd.load('));
-    expect(read('pubspec.yaml'), contains('version: 2.0.7+1059'));
+    expect(read('pubspec.yaml'), contains('version: 2.0.8+1060'));
+  });
+
+  test('single banner: shell only, no page-level double banner', () {
+    for (final p in [
+      'lib/features/exploration/presentation/pages/exploration_page.dart',
+      'lib/features/home/presentation/pages/currency_page.dart',
+      'lib/features/live_stream/presentation/pages/live_stream_page.dart',
+    ]) {
+      expect(read(p), isNot(contains('BannerAdBlock()')), reason: p);
+    }
   });
 }
