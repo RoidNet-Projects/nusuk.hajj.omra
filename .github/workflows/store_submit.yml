@@ -1,6 +1,9 @@
 name: Store submit (Play send + Apple submit, API only)
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/store_submit.yml']
   workflow_run:
     workflows: ['Professional Flutter Android Release', 'iOS publish (build + upload to ASC/TestFlight, no submission)']
     types: [completed]
@@ -21,7 +24,7 @@ permissions:
   contents: read
 jobs:
   run:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -30,14 +33,14 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install --quiet pyjwt cryptography requests google-auth
       - name: Download AAB from release (play mode)
-        if: inputs.mode == 'play' || github.event.workflow_run.name == 'Professional Flutter Android Release'
+        if: inputs.mode == 'play' || github.event_name == 'push' || github.event.workflow_run.name == 'Professional Flutter Android Release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p aab
           gh release download "${{ inputs.tag || 'v2.0.8-1060' }}" --pattern '*.aab' --dir aab
           ls -la aab/
-          mv aab/*.aab aab/app-release.aab
+          for f in aab/*.aab; do [ "$f" = aab/app-release.aab ] || mv "$f" aab/app-release.aab; done
       - env:
           MODE: ${{ inputs.mode || (github.event.workflow_run.name == 'iOS publish (build + upload to ASC/TestFlight, no submission)' && 'apple' || 'play') }}
           VERSION_NAME: ${{ inputs.version_name || '2.0.8' }}
