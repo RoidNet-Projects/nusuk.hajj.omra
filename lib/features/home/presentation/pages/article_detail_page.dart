@@ -24,13 +24,18 @@ class ArticleDetailPage extends ConsumerStatefulWidget {
 }
 
 class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
-  @override
-  void initState() {
-    super.initState();
-    // Show interstitial when opening an article
-    Future.delayed(const Duration(milliseconds: 500), () {
-      AdService.showInterstitial(contentLength: widget.article.content.length);
-    });
+  final DateTime _openedAt = DateTime.now();
+  bool _exitAdRequested = false;
+
+  // Natural break only: after actually reading, when leaving the article.
+  // Never on open, never on section/tab switch.
+  void _maybeShowExitInterstitial() {
+    if (_exitAdRequested) return;
+    if (DateTime.now().difference(_openedAt) < const Duration(seconds: 20)) {
+      return;
+    }
+    _exitAdRequested = true;
+    AdService.showInterstitial(contentLength: widget.article.content.length);
   }
   @override
   Widget build(BuildContext context) {
@@ -102,7 +107,11 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
       }
     }
 
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _maybeShowExitInterstitial();
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -142,6 +151,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
             children: listItems,
           ),
         ],
+      ),
       ),
     );
   }
