@@ -29,7 +29,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
     super.initState();
     // Show interstitial when opening an article
     Future.delayed(const Duration(milliseconds: 500), () {
-      AdService.showInterstitial();
+      AdService.showInterstitial(contentLength: widget.article.content.length);
     });
   }
   @override
@@ -74,9 +74,13 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
       ),
     );
 
-    // 2. Add Content blocks and insert Ads every 3 blocks (if total blocks >= 4)
-    final bool showAd = blocks.length >= 4;
+    // 2. Content blocks; a native only after at least 1200 characters of
+    // publisher content since the previous ad, at most 2 per article,
+    // never after the last block (ads must not outweigh the content).
+    var charsSinceAd = 0;
+    var adsInserted = 0;
     for (int i = 0; i < blocks.length; i++) {
+      charsSinceAd += blocks[i].length;
       listItems.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 24),
@@ -84,8 +88,11 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
         ),
       );
 
-      // Insert an ad after every 3 blocks, but not after the last block
-      if (showAd && (i + 1) % 3 == 0 && i != blocks.length - 1) {
+      if (charsSinceAd >= 1200 &&
+          adsInserted < 2 &&
+          i != blocks.length - 1) {
+        charsSinceAd = 0;
+        adsInserted++;
         listItems.add(
           const Padding(
             padding: EdgeInsets.only(bottom: 24),

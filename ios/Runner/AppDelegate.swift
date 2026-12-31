@@ -26,14 +26,21 @@ import google_mobile_ads
 
 /// Our own native ad factory. The main image/video asset is rendered in a
 /// `MediaView` inside a `NativeAdView`, as the AdMob validator requires;
-/// the icon is the only image view. The "Ad" label is drawn by Flutter
-/// above this view; AdChoices is added by the SDK.
+/// the icon is the only image view. An "Ad" badge is drawn here and a
+/// label bar by Flutter above this view; AdChoices is added by the SDK.
 class NusukNativeAdFactory: NSObject, FLTNativeAdFactory {
   func createNativeAd(
     _ nativeAd: NativeAd, customOptions: [AnyHashable: Any]? = nil
   ) -> NativeAdView? {
     let adView = NativeAdView()
     adView.translatesAutoresizingMaskIntoConstraints = false
+
+    let badge = UILabel()
+    badge.text = "إعلان · Ad"
+    badge.font = .boldSystemFont(ofSize: 11)
+    badge.textColor = .black
+    badge.backgroundColor = UIColor(red: 1.0, green: 0.756, blue: 0.027, alpha: 1.0)
+    badge.textAlignment = .center
 
     let headline = UILabel()
     headline.font = .boldSystemFont(ofSize: 16)
@@ -72,6 +79,7 @@ class NusukNativeAdFactory: NSObject, FLTNativeAdFactory {
     // The SDK handles the tap through the NativeAdView; the button itself
     // must not swallow it as a plain control.
     cta.isUserInteractionEnabled = false
+    cta.setTitleColor(UIColor(red: 0.216, green: 0.278, blue: 0.31, alpha: 1.0), for: .normal)
     adView.callToActionView = cta
 
     let bottomRow = UIStackView(arrangedSubviews: [icon, advertiser, cta])
@@ -81,7 +89,7 @@ class NusukNativeAdFactory: NSObject, FLTNativeAdFactory {
     icon.widthAnchor.constraint(equalToConstant: 40).isActive = true
     icon.heightAnchor.constraint(equalToConstant: 40).isActive = true
 
-    let stack = UIStackView(arrangedSubviews: [headline, body, mediaView, bottomRow])
+    let stack = UIStackView(arrangedSubviews: [badge, headline, body, mediaView, bottomRow])
     stack.axis = .vertical
     stack.spacing = 8
     stack.translatesAutoresizingMaskIntoConstraints = false
@@ -91,7 +99,7 @@ class NusukNativeAdFactory: NSObject, FLTNativeAdFactory {
       stack.leadingAnchor.constraint(equalTo: adView.leadingAnchor, constant: 4),
       stack.trailingAnchor.constraint(equalTo: adView.trailingAnchor, constant: -4),
       stack.bottomAnchor.constraint(equalTo: adView.bottomAnchor, constant: -4),
-      mediaView.heightAnchor.constraint(greaterThanOrEqualToConstant: 140),
+      mediaView.heightAnchor.constraint(greaterThanOrEqualToConstant: 90),
     ])
 
     adView.nativeAd = nativeAd

@@ -160,20 +160,8 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: CustomScrollView(
               controller: _scrollController,
               slivers: [
-                // A. Slider Ad (Scrolls naturally)
-                sliderAsync.when(
-                  data: (items) => items.isEmpty
-                      ? const SliverToBoxAdapter(child: SizedBox.shrink())
-                      : SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                            child: CloudflareBannerSlider(items: items),
-                          ),
-                        ),
-                  loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
-                  error: (e, s) => const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ),
-                // Main Content Container
+                // Main Content Container (publisher content first;
+                // promotional slider sits below the categories)
                 SliverToBoxAdapter(
                   child: Container(
                     width: double.infinity,
@@ -186,17 +174,27 @@ class _HomePageState extends ConsumerState<HomePage> {
                         SizedBox(height: 10),
                         CategoriesGrid(),
                         SizedBox(height: 16),
-                        _RemoveAdsEntry(),
-                        SizedBox(height: 16),
-                        _RewardedDuaEntry(),
-                        SizedBox(height: 16),
-                        NativeAdBlock(),
-                        SizedBox(height: 16),
+                        sliderAsync.when(
+                          data: (items) => items.isEmpty
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                  child: CloudflareBannerSlider(items: items),
+                                ),
+                          loading: () => const SizedBox.shrink(),
+                          error: (e, s) => const SizedBox.shrink(),
+                        ),
                         TasbihBanner(),
                         SizedBox(height: 16),
                         LiveBroadcastBlock(),
                         SizedBox(height: 16),
                         QuickServices(),
+                        SizedBox(height: 16),
+                        NativeAdBlock(),
+                        SizedBox(height: 16),
+                        _RewardedDuaEntry(),
+                        SizedBox(height: 16),
+                        _RemoveAdsEntry(),
                         SizedBox(height: 16),
                         AffiliateServicesBlock(),
                         SizedBox(height: 16),

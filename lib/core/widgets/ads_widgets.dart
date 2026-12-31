@@ -231,7 +231,7 @@ class NativeAdBlock extends ConsumerStatefulWidget {
 
   const NativeAdBlock({
     super.key,
-    this.height = 320,
+    this.height = 270,
     this.onAdLoaded,
     this.onAdFailed,
   });
@@ -405,15 +405,37 @@ class _NativeAdBlockState extends ConsumerState<NativeAdBlock> {
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         height: widget.height,
-        child: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: AdService.useHms
-              ? hms.NativeAd(
-                  adSlotId: AdConfig.petalNativeId,
-                  controller: _hmsNativeController,
-                  type: hms.NativeAdType.banner,
-                )
-              : admob.AdWidget(ad: _adMobNative!),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Always-visible ad attribution on every platform. The iOS
+            // factory previously relied on a Flutter label that did not
+            // exist, leaving iOS natives unlabelled (disguised ads).
+            Container(
+              color: const Color(0xFFFFC107),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              child: const Text(
+                'إعلان · Ad',
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: AdService.useHms
+                    ? hms.NativeAd(
+                        adSlotId: AdConfig.petalNativeId,
+                        controller: _hmsNativeController,
+                        type: hms.NativeAdType.banner,
+                      )
+                    : admob.AdWidget(ad: _adMobNative!),
+              ),
+            ),
+          ],
         ),
       ),
     );
