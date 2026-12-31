@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/double_back_to_close.dart';
 import '../../../../core/widgets/ads_widgets.dart';
 import '../../../../core/providers/ads_provider.dart';
+import '../../../../core/services/ad_service.dart';
 
 class MainLayout extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
