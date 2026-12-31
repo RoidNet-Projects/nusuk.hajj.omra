@@ -11,7 +11,7 @@ void main() {
     final s = read('lib/core/services/ad_service.dart');
     expect(s, contains('_appOpenAd != null'));
     expect(s, contains('AdService.showAppOpenAdIfAvailable()'));
-    expect(s, contains('Duration(seconds: 90)')); // interstitial cooldown (policy fix)
+    expect(s, contains('Duration(seconds: 180)')); // interstitial cooldown (policy fix)
     expect(s, contains('Duration(seconds: 25)')); // app-open guard interval
   });
 
@@ -61,6 +61,6 @@ void main() {
     expect(File('assets/icons/icon_splash_android12.png').existsSync(), isTrue);
     final pub = read('pubspec.yaml');
     expect(pub, contains('image: "assets/icons/icon_splash_android12.png"'));
-    expect(pub, contains('version: 2.0.7+1059'));
+    expect(pub, contains('version: 2.0.8+1060'));
   });
 }
