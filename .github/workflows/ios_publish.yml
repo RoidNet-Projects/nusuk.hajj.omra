@@ -23,6 +23,9 @@ name: iOS publish (build + upload to ASC/TestFlight, no submission)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['lib/**','ios/**','pubspec.yaml','.github/workflows/ios_publish.yml']
     inputs:
       build_name:
         description: 'CFBundleShortVersionString (ASC version)'
@@ -55,8 +58,8 @@ jobs:
       TEAM_ID: SPCFH8PB8L
       ASC_KEY_ID: XNCL6YSP92
       ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
-      BUILD_NAME: ${{ inputs.build_name }}
-      BUILD_NUMBER: ${{ inputs.build_number }}
+      BUILD_NAME: ${{ inputs.build_name || '2.0.8' }}
+      BUILD_NUMBER: ${{ inputs.build_number || '1060' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -306,7 +309,7 @@ jobs:
           retention-days: 3
 
       - name: Upload build to ASC/TestFlight and attach to version (no submission)
-        if: inputs.upload == true
+        if: inputs.upload != false
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
