@@ -32,6 +32,17 @@ class AffiliateServicesBlock extends StatelessWidget {
                     color: AppColors.textPrimary,
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFC107),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Text(
+                    'إعلان · Ad',
+                    style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+                ),
                 Icon(
                   Icons.arrow_forward_ios,
                   size: 20,

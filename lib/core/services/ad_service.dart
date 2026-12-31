@@ -80,7 +80,17 @@ class AdService {
   // ── Interstitial Frequency Control ──
   static DateTime? _lastInterstitialShown;
   static DateTime? _lastFullScreenAdDismissedTime;
-  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 45);
+  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 90);
+  // No full-screen ad in the first moments of a session, and app-open at
+  // most once per 30 minutes and only after a real absence (>=60s in
+  // background), never on a brief return from a share sheet / browser /
+  // ad click-through (AdMob modified-behaviour / density policy fix).
+  static final DateTime _sessionStart = DateTime.now();
+  static const Duration _minSessionAgeBeforeInterstitial = Duration(seconds: 45);
+  static const Duration _minIntervalBetweenAppOpenAds = Duration(minutes: 30);
+  static const Duration _minBackgroundBeforeAppOpenAd = Duration(seconds: 60);
+  static DateTime? _lastAppOpenShown;
+  static DateTime? _backgroundedAt;
   static const Duration _minIntervalBeforeAppOpenAd = Duration(seconds: 25);
   static int _interstitialShowCount = 0;
 
@@ -293,8 +303,14 @@ class AdService {
   }
 
   // ── Public Show Methods ──
-  static Future<void> showInterstitial() async {
+  static Future<void> showInterstitial({int contentLength = 0}) async {
     if (!_adsEnabled || !AdConfig.enableInterstitialAds) return;
+    // Thin content never gets a full-screen ad in front of it.
+    if (contentLength > 0 && contentLength < 600) return;
+    if (DateTime.now().difference(_sessionStart) <
+        _minSessionAgeBeforeInterstitial) {
+      return;
+    }
 
     // Check cooldown
     if (_lastInterstitialShown != null) {
@@ -359,6 +375,14 @@ class AdService {
     if (!_adsEnabled || !AdConfig.enableAppOpenAds || useHms || _appOpenAd == null || _isShowingAppOpenAd) return;
 
     final now = DateTime.now();
+    if (_lastAppOpenShown != null &&
+        now.difference(_lastAppOpenShown!) < _minIntervalBetweenAppOpenAds) {
+      return;
+    }
+    if (_backgroundedAt == null ||
+        now.difference(_backgroundedAt!) < _minBackgroundBeforeAppOpenAd) {
+      return;
+    }
 
     // Guard against showing App Open Ad right after any Interstitial/AppOpen Ad was dismissed
     if (_lastFullScreenAdDismissedTime != null &&
@@ -377,6 +401,7 @@ class AdService {
     }
 
     _isShowingAppOpenAd = true;
+    _lastAppOpenShown = now;
     _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         debugPrint('AdService: AppOpenAd dismissed');
@@ -506,7 +531,10 @@ class AdService {
 class _AdLifecycleObserver extends WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      AdService._backgroundedAt = DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
       AdService.showAppOpenAdIfAvailable();
     }
   }

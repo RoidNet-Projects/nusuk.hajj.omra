@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release emulator proof: cold-start splash frames + timing, home ads,
-tab interstitial, resume app-open. Counts ad load/show log lines so
-before/after can be compared (shows must not decrease)."""
+policy fix: tab switch and brief resume must NOT show full-screen ads;
+home is content-first with labelled promo/native. Counts ad log lines."""
 import re, subprocess, sys, time, os
 PKG="com.roidnet.nusuk.hajj.omra"
 os.makedirs("proof",exist_ok=True)
@@ -44,23 +44,26 @@ for w in ("موافق ومتابعة","موافق","قبول","أوافق"):
 shot("02_home_after_privacy")
 time.sleep(15); shot("03_home_ads_waited")
 xml=dump(); print("HOME_CONTENT", "الحج" in xml or "العمرة" in xml)
-sh("adb","shell","input","swipe","540","1500","540","600","400"); time.sleep(6); shot("04_home_scrolled_native")
+for i in range(3):
+    sh("adb","shell","input","swipe","540","1500","540","600","400"); time.sleep(3)
+shot("04_home_scrolled_native")
+xml=dump(); print("NATIVE_LABEL_VISIBLE", "إعلان" in xml)
 sh("adb","shell","input","swipe","540","600","540","1500","400"); time.sleep(3)
 # Rewarded entry if present (adds shows; tap only if visible)
 xml=dump()
 if "شاهد" in xml and tap_text(xml,"شاهد"):
     time.sleep(8); shot("05_rewarded_tapped")
     sh("adb","shell","input","keyevent","4"); time.sleep(3)
-# Tab switch -> interstitial trigger (unchanged)
+# Tab switch -> NO interstitial (policy fix); empty favourites + banner only
 xml=dump()
 if tap_text(xml,"المفضلة"):
-    time.sleep(6); shot("06_tab_switch_interstitial")
+    time.sleep(6); shot("06_tab_switch_no_interstitial")
     sh("adb","shell","input","keyevent","4"); time.sleep(3)
 xml=dump(); tap_text(xml,"الرئيسية"); time.sleep(4); shot("07_back_home")
-# Background + resume -> app-open trigger (unchanged)
+# Brief background + resume -> NO app-open (needs >=60s absence)
 sh("adb","shell","input","keyevent","3"); time.sleep(4)
 sh("adb","shell","monkey","-p",PKG,"-c","android.intent.category.LAUNCHER","1")
-time.sleep(6); shot("08_resume_appopen")
+time.sleep(6); shot("08_brief_resume_no_appopen")
 sh("adb","shell","input","keyevent","4"); time.sleep(3); shot("09_after_resume_back")
 # Cold start 2 timing (privacy accepted, ads init path)
 sh("adb","shell","am","force-stop",PKG); time.sleep(2)

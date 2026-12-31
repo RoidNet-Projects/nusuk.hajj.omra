@@ -19,11 +19,11 @@ class ArticlesListPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Build a list of items: either an Article or 'ad' marker
     final listItems = <dynamic>[];
-    final showAd = subCategory.articles.length >= 5;
+    final showAd = subCategory.articles.length >= 7;
     for (int i = 0; i < subCategory.articles.length; i++) {
       listItems.add(subCategory.articles[i]);
-      // Insert an ad after every 4 articles, but not at the end
-      if (showAd && (i + 1) % 4 == 0 && i != subCategory.articles.length - 1) {
+      // One native after every 6 content cards, never at the end:
+      if (showAd && (i + 1) % 6 == 0 && i != subCategory.articles.length - 1) {
         listItems.add('ad');
       }
     }

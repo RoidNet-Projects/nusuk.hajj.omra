@@ -5,7 +5,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/double_back_to_close.dart';
 import '../../../../core/widgets/ads_widgets.dart';
 import '../../../../core/providers/ads_provider.dart';
-import '../../../../core/services/ad_service.dart';
 
 class MainLayout extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
@@ -16,10 +15,10 @@ class MainLayout extends ConsumerWidget {
   });
 
   void _onTap(BuildContext context, int index) {
-    // Show Interstitial ad when switching sections
-    if (index != navigationShell.currentIndex) {
-      AdService.showInterstitial();
-    }
+    // No interstitial on tab switches: a full-screen ad on plain
+    // navigation is unexpected/modified ad behaviour and made thin
+    // tabs (empty favourites, tasbih) ad-first. The interstitial keeps
+    // one natural-break trigger: opening a substantial article.
 
     navigationShell.goBranch(
       index,

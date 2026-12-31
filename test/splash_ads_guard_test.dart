@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
-// Guards for the splash + ads fix (2.0.6). Revenue rule: no ad density,
-// frequency, trigger or cap may be reduced by this change; only duplicate
-// loads are guarded and dead formats (rewarded, iOS native) are wired.
+// Guards for the splash + ads fix (2.0.6), updated by the AdMob policy
+// fix (2.0.7): policy overrides density, so the tab-switch interstitial
+// and looser caps were removed; all five formats stay wired.
 void main() {
   String read(String p) => File(p).readAsStringSync();
 
@@ -11,7 +11,7 @@ void main() {
     final s = read('lib/core/services/ad_service.dart');
     expect(s, contains('_appOpenAd != null'));
     expect(s, contains('AdService.showAppOpenAdIfAvailable()'));
-    expect(s, contains('Duration(seconds: 45)')); // interstitial cooldown
+    expect(s, contains('Duration(seconds: 90)')); // interstitial cooldown (policy fix)
     expect(s, contains('Duration(seconds: 25)')); // app-open guard interval
   });
 
@@ -43,7 +43,7 @@ void main() {
   test('existing triggers and placements not reduced', () {
     final layout =
         read('lib/features/home/presentation/pages/main_layout.dart');
-    expect(layout, contains('AdService.showInterstitial()')); // tab switch
+    expect(layout, isNot(contains('AdService.showInterstitial'))); // no tab-switch interstitial (policy fix)
     expect(layout, contains('BannerAdBlock()'));
     var natives = 0;
     for (final f in Directory('lib').listSync(recursive: true)) {
@@ -61,6 +61,6 @@ void main() {
     expect(File('assets/icons/icon_splash_android12.png').existsSync(), isTrue);
     final pub = read('pubspec.yaml');
     expect(pub, contains('image: "assets/icons/icon_splash_android12.png"'));
-    expect(pub, contains('version: 2.0.6+1058'));
+    expect(pub, contains('version: 2.0.7+1059'));
   });
 }

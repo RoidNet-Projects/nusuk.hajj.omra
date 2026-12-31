@@ -203,6 +203,23 @@ class _CloudflareBannerSliderState extends State<CloudflareBannerSlider> {
                   ),
                 ),
 
+                // Promotional material is labelled as an ad, never
+                // presented as publisher content.
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFC107),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      'إعلان · Ad',
+                      style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
                 // 100% Reliable InkWell touch overlay
                 Positioned.fill(
                   child: Material(
