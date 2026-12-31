@@ -183,7 +183,13 @@ def main():
     ver = next((v for v in versions
                 if v["attributes"].get("versionString") == short), None)
     if ver is None:
-        raise SystemExit(f"ASC version {short} not found; not creating one")
+        ver = c.call("POST", "/v1/appStoreVersions", {"data": {
+            "type": "appStoreVersions",
+            "attributes": {"platform": "IOS", "versionString": short,
+                           "releaseType": "AFTER_APPROVAL",
+                           "copyright": "2026 RoidNet"},
+            "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
+        print("ASC version created", short, flush=True)
     print("version", short, ver["attributes"].get("appStoreState"),
           "releaseType=", ver["attributes"].get("releaseType"), flush=True)
     if ver["attributes"].get("releaseType") != "AFTER_APPROVAL":
