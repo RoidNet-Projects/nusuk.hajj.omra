@@ -9,6 +9,9 @@ name: Professional Flutter Android Release
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['lib/**','pubspec.yaml','.github/workflows/android_release.yml']
     inputs:
       version_name:
         description: 'Version name (e.g. 1.0.0)'
@@ -43,7 +46,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build Android (${{ github.event.inputs.build_type }})
+    name: Build Android (${{ (inputs.build_type || 'both') }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -104,8 +107,8 @@ jobs:
 
       - name: Update Version Numbers
         run: |
-          sed -i "s/^version: .*/version: ${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}/" pubspec.yaml
-          echo "✅ Build Version: ${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}"
+          sed -i "s/^version: .*/version: ${{ (inputs.version_name || '2.0.8') }}+${{ (inputs.version_code || '1060') }}/" pubspec.yaml
+          echo "✅ Build Version: ${{ (inputs.version_name || '2.0.8') }}+${{ (inputs.version_code || '1060') }}"
 
       - name: Debug - Inspect build.gradle.kts
         run: |
@@ -120,13 +123,13 @@ jobs:
 
       # --- Build Bundle (AAB) ---
       - name: Build Release AAB
-        if: ${{ github.event.inputs.build_type == 'aab' || github.event.inputs.build_type == 'both' }}
+        if: ${{ (inputs.build_type || 'both') == 'aab' || (inputs.build_type || 'both') == 'both' }}
         run: flutter build appbundle --release --no-pub
 
 
       # --- Build APKs ---
       - name: Build Release APK
-        if: ${{ github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both' }}
+        if: ${{ (inputs.build_type || 'both') == 'apk' || (inputs.build_type || 'both') == 'both' }}
         run: flutter build apk --release --target-platform android-arm64 --no-pub
 
 
@@ -135,8 +138,8 @@ jobs:
         if: ${{ success() }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "v${{ github.event.inputs.version_name }}-${{ github.event.inputs.version_code }}"
-          name: "Release v${{ github.event.inputs.version_name }} (Build ${{ github.event.inputs.version_code }})"
+          tag_name: "v${{ (inputs.version_name || '2.0.8') }}-${{ (inputs.version_code || '1060') }}"
+          name: "Release v${{ (inputs.version_name || '2.0.8') }} (Build ${{ (inputs.version_code || '1060') }})"
           files: |
              build/app/outputs/bundle/release/*.aab
              build/app/outputs/apk/release/*.apk
@@ -149,13 +152,13 @@ jobs:
 
       # --- Send APK to Telegram (user account / MTProto, up to 2GB) ---
       - name: Set up Python
-        if: ${{ success() && github.event.inputs.send_telegram == 'true' && (github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both') }}
+        if: ${{ success() && (inputs.send_telegram || 'false') == 'true' && ((inputs.build_type || 'both') == 'apk' || (inputs.build_type || 'both') == 'both') }}
         uses: actions/setup-python@v5
         with:
           python-version: '3.x'
 
       - name: Send APK to Telegram
-        if: ${{ success() && github.event.inputs.send_telegram == 'true' && (github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both') }}
+        if: ${{ success() && (inputs.send_telegram || 'false') == 'true' && ((inputs.build_type || 'both') == 'apk' || (inputs.build_type || 'both') == 'both') }}
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
@@ -170,7 +173,7 @@ jobs:
             exit 1
           fi
           python .github/scripts/send_to_telegram.py "$APK_PATH" \
-            "🚀 ${{ github.event.repository.name }} v${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }} — Muse"
+            "🚀 ${{ github.event.repository.name }} v${{ (inputs.version_name || '2.0.8') }}+${{ (inputs.version_code || '1060') }} — Muse"
 
       # --- Notify on build FAILURE (short message, no logs) ---
       - name: Set up Python (on failure)
@@ -191,4 +194,4 @@ jobs:
         run: |
           pip install --quiet telethon
           python .github/scripts/notify_telegram.py \
-            "❌ Build FAILED\n📦 ${{ github.event.repository.name }}\n🏷️  v${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}\n⚙️  ${{ github.event.inputs.build_type }}\n🔗 ${RUN_URL}"
+            "❌ Build FAILED\n📦 ${{ github.event.repository.name }}\n🏷️  v${{ (inputs.version_name || '2.0.8') }}+${{ (inputs.version_code || '1060') }}\n⚙️  ${{ (inputs.build_type || 'both') }}\n🔗 ${RUN_URL}"

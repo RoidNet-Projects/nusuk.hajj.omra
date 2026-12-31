@@ -1,6 +1,9 @@
 name: Splash and ads release emulator proof
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['lib/**','test/**','pubspec.yaml','.github/workflows/splash_ads_proof.yml']
 permissions:
   contents: read
 jobs:
