@@ -35,8 +35,16 @@ def tap_text(xml, needle):
 
 sh("adb", "install", "-r", "app-release.apk", check=True)
 sh("adb", "shell", "pm", "clear", PKG)
-sh("adb", "shell", "am", "start", "-n", f"{PKG}/.MainActivity")
-time.sleep(10); shot("01_home_or_privacy")
+time.sleep(3)
+for attempt in range(3):
+    sh("adb", "shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+    time.sleep(12)
+    focus = subprocess.run(["adb", "shell", "dumpsys", "window", "windows"],
+                           capture_output=True, text=True).stdout
+    print("FOREGROUND_NUSUK", PKG in focus)
+    if PKG in focus:
+        break
+shot("01_home_or_privacy")
 xml = dump()
 for w in ("موافق ومتابعة", "موافق", "قبول", "أوافق"):
     if tap_text(xml, w):
@@ -62,3 +70,4 @@ print("FATAL_COUNT", log.count("FATAL EXCEPTION"))
 open("proof/logcat.txt", "w").write(log[-200000:])
 if not ok:
     print("PREMIUM_ENTRY_TAP_FAILED")
+    sys.exit(1)
