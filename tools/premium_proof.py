@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Release emulator proof for the Nusuk premium package preview."""
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+PKG = "com.roidnet.nusuk.hajj.omra"
+os.makedirs("proof", exist_ok=True)
+def sh(*a, check=False):
+    r = subprocess.run(a, capture_output=True, text=True)
+    print("$", " ".join(a), "->", r.returncode)
+    if r.stdout.strip(): print(r.stdout.strip()[-300:])
+    if check and r.returncode: sys.exit(r.returncode)
+    return r
+def shot(n):
+    with open(f"proof/{n}.png", "wb") as f:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f)
+    print("SHOT", n, os.path.getsize(f"proof/{n}.png"))
+def dump():
+    sh("adb", "shell", "uiautomator", "dump", "/sdcard/window_dump.xml")
+    return subprocess.run(["adb", "exec-out", "cat", "/sdcard/window_dump.xml"],
+                          capture_output=True, text=True).stdout
+def tap_text(xml, needle):
+    try: root = ET.fromstring(xml)
+    except Exception: return False
+    for node in root.iter("node"):
+        if needle in (node.get("text") or "") or needle in (node.get("content-desc") or ""):
+            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+            if m:
+                x = (int(m.group(1)) + int(m.group(3))) // 2
+                y = (int(m.group(2)) + int(m.group(4))) // 2
+                print("TAP", needle, x, y)
+                sh("adb", "shell", "input", "tap", str(x), str(y))
+                return True
+    print("TEXT_NOT_FOUND", needle)
+    return False
+
+sh("adb", "install", "-r", "app-release.apk", check=True)
+sh("adb", "shell", "pm", "clear", PKG)
+sh("adb", "shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+time.sleep(10); shot("01_home_or_privacy")
+xml = dump()
+for w in ("موافق ومتابعة", "موافق", "قبول", "أوافق"):
+    if tap_text(xml, w):
+        time.sleep(6); break
+shot("02_home")
+xml = dump()
+print("PREMIUM_ENTRY_VISIBLE", "باقة نسك" in xml)
+if "باقة نسك" not in xml:
+    sh("adb", "shell", "input", "swipe", "540", "1400", "540", "700", "400")
+    time.sleep(3); shot("03_home_scrolled"); xml = dump()
+    print("PREMIUM_ENTRY_AFTER_SCROLL", "باقة نسك" in xml)
+ok = tap_text(xml, "باقة نسك لعمرتك")
+time.sleep(6); shot("04_premium_preview")
+xml = dump()
+print("PREVIEW_VALUE_VISIBLE", "عمرتك منظمة" in xml or "خطة أيامك" in xml)
+for i in range(3):
+    sh("adb", "shell", "input", "swipe", "540", "1600", "540", "600", "400")
+    time.sleep(3); shot(f"05_premium_scroll_{i}")
+xml = dump()
+print("QR_OR_DUA_VISIBLE", "بطاقة أمان" in xml or "سجل دعاء" in xml or "شهادة" in xml)
+log = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True).stdout
+print("FATAL_COUNT", log.count("FATAL EXCEPTION"))
+open("proof/logcat.txt", "w").write(log[-200000:])
+if not ok:
+    print("PREMIUM_ENTRY_TAP_FAILED")

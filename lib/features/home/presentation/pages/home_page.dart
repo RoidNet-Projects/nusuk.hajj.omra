@@ -174,6 +174,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                         SizedBox(height: 10),
                         CategoriesGrid(),
                         SizedBox(height: 16),
+                        _PremiumEntry(),
+                        SizedBox(height: 16),
                         sliderAsync.when(
                           data: (items) => items.isEmpty
                               ? const SizedBox.shrink()
@@ -194,8 +196,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                         SizedBox(height: 16),
                         _RewardedDuaEntry(),
                         SizedBox(height: 16),
-                        _RemoveAdsEntry(),
-                        SizedBox(height: 16),
+
                         AffiliateServicesBlock(),
                         SizedBox(height: 16),
                         CurrencyExchangeBlock(),
@@ -214,36 +215,6 @@ class _HomePageState extends ConsumerState<HomePage> {
 }
 
 
-/// Calm remove-ads entry on the home screen. Hidden for owners.
-class _RemoveAdsEntry extends StatelessWidget {
-  const _RemoveAdsEntry();
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: PurchaseService.adsRemoved,
-      builder: (context, owned, _) {
-        if (owned) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Card(
-            child: ListTile(
-              leading: const Icon(Icons.block_rounded,
-                  color: AppColors.primary),
-              title: const Text(
-                'إزالة الإعلانات مدى الحياة',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: const Text('دفعة واحدة، وكل المحتوى يبقى مفتوحًا للجميع'),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-              onTap: () => context.push(AppRoutes.removeAds),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
 
 
 /// Opt-in rewarded entry: watching a short ad opens a bonus dua.
@@ -300,6 +271,67 @@ class _RewardedDuaEntry extends StatelessWidget {
               subtitle: const Text('اختياري تمامًا، وكل المحتوى مفتوح للجميع'),
               trailing: const Icon(Icons.arrow_forward_ios, size: 14),
               onTap: () => _tap(context),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+
+/// Premium package entry: personal plan, safety QR card, dua registry,
+/// important photos and certificate. Owners open their package;
+/// everyone else sees the value preview first.
+class _PremiumEntry extends StatelessWidget {
+  const _PremiumEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: PurchaseService.adsRemoved,
+      builder: (context, owned, _) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: InkWell(
+            onTap: () => context.push(AppRoutes.premium),
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: AppColors.greenGradient,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.secondary, width: 1.5),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.mosque_rounded, size: 44, color: Colors.white),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          owned ? 'باقة نسك لعمرتي' : 'باقة نسك لعمرتك',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          owned
+                              ? 'خطتي وبطاقة الأمان وسجل الدعاء وشهادتي'
+                              : 'خطة شخصية وبطاقة أمان وسجل دعاء وشهادة باسمك',
+                          style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.4),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 20),
+                ],
+              ),
             ),
           ),
         );

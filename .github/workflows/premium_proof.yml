@@ -1,0 +1,81 @@
+name: Nusuk premium package proof and Telegram APK
+on:
+  workflow_dispatch:
+    inputs:
+      send_telegram:
+        description: Send APK to Telegram after proof
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Signing
+        run: |
+          echo "storePassword=${{ secrets.KEYSTORE_STORE_PASSWORD }}" > android/key.properties
+          echo "keyPassword=${{ secrets.KEYSTORE_KEY_PASSWORD }}" >> android/key.properties
+          echo "keyAlias=${{ secrets.KEYSTORE_KEY_ALIAS }}" >> android/key.properties
+          echo "storeFile=upload-key.jks" >> android/key.properties
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-key.jks
+          sed -i '/org.gradle.java.home/d' android/gradle.properties || true
+      - name: Analyze, guard tests, release APK
+        run: |
+          flutter pub get
+          flutter analyze lib/features/premium/presentation/pages/premium_package_page.dart lib/features/home/presentation/pages/home_page.dart lib/core/config/app_routes.dart
+          flutter test test/premium_package_guard_test.dart test/remove_ads_guard_test.dart test/admob_policy_guard_test.dart
+          flutter build apk --release --target-platform android-arm64,android-x64 --no-pub
+          cp build/app/outputs/flutter-apk/app-release.apk app-release.apk
+          ls -lh app-release.apk
+      - name: Icon and version inside APK
+        run: |
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $AAPT dump badging app-release.apk | grep -E "package:|application-label|icon" | head -5
+      - name: Free disk and enable KVM
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL /usr/local/.ghcup || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator proof
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          ram-size: 4096M
+          heap-size: 576M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          arch: x86_64
+          profile: Nexus 6
+          script: python3 tools/premium_proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: premium-proof
+          path: |
+            proof/
+            app-release.apk
+          retention-days: 7
+      - name: Send APK to Telegram, delete old, verify one
+        if: ${{ inputs.send_telegram }}
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_APP_TAG: nusuk.hajj.omra
+        run: |
+          pip install --quiet telethon
+          python .github/scripts/send_to_telegram.py app-release.apk "nusuk.hajj.omra v2.0.9+1061 باقة نسك لعمرتك: خطة وبطاقة أمان وسجل دعاء وصور مهمة وشهادة — Muse"
