@@ -571,7 +571,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     return Column(
       children: [
         SizedBox(
-          height: 92,
+          height: 104,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.all(12),
@@ -583,7 +583,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                 onTap: () => setState(() => _section = i),
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
-                  width: 104,
+                  width: 116,
                   decoration: BoxDecoration(
                     color: selected ? AppColors.primary : Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -600,8 +600,10 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                       const SizedBox(height: 5),
                       Text(
                         sections[i].$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: selected ? Colors.white : AppColors.textPrimary,
                         ),
