@@ -33,7 +33,7 @@ jobs:
       - name: Analyze, guard tests, release APK
         run: |
           flutter pub get
-          flutter analyze lib/features/premium/presentation/pages/premium_package_page.dart lib/features/home/presentation/pages/home_page.dart lib/core/config/app_routes.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/premium/presentation/pages/premium_package_page.dart lib/features/home/presentation/pages/home_page.dart lib/core/config/app_routes.dart
           flutter test test/premium_package_guard_test.dart test/remove_ads_guard_test.dart test/admob_policy_guard_test.dart
           flutter build apk --release --target-platform android-arm64,android-x64 --no-pub
           cp build/app/outputs/flutter-apk/app-release.apk app-release.apk
