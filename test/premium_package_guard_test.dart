@@ -1,0 +1,66 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nusuk_hajj_omra/core/services/purchase_service.dart';
+import 'package:nusuk_hajj_omra/features/premium/presentation/pages/premium_package_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  test('premium package keeps value preview and all sections', () {
+    final page = File(
+      'lib/features/premium/presentation/pages/premium_package_page.dart',
+    ).readAsStringSync();
+    for (final text in [
+      'خطة أيامك جاهزة',
+      'بطاقة أمان إذا ضعت',
+      'سجل دعاء أحبابك',
+      'صورك المهمة في مكان واحد',
+      'شهادة عمرة باسمك',
+      'قائمة تجهيز لا تنسى شيئا',
+      'بلا إعلانات نهائيا',
+      'مرة واحدة مدى الحياة',
+      'معلوماتك تبقى في هاتفك فقط',
+      'QrImageView',
+      'ImagePicker',
+    ]) {
+      expect(page, contains(text), reason: text);
+    }
+    // No ads are added inside the premium package.
+    expect(page, isNot(contains('BannerAdBlock')));
+    expect(page, isNot(contains('NativeAdBlock')));
+  });
+
+  test('home entry opens the premium package', () {
+    final home = File(
+      'lib/features/home/presentation/pages/home_page.dart',
+    ).readAsStringSync();
+    expect(home, contains('_PremiumEntry()'));
+    expect(home, contains('AppRoutes.premium'));
+  });
+
+  testWidgets('owner sees all six package sections', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    PurchaseService.adsRemoved.value = true;
+    addTearDown(() => PurchaseService.adsRemoved.value = false);
+    await tester.pumpWidget(
+      const MaterialApp(home: PremiumPackagePage()),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    for (final text in ['خطتي', 'بطاقة الأمان', 'سجل الدعاء']) {
+      expect(find.text(text), findsWidgets, reason: text);
+    }
+    expect(find.text('خطتي الشخصية'), findsOneWidget);
+  });
+
+  testWidgets('non-owner sees value preview before paying', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    PurchaseService.adsRemoved.value = false;
+    await tester.pumpWidget(
+      const MaterialApp(home: PremiumPackagePage()),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('عمرتك منظمة من أول يوم لآخر يوم'), findsOneWidget);
+    expect(find.text('خطة أيامك جاهزة'), findsOneWidget);
+  });
+}

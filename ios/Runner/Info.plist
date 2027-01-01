@@ -232,5 +232,7 @@
 				<string>3qcr597p9d.skadnetwork</string>
 			</dict>
 		</array>
-	</dict>
+		<key>NSPhotoLibraryUsageDescription</key>
+	<string>اختر صورة الفندق أو التذكرة لحفظها في صورك المهمة داخل التطبيق</string>
+</dict>
 </plist>
