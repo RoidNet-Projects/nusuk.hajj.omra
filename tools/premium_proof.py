@@ -113,10 +113,11 @@ print("DEMO_SCHEDULE_VISIBLE", "طيران الذهاب" in xml or "أرقامي
 tap_card("بطاقة الأمان"); time.sleep(4); shot("10_demo_qr")
 xml = dump(); print("DEMO_OUTPUTS_VISIBLE", "بطاقة الأمان" in xml)
 # Rounds counter (competitor feature): back home, open, tap rounds.
-for _ in range(3):
-    sh("adb", "shell", "input", "keyevent", "4"); time.sleep(2)
+sh("adb", "shell", "am", "force-stop", PKG); time.sleep(2)
+sh("adb", "shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(8)
 xml = dump()
-if "عداد الطواف والسعي" not in xml:
+for _ in range(8):
+    if "عداد الطواف والسعي" in xml: break
     sh("adb", "shell", "input", "swipe", "540", "1500", "540", "600", "350"); time.sleep(2); xml = dump()
 print("COUNTER_ENTRY_VISIBLE", "عداد الطواف والسعي" in xml)
 if tap_text(xml, "عداد الطواف والسعي"):
