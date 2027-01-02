@@ -12,11 +12,11 @@ void main() {
       'lib/features/premium/presentation/pages/premium_package_page.dart',
     ).readAsStringSync();
     for (final text in [
-      'خطة أيامك جاهزة',
+      'خطة أيامك جاهزة بالتفصيل',
       'بطاقة أمان إذا ضعت',
-      'سجل دعاء أحبابك',
+      'سجل دعاء أحبابك برابط',
       'صورك المهمة في مكان واحد',
-      'شهادة حج وعمرة باسمك',
+      'شهادة حج وعمرة باسمك وصورتك',
       'قائمة تجهيز لا تنسى شيئا',
       'بلا إعلانات نهائيا',
       'مرة واحدة مدى الحياة',
@@ -30,6 +30,16 @@ void main() {
       'تصميم مكة',
       'تصميم المدينة',
       'ImagePicker',
+      'عدّاد الطواف والسعي',
+      'عبارات تنفعني إذا ضعت أو تعبت',
+      'مصاريف رحلتي',
+      'أرسل رابط طلب الدعاء',
+      'duaFormUrl',
+      '_copyPhoto',
+      'InteractiveViewer',
+      'أضف صورتي',
+      'اضغط الشهادة لتفتح بملء الشاشة',
+      'خطتي الشخصية المفصلة',
     ]) {
       expect(page, contains(text), reason: text);
     }
@@ -57,7 +67,7 @@ void main() {
     for (final text in ['خطتي', 'بطاقة الأمان', 'سجل الدعاء']) {
       expect(find.text(text), findsWidgets, reason: text);
     }
-    expect(find.text('خطتي الشخصية'), findsOneWidget);
+    expect(find.text('خطتي الشخصية المفصلة'), findsOneWidget);
   });
 
   testWidgets('non-owner sees value preview before paying', (tester) async {
@@ -69,7 +79,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('عمرتك منظمة من أول يوم لآخر يوم'), findsOneWidget);
     expect(find.text('أنا ذاهب إلى'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('خطة أيامك جاهزة'), 300);
-    expect(find.text('خطة أيامك جاهزة'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('خطة أيامك جاهزة بالتفصيل'), 300);
+    expect(find.text('خطة أيامك جاهزة بالتفصيل'), findsOneWidget);
   });
 }

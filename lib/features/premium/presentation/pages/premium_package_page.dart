@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,7 +23,10 @@ import '../../../../core/theme/app_colors.dart';
 /// checklist, and removes ads. All personal data stays on the device.
 /// Religious content in the app is untouched and stays open to all.
 class PremiumPackagePage extends StatefulWidget {
-  const PremiumPackagePage({super.key});
+  const PremiumPackagePage({super.key, this.initialSection = 0, this.importData});
+
+  final int initialSection;
+  final String? importData;
 
   @override
   State<PremiumPackagePage> createState() => _PremiumPackagePageState();
@@ -32,6 +37,9 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   static const _duasKey = 'premium_duas_v1';
   static const _photosKey = 'premium_photos_v1';
   static const _checklistKey = 'premium_checklist_v1';
+  static const _planDoneKey = 'premium_plan_done_v1';
+  static const _expensesKey = 'premium_expenses_v1';
+  static const duaFormUrl = 'https://roidnet-projects.github.io/nusuk.hajj.omra/dua.html';
 
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -41,12 +49,25 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   final _health = TextEditingController();
   final _duaName = TextEditingController();
   final _duaText = TextEditingController();
+  final _importDua = TextEditingController();
+  final _expenseLabel = TextEditingController();
+  final _expenseAmount = TextEditingController();
   final _certificateKey = GlobalKey();
 
   bool _isHajj = false;
+  bool _madinahFirst = false;
+  bool _includePhoneInDuaLink = true;
   int _makkahDays = 5;
   int _madinahDays = 2;
+  int _pace = 1; // 0 calm, 1 balanced, 2 active
+  int _mobility = 0; // 0 easy, 1 elderly, 2 wheelchair
+  int _tawaf = 0;
+  int _sai = 0;
   int _section = 0;
+  DateTime? _startDate;
+  DateTime? _certificateDate;
+  String? _certificatePhotoPath;
+  String _duaCode = '';
   bool _loaded = false;
   bool _busy = false;
   bool _demo = false;
@@ -55,7 +76,9 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   Package? _package;
   List<Map<String, dynamic>> _duas = [];
   List<Map<String, dynamic>> _photos = [];
+  List<Map<String, dynamic>> _expenses = [];
   Set<String> _checked = {};
+  Set<String> _planDone = {};
 
   static const _checklistItems = <String>[
     'جواز السفر والتأشيرة',
@@ -70,11 +93,24 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     'نقود وبطاقة بنكية',
     'صورة من المستندات في الهاتف',
     'رقم المرافق محفوظ في الهاتف',
+    'نسخة ورقية من الحجز والفندق',
+    'بطاقة الأمان مطبوعة أو خلفية للهاتف',
+    'أدوية في حقيبة اليد لا الشحن',
+    'ملابس مريحة وحذاء مشي مجرب',
+    'جوارب إضافية وملابس داخلية',
+    'مقص صغير للتحلل في الحقيبة المشحونة',
+    'أكياس صغيرة للملابس والأغراض',
+    'محول كهرباء مناسب للسعودية',
+    'شريحة اتصال أو باقة إنترنت',
+    'مبلغ صغير نقدا بالريال',
+    'هدايا خفيفة لا تثقل الحقيبة',
+    'نقطة لقاء مع المرافق إذا افترقنا',
   ];
 
   @override
   void initState() {
     super.initState();
+    _section = widget.initialSection.clamp(0, 5);
     _load();
   }
 
@@ -82,7 +118,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   void dispose() {
     for (final c in [
       _name, _phone, _companion, _companionPhone, _hotel, _health,
-      _duaName, _duaText,
+      _duaName, _duaText, _importDua, _expenseLabel, _expenseAmount,
     ]) {
       c.dispose();
     }
@@ -101,18 +137,39 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       _hotel.text = p['hotel'] ?? '';
       _health.text = p['health'] ?? '';
       _isHajj = p['isHajj'] ?? false;
+      _madinahFirst = p['madinahFirst'] ?? false;
+      _includePhoneInDuaLink = p['includePhoneInDuaLink'] ?? true;
       _makkahDays = p['makkahDays'] ?? 5;
       _madinahDays = p['madinahDays'] ?? 2;
+      _pace = p['pace'] ?? 1;
+      _mobility = p['mobility'] ?? 0;
+      _tawaf = p['tawaf'] ?? 0;
+      _sai = p['sai'] ?? 0;
+      _duaCode = p['duaCode'] ?? '';
+      _certificatePhotoPath = p['certificatePhotoPath'];
+      _startDate = DateTime.tryParse(p['startDate'] ?? '');
+      _certificateDate = DateTime.tryParse(p['certificateDate'] ?? '');
     }
     _duas = _decodeList(prefs.getString(_duasKey));
     _photos = _decodeList(prefs.getString(_photosKey));
     _checked = (prefs.getStringList(_checklistKey) ?? []).toSet();
+    _planDone = (prefs.getStringList(_planDoneKey) ?? []).toSet();
+    _expenses = _decodeList(prefs.getString(_expensesKey));
+    if (_duaCode.isEmpty) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      final random = Random.secure();
+      _duaCode = List.generate(10, (_) => chars[random.nextInt(chars.length)]).join();
+    }
     final package = await PurchaseService.loadRemoveAdsPackage();
+    if (!mounted) return;
     if (!mounted) return;
     setState(() {
       _package = package;
       _loaded = true;
     });
+    if (widget.importData != null && widget.importData!.isNotEmpty) {
+      await _importDuaData(widget.importData!);
+    }
   }
 
   List<Map<String, dynamic>> _decodeList(String? raw) {
@@ -134,8 +191,18 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         'hotel': _hotel.text.trim(),
         'health': _health.text.trim(),
         'isHajj': _isHajj,
+        'madinahFirst': _madinahFirst,
+        'includePhoneInDuaLink': _includePhoneInDuaLink,
         'makkahDays': _makkahDays,
         'madinahDays': _madinahDays,
+        'pace': _pace,
+        'mobility': _mobility,
+        'tawaf': _tawaf,
+        'sai': _sai,
+        'duaCode': _duaCode,
+        'certificatePhotoPath': _certificatePhotoPath,
+        'startDate': _startDate?.toIso8601String(),
+        'certificateDate': _certificateDate?.toIso8601String(),
       }),
     );
     if (mounted) _message('تم حفظ معلوماتك في هاتفك فقط');
@@ -235,9 +302,10 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         const SizedBox(height: 16),
         _valueCard(
           Icons.calendar_month_rounded,
-          'خطة أيامك جاهزة',
-          'مثال: 5 أيام في مكة ويومان في المدينة. كل يوم تعرف '
-              'ماذا تفعل الآن، بلا حيرة وبلا إنترنت.',
+          'خطة أيامك جاهزة بالتفصيل',
+          'مثال: 5 أيام في مكة ويومان في المدينة. كل يوم مرتب '
+              'صباحا وظهرا ومساء، مع راحة وصلاة ودعاء وتنقل، '
+              'وعلامة على ما أنجزته، وبلا إنترنت.',
           _samplePlan(),
         ),
         _valueCard(
@@ -249,29 +317,31 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         ),
         _valueCard(
           Icons.favorite_rounded,
-          'سجل دعاء أحبابك',
-          'شارك طلب الدعاء مع أهلك، واجمع أدعيتهم مرتبة، '
-              'واقرأها واحدا واحدا في الحرم وعلم على ما قرأته.',
+          'سجل دعاء أحبابك برابط',
+          'أرسل رابطا لأهلك، يكتبون اسمهم ودعاءهم، ويصلك '
+              'رابط يضيفه إلى سجلك مرتبا. اقرأه واحدا واحدا '
+              'في الحرم وعلم على ما قرأته.',
           _sampleDuas(),
         ),
         _valueCard(
           Icons.photo_library_rounded,
           'صورك المهمة في مكان واحد',
-          'صورة الفندق وجواز السفر والتذكرة ورمز الحجز، '
-              'تصل إليها بضغطة واحدة حتى بلا إنترنت.',
+          'صورة الفندق وجواز السفر والتذكرة ورمز الحجز. '
+              'تنسخ داخل التطبيق، وتفتح بملء الشاشة مع تكبير، '
+              'حتى بلا إنترنت.',
           _samplePhotos(),
         ),
         _valueCard(
           Icons.workspace_premium_rounded,
-          'شهادة حج وعمرة باسمك',
-          'تصميم جميل باسمك وتاريخ رحلتك، تشاركه مع أهلك '
-              'في واتساب والحالات.',
+          'شهادة حج وعمرة باسمك وصورتك',
+          'تصميمان فاخران باسمك وصورتك إن أحببت وتاريخ رحلتك. '
+              'افتحها بملء الشاشة وشاركها مع أهلك في واتساب والحالات.',
           _sampleCertificate(),
         ),
         _valueCard(
           Icons.checklist_rounded,
           'قائمة تجهيز لا تنسى شيئا',
-          '12 شيئا مهما قبل السفر، تعلم عليها واحدا واحدا '
+          '24 شيئا مهما قبل السفر، تعلم عليها واحدا واحدا '
               'حتى تجهز حقيبتك باطمئنان.',
           null,
         ),
@@ -358,7 +428,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'خطة وبطاقة أمان وسجل دعاء وشهادة باسمك.',
+                  'خطة مفصلة لكل يوم، وبطاقة أمان، وسجل دعاء برابط، وشهادة باسمك وصورتك.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white, fontSize: 18, height: 1.5),
                 ),
@@ -420,7 +490,14 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         {'name': 'جارتي أم سارة', 'text': 'ادع لابني بالنجاح', 'done': false},
       ];
     }
-    setState(() { _demo = true; _section = 4; });
+    _startDate ??= DateTime.now();
+    if (_expenses.isEmpty) {
+      _expenses = [
+        {'label': 'نقل من المطار', 'amount': 120},
+        {'label': 'طعام اليوم الأول', 'amount': 65},
+      ];
+    }
+    setState(() { _demo = true; _section = 0; });
   }
 
   Widget _valueCard(IconData icon, String title, String body, Widget? sample) {
@@ -462,21 +539,18 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
 
   Widget _samplePlan() {
     if (_isHajj) {
-      return Column(
-        children: [
-          _dayRow('يوم التروية', 'الذهاب إلى منى والمبيت فيها بهدوء'),
-          _dayRow('يوم عرفة', 'الوقوف بعرفة والدعاء حتى الغروب'),
-          _dayRow('أيام التشريق', 'رمي الجمرات في منى، ثم طواف الوداع'),
-        ],
-      );
+      return Column(children: [
+        _dayRow('يوم التروية', 'منى بهدوء، صلاة وراحة وتجهيز ماء ودواء'),
+        _dayRow('يوم عرفة', 'دعاء حتى الغروب، ثم مزدلفة وجمع الحصى'),
+        _dayRow('يوم النحر', 'الجمرة ثم الحلق وطواف الإفاضة والسعي'),
+        _dayRow('أيام التشريق', 'المبيت بمنى والرمي بعد الزوال، ثم طواف الوداع'),
+      ]);
     }
-    return Column(
-      children: [
-        _dayRow('اليوم 1 - مكة', 'الوصول والراحة ثم العمرة بهدوء'),
-        _dayRow('اليوم 2 - مكة', 'صلاة الفجر في الحرم وطواف خفيف'),
-        _dayRow('اليوم 6 - المدينة', 'الصلاة في المسجد النبوي وزيارة الروضة'),
-      ],
-    );
+    return Column(children: [
+      _dayRow('اليوم 1 - مكة', 'الوصول والراحة، ثم العمرة خطوة خطوة بعدّاد الطواف والسعي'),
+      _dayRow('اليوم 2 - مكة', 'الفجر في الحرم، راحة، دعاء الأحباب، والمغرب والعشاء بلا عجلة'),
+      _dayRow('اليوم 6 - المدينة', 'الصلاة في المسجد النبوي، فحص موعد الروضة، وزيارة هادئة'),
+    ]);
   }
 
   Widget _dayRow(String day, String task) {
@@ -536,35 +610,39 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   Widget _samplePhotos() {
-    const labels = ['الفندق', 'جواز السفر', 'التذكرة', 'رمز الحجز'];
-    const icons = [
-      Icons.hotel_rounded, Icons.badge_rounded,
-      Icons.flight_rounded, Icons.qr_code_rounded,
+    const items = [
+      ('الفندق', 'assets/premium/hero_makkah.webp'),
+      ('الشهادة', 'assets/premium/certificate_makkah.webp'),
+      ('المدينة', 'assets/premium/certificate_madinah.webp'),
+      ('مكة', 'assets/premium/hero_makkah.webp'),
     ];
-    return GridView.count(
-      crossAxisCount: 4,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      children: [
-        for (var i = 0; i < labels.length; i++)
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
+    return Column(children: [
+      GridView.count(
+        crossAxisCount: 4, shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 8, crossAxisSpacing: 8,
+        children: [
+          for (final item in items)
+            InkWell(
+              onTap: () => _openPhoto(label: item.$1, assetPath: item.$2),
               borderRadius: BorderRadius.circular(14),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Stack(fit: StackFit.expand, children: [
+                  Image.asset(item.$2, fit: BoxFit.cover),
+                  Positioned(left: 0, right: 0, bottom: 0, child: Container(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Text(item.$1, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                  )),
+                ]),
+              ),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icons[i], size: 30, color: AppColors.primary),
-                const SizedBox(height: 4),
-                Text(labels[i], style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-              ],
-            ),
-          ),
-      ],
-    );
+        ],
+      ),
+      const SizedBox(height: 8),
+      const Text('اضغط أي صورة لتفتح بملء الشاشة. صورك أنت تنسخ داخل التطبيق ولا تضيع.', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.5)),
+    ]);
   }
 
   Widget _sampleCertificate() {
@@ -606,6 +684,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
             const SizedBox(height: 6),
             const Text('تقبل الله منا ومنكم صالح الأعمال', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 16, height: 1.4)),
           ])),
+          if (_certificatePhotoPath != null && File(_certificatePhotoPath!).existsSync())
+            Positioned(top: 28, left: 0, right: 0, child: Center(child: CircleAvatar(radius: 52, backgroundColor: const Color(0xFFF3D27A), child: CircleAvatar(radius: 48, backgroundImage: FileImage(File(_certificatePhotoPath!)))))),
           if (_demo) Positioned(top: 18, left: 18, child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7), decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(30)), child: const Text('معاينة', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)))),
         ]),
       ),
@@ -773,66 +853,309 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     );
   }
 
+  String _dateText(DateTime? date) => date == null
+      ? 'اختر تاريخ بدء الرحلة'
+      : '${date.day}/${date.month}/${date.year}';
+
+  Future<void> _pickDate({required bool certificate}) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: (certificate ? _certificateDate : _startDate) ?? now,
+      firstDate: DateTime(now.year - 2),
+      lastDate: DateTime(now.year + 3),
+    );
+    if (picked == null) return;
+    setState(() {
+      if (certificate) {
+        _certificateDate = picked;
+      } else {
+        _startDate = picked;
+      }
+    });
+    await _saveProfile();
+  }
+
+  Widget _choiceRow(String title, List<String> labels, int value, ValueChanged<int> onChanged) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (var i = 0; i < labels.length; i++)
+            ChoiceChip(
+              label: Text(labels[i], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              selected: value == i,
+              onSelected: (_) => onChanged(i),
+              selectedColor: AppColors.secondary,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+        ]),
+      ]),
+    );
+  }
+
+  List<String> _mobilityTasks() => switch (_mobility) {
+        1 => ['راحة بعد كل صلاة، ولا مشي طويل في الحر', 'دواء اليوم في جيبك، وماء معك دائما'],
+        2 => ['اسأل عن مدخل الكراسي المتحركة قبل التحرك', 'اتفق مع المرافق على نقطة لقاء واضحة'],
+        _ => ['امش بهدوء واترك وقتا إضافيا للزحام'],
+      };
+
+  List<String> _makkahTasks(int index, int total) {
+    if (index == 0 && !_isHajj) {
+      return [
+        'الوصول إلى الفندق والراحة قليلا قبل النزول',
+        'تأكد من الإحرام والنية والتلبية بهدوء',
+        'الطواف 7 أشواط بعدّاد الطواف في هذه الصفحة',
+        'صل ركعتين إن تيسر، واشرب ماء زمزم',
+        'السعي 7 أشواط بعدّاد السعي، ثم الحلق أو التقصير',
+        'عد إلى الفندق وارتح، ولا تجهد نفسك أول يوم',
+        ..._mobilityTasks(),
+      ];
+    }
+    final tasks = <String>[
+      'صلاة الفجر في الحرم إن استطعت، ثم أذكار الصباح',
+      'فطور وراحة في الفندق، وتجهيز ماء ودواء اليوم',
+      if (_pace == 0) 'طواف أو دعاء قصير في وقت أخف زحاما',
+      if (_pace == 1) 'طواف تطوع أو جلوس للدعاء وقراءة القرآن',
+      if (_pace == 2) 'طواف تطوع، ثم زيارة خفيفة قريبة إن كانت مناسبة لك',
+      'صلاة الظهر والعصر، واقرأ دعاءين من سجل أحبابك',
+      'قبل المغرب: وضوء وماء ونقطة لقاء مع المرافق',
+      'المغرب والعشاء في الحرم، ثم عشاء خفيف ونوم مبكر',
+      ..._mobilityTasks(),
+    ];
+    if (index == total - 1) {
+      tasks.addAll([
+        'تجهيز الحقائب ومراجعة جواز السفر والتذاكر',
+        'طواف الوداع قبل مغادرة مكة إن كان آخر يومك فيها',
+      ]);
+    }
+    return tasks;
+  }
+
+  List<String> _madinahTasks(int index, int total) {
+    final tasks = <String>[
+      if (index == 0) 'الوصول والراحة، ثم الصلاة في المسجد النبوي بهدوء',
+      if (index > 0) 'صلاة الفجر في المسجد النبوي وأذكار الصباح',
+      'تأكد من موعد الروضة الشريفة وتصريحك قبل الذهاب',
+      'زيارة السلام بأدب وبلا مزاحمة، وادع لنفسك وأحبابك',
+      if (_pace > 0) 'مسجد قباء أو زيارة قريبة إن تيسرت وبلا إجهاد',
+      'راحة ظهرا، وصلاة الظهر والعصر في المسجد النبوي',
+      'اقرأ دعاءين من سجل أحبابك قبل المغرب',
+      'المغرب والعشاء، ثم تجهيز أغراض الغد ونوم مبكر',
+      ..._mobilityTasks(),
+    ];
+    if (index == total - 1) {
+      tasks.addAll([
+        'مراجعة الحقائب والمستندات وموعد السفر',
+        'صلاة أخيرة ووداع هادئ قبل المغادرة',
+      ]);
+    }
+    return tasks;
+  }
+
+  List<(String, String, List<String>)> _planDays() {
+    final days = <(String, String, List<String>)>[];
+    void addCity(String city, int count) {
+      for (var i = 0; i < count; i++) {
+        final date = _startDate?.add(Duration(days: days.length));
+        final dateText = date == null ? '' : ' - ${date.day}/${date.month}';
+        days.add((
+          'اليوم ${days.length + 1} - $city$dateText',
+          city == 'مكة المكرمة' ? 'صلاة وطواف وراحة بلا عجلة' : 'صلاة وزيارة هادئة وراحة',
+          city == 'مكة المكرمة' ? _makkahTasks(i, count) : _madinahTasks(i, count),
+        ));
+      }
+    }
+
+    if (_isHajj) {
+      days.addAll([
+        ('قبل الحج - التجهيز', 'استعد بهدوء وراجع كل شيء', [
+          'راجع التصريح والجواز وحجز الفندق والنقل',
+          'جهز الإحرام والحزام والدواء والماء',
+          'اتفق مع المرافق على نقطة لقاء ورقم بديل',
+          'نم جيدا، فأيام الحج تحتاج قوة وصبرا',
+          ..._mobilityTasks(),
+        ]),
+        ('8 ذو الحجة - يوم التروية', 'منى والهدوء', [
+          'الإحرام بالحج والتلبية',
+          'الذهاب إلى منى مع الحملة أو المرافق',
+          'الصلاة قصرا في منى والمبيت فيها',
+          'ماء ودواء وشحن الهاتف قبل النوم',
+        ]),
+        ('9 ذو الحجة - يوم عرفة', 'أعظم يوم للدعاء', [
+          'الذهاب إلى عرفة بعد الشروق مع الحملة',
+          'الظهر والعصر جمعا وقصرا كما توجهك الحملة',
+          'الدعاء والذكر حتى غروب الشمس',
+          'بعد الغروب: الذهاب إلى مزدلفة والمبيت فيها',
+          'جمع الحصى وتجهيز ماء ودواء الليل',
+        ]),
+        ('10 ذو الحجة - يوم النحر', 'أعمال كثيرة، خذها خطوة خطوة', [
+          'رمي جمرة العقبة في وقتك المخصص',
+          'الهدي إن كان عليك، ثم الحلق أو التقصير',
+          'طواف الإفاضة والسعي بعدّادي الطواف والسعي',
+          'راحة كافية، ولا تزاحم إن كنت متعبا',
+          ..._mobilityTasks(),
+        ]),
+        ('11 و12 ذو الحجة - أيام التشريق', 'منى والرمي بعد الزوال', [
+          'المبيت في منى',
+          'رمي الجمرات الثلاث بعد الزوال في وقتك المخصص',
+          'ذكر ودعاء وراحة وماء كاف',
+          'إن تعجلت، غادر منى قبل غروب اليوم الثاني',
+        ]),
+        ('آخر يوم في مكة', 'الوداع والسفر', [
+          'مراجعة الحقائب والمستندات',
+          'طواف الوداع قبل مغادرة مكة',
+          'التأكد من موعد النقل والمطار',
+        ]),
+      ]);
+      addCity('المدينة المنورة', _madinahDays);
+      return days;
+    }
+    if (_madinahFirst) {
+      addCity('المدينة المنورة', _madinahDays);
+      addCity('مكة المكرمة', _makkahDays);
+    } else {
+      addCity('مكة المكرمة', _makkahDays);
+      addCity('المدينة المنورة', _madinahDays);
+    }
+    return days;
+  }
+
+  String _planShareText() {
+    final buffer = StringBuffer()
+      ..writeln('خطة $_journeyMine من باقة نسك')
+      ..writeln('الاسم: ${_name.text.trim()}')
+      ..writeln('البدء: ${_dateText(_startDate)}')
+      ..writeln('الفندق: ${_hotel.text.trim()}')
+      ..writeln('المرافق: ${_companion.text.trim()} ${_companionPhone.text.trim()}')
+      ..writeln('');
+    for (final day in _planDays()) {
+      buffer.writeln(day.$1);
+      for (final task in day.$3) {
+        buffer.writeln('- $task');
+      }
+      buffer.writeln('');
+    }
+    return buffer.toString();
+  }
+
+  Widget _counterCard(String title, int value, ValueChanged<int> onChanged) {
+    return Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(children: [
+            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            Text('$value من 7', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: AppColors.primary)),
+            const SizedBox(height: 8),
+            ElevatedButton(
+              onPressed: value >= 7 ? null : () => onChanged(value + 1),
+              style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(56), textStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              child: Text(value >= 7 ? 'اكتمل' : 'أتممت شوطا'),
+            ),
+            TextButton(onPressed: () => onChanged(0), child: const Text('ابدأ من جديد', style: TextStyle(fontSize: 16))),
+          ]),
+        ),
+      ),
+    );
+  }
+
   List<Widget> _planSection() {
-    final days = <Widget>[];
-    var day = 1;
-    for (var i = 0; i < _makkahDays; i++, day++) {
-      days.add(_dayRow(
-        'اليوم $day - مكة المكرمة',
-        i == 0
-            ? 'الوصول والراحة، ثم أداء العمرة بهدوء وبلا عجلة'
-            : i == _makkahDays - 1
-                ? 'طواف الوداع وتجهيز الحقائب'
-                : 'الصلاة في الحرم، وطواف خفيف، وراحة كافية',
-      ));
-    }
-    for (var i = 0; i < _madinahDays; i++, day++) {
-      days.add(_dayRow(
-        'اليوم $day - المدينة المنورة',
-        i == 0
-            ? 'الوصول والصلاة في المسجد النبوي'
-            : 'الصلاة في المسجد النبوي وزيارة الأماكن المباركة بهدوء',
-      ));
-    }
+    final days = _planDays();
+    final totalTasks = days.fold<int>(0, (sum, day) => sum + day.$3.length);
+    final doneTasks = days.expand((day) => day.$3.map((task) => '${day.$1}|$task')).where(_planDone.contains).length;
+    final todayIndex = _startDate == null
+        ? -1
+        : DateTime.now().difference(DateTime(_startDate!.year, _startDate!.month, _startDate!.day)).inDays;
     return [
-      _title('خطتي الشخصية'),
+      _title('خطتي الشخصية المفصلة'),
       _journeyChoice(),
       const SizedBox(height: 16),
       const Text(
-        'اكتب معلوماتك مرة واحدة، وستعمل خطتك وبطاقة الأمان وشهادتك. '
-        'كل شيء يبقى في هاتفك فقط.',
+        'أجب مرة واحدة، وستحصل على خطة كل يوم صباحا وظهرا ومساء، '
+        'مع عدّاد طواف وسعي وعبارات طوارئ. كل شيء يبقى في هاتفك.',
         style: TextStyle(fontSize: 18, height: 1.6),
       ),
       const SizedBox(height: 16),
       _field(_name, 'اسمي الكامل', Icons.person_rounded),
       _field(_phone, 'رقم هاتفي', Icons.phone_rounded, keyboard: TextInputType.phone),
       _field(_companion, 'اسم المرافق', Icons.people_rounded),
-      _field(_companionPhone, 'رقم هاتف المرافق', Icons.phone_in_talk_rounded,
-          keyboard: TextInputType.phone),
+      _field(_companionPhone, 'رقم هاتف المرافق', Icons.phone_in_talk_rounded, keyboard: TextInputType.phone),
       _field(_hotel, 'اسم الفندق ومدينته', Icons.hotel_rounded),
       _field(_health, 'ملاحظة صحية مهمة (اختياري)', Icons.medical_information_rounded),
+      OutlinedButton.icon(
+        onPressed: () => _pickDate(certificate: false),
+        icon: const Icon(Icons.calendar_month_rounded, size: 28),
+        label: Text('تاريخ بدء الرحلة: ${_dateText(_startDate)}'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(62), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      ),
+      const SizedBox(height: 14),
+      if (!_isHajj) _choiceRow('أبدأ من', const ['مكة أولا', 'المدينة أولا'], _madinahFirst ? 1 : 0, (v) => setState(() => _madinahFirst = v == 1)),
+      _choiceRow('إيقاع أيامي', const ['هادئ', 'متوازن', 'نشيط'], _pace, (v) => setState(() => _pace = v)),
+      _choiceRow('المشي عندي', const ['سهل', 'كبير سن', 'كرسي متحرك'], _mobility, (v) => setState(() => _mobility = v)),
       _stepper('أيامي في مكة', _makkahDays, (v) => setState(() => _makkahDays = v)),
       _stepper('أيامي في المدينة', _madinahDays, (v) => setState(() => _madinahDays = v)),
       _bigButton('احفظ معلوماتي وخطتي', Icons.save_rounded, _saveProfile),
-      const SizedBox(height: 20),
-      _bigButton('شارك خطتي مع عائلتي', Icons.share_rounded, () {
-        SharePlus.instance.share(ShareParams(text: 'خطة $_journeyMine: $_makkahDays أيام في مكة المكرمة و$_madinahDays أيام في المدينة المنورة. الفندق: ${_hotel.text.trim()}. المرافق: ${_companion.text.trim()} ${_companionPhone.text.trim()}'));
+      const SizedBox(height: 12),
+      _bigButton('شارك خطتي كاملة مع عائلتي', Icons.share_rounded, () {
+        SharePlus.instance.share(ShareParams(text: _planShareText()));
       }),
       const SizedBox(height: 20),
-      if (_isHajj) ...[
-        _title('أيام الحج'),
-        _dayRow('8 ذو الحجة - يوم التروية', 'الذهاب إلى منى والمبيت فيها'),
-        _dayRow('9 ذو الحجة - يوم عرفة', 'الوقوف بعرفة والدعاء حتى الغروب، ثم المبيت بمزدلفة'),
-        _dayRow('10 ذو الحجة - يوم النحر', 'رمي جمرة العقبة، ثم طواف الإفاضة والسعي'),
-        _dayRow('11 و12 ذو الحجة', 'المبيت بمنى ورمي الجمرات بعد الزوال'),
-        _dayRow('آخر يوم في مكة', 'طواف الوداع قبل السفر'),
-        const SizedBox(height: 12),
-      ],
-      _title('أيامي مرتبة'),
-      if (days.isEmpty)
-        const Text('اختر عدد أيامك في مكة والمدينة لتظهر خطتك.',
-            style: TextStyle(fontSize: 18)),
-      ...days,
+      _title('عدّاد الطواف والسعي'),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _counterCard('الطواف', _tawaf, (v) async { setState(() => _tawaf = v); await _saveProfile(); }),
+        const SizedBox(width: 10),
+        _counterCard('السعي', _sai, (v) async { setState(() => _sai = v); await _saveProfile(); }),
+      ]),
+      const SizedBox(height: 16),
+      ExpansionTile(
+        title: const Text('عبارات تنفعني إذا ضعت أو تعبت', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: const [
+          ListTile(title: Text('أنا تائه، ساعدني من فضلك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)), subtitle: Text('I am lost. Please help me.', style: TextStyle(fontSize: 17))),
+          ListTile(title: Text('اتصل بمرافقي من فضلك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)), subtitle: Text('Please call my companion.', style: TextStyle(fontSize: 17))),
+          ListTile(title: Text('أحتاج كرسيا متحركا', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)), subtitle: Text('I need a wheelchair, please.', style: TextStyle(fontSize: 17))),
+          ListTile(title: Text('أشعر بتعب، أين أقرب مساعدة طبية؟', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)), subtitle: Text('I feel unwell. Where is medical help?', style: TextStyle(fontSize: 17))),
+          ListTile(title: Text('خذني إلى هذا الفندق من فضلك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)), subtitle: Text('Please take me to this hotel.', style: TextStyle(fontSize: 17))),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _title('أيامي مرتبة خطوة خطوة'),
+      Text('أنجزت $doneTasks من $totalTasks مهمة. اضغط أي يوم لفتحه، وعلم على ما فعلته.', style: const TextStyle(fontSize: 18, height: 1.5)),
+      const SizedBox(height: 10),
+      LinearProgressIndicator(value: totalTasks == 0 ? 0 : doneTasks / totalTasks, minHeight: 14, borderRadius: BorderRadius.circular(20), color: AppColors.primary, backgroundColor: AppColors.primary.withValues(alpha: 0.12)),
+      const SizedBox(height: 16),
+      if (days.isEmpty) const Text('اختر عدد أيامك في مكة والمدينة لتظهر خطتك.', style: TextStyle(fontSize: 18)),
+      for (var i = 0; i < days.length; i++)
+        Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: i == todayIndex ? AppColors.secondary : Colors.transparent, width: 2.5)),
+          child: ExpansionTile(
+            initiallyExpanded: i == todayIndex || (todayIndex < 0 && i == 0),
+            title: Text(i == todayIndex ? '${days[i].$1} - اليوم' : days[i].$1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, height: 1.4)),
+            subtitle: Text(days[i].$2, style: const TextStyle(fontSize: 16, height: 1.4)),
+            childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+            children: [
+              for (final task in days[i].$3)
+                CheckboxListTile(
+                  value: _planDone.contains('${days[i].$1}|$task'),
+                  onChanged: (value) async {
+                    setState(() {
+                      final key = '${days[i].$1}|$task';
+                      if (value == true) { _planDone.add(key); } else { _planDone.remove(key); }
+                    });
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setStringList(_planDoneKey, _planDone.toList());
+                  },
+                  title: Text(task, style: const TextStyle(fontSize: 18, height: 1.5)),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+            ],
+          ),
+        ),
     ];
   }
 
@@ -890,23 +1213,85 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     ];
   }
 
+  String get _duaLink {
+    final phone = _phone.text.replaceAll(RegExp(r'[^0-9+]'), '');
+    return Uri.parse(duaFormUrl).replace(queryParameters: {
+      'to': _name.text.trim().isEmpty ? 'صاحب الرحلة' : _name.text.trim(),
+      'journey': _isHajj ? 'hajj' : 'umrah',
+      'code': _duaCode,
+      if (_includePhoneInDuaLink && phone.isNotEmpty) 'phone': phone,
+    }).toString();
+  }
+
+  Future<void> _importDuaData(String raw) async {
+    try {
+      var value = raw.trim();
+      final uri = Uri.tryParse(value);
+      if (uri != null && uri.queryParameters['d'] != null) {
+        value = uri.queryParameters['d']!;
+      }
+      final decoded = utf8.decode(base64Url.decode(base64Url.normalize(value)));
+      final data = jsonDecode(decoded) as Map<String, dynamic>;
+      final name = (data['name'] ?? '').toString().trim();
+      final text = (data['text'] ?? '').toString().trim();
+      if (name.isEmpty || text.isEmpty) throw const FormatException('empty');
+      final exists = _duas.any((d) => d['name'] == name && d['text'] == text);
+      if (!exists) {
+        setState(() => _duas.insert(0, {'name': name, 'text': text, 'done': false}));
+        await _saveList(_duasKey, _duas);
+      }
+      if (mounted) {
+        setState(() => _section = 2);
+        _message(exists ? 'هذا الدعاء موجود في سجلك' : 'أضيف دعاء $name إلى سجلك');
+      }
+    } catch (_) {
+      if (mounted) _message('لم أفهم هذا الرابط. انسخه كاملا وحاول مرة أخرى');
+    }
+  }
+
   List<Widget> _duaSection() {
     final done = _duas.where((d) => d['done'] == true).length;
     return [
       _title('سجل دعاء أحبابي'),
       const Text(
-        'اطلب من أهلك أن يرسلوا لك ما يدعون به، واكتبه هنا مرتبا. '
-        'في الحرم اقرأه واحدا واحدا وعلم على ما قرأته.',
+        'أرسل الرابط لأهلك. يكتبون اسمهم ودعاءهم في صفحة بسيطة، '
+        'ثم يرسلون لك رابطا يضيف الدعاء هنا مرتبا. '
+        'لا يحتاجون إلى تثبيت التطبيق.',
         style: TextStyle(fontSize: 18, height: 1.6),
       ),
-      const SizedBox(height: 16),
-      _bigButton('اطلب الدعاء من أحبابي', Icons.share_rounded, () {
+      const SizedBox(height: 14),
+      SwitchListTile(
+        value: _includePhoneInDuaLink,
+        onChanged: (value) async {
+          setState(() => _includePhoneInDuaLink = value);
+          await _saveProfile();
+        },
+        title: const Text('ضع رقم هاتفي في الرابط ليرجع الدعاء إلي في واتساب', style: TextStyle(fontSize: 17, height: 1.5)),
+        subtitle: const Text('إذا أوقفته، يرسلون لك رابط الإضافة بأي طريقة.', style: TextStyle(fontSize: 15)),
+        contentPadding: EdgeInsets.zero,
+      ),
+      const SizedBox(height: 8),
+      _bigButton('أرسل رابط طلب الدعاء', Icons.link_rounded, () async {
+        await _saveProfile();
         SharePlus.instance.share(ShareParams(
-          text: 'السلام عليكم، أنا ذاهب إلى $_journey إن شاء الله. '
-              'اكتب لي هنا ما تريد أن أدعو لك به، وسأدعو لك في الحرم بإذن الله.',
+          text: 'السلام عليكم، أنا ذاهب إلى $_journey إن شاء الله.\n'
+              'اكتب اسمك وما تريد أن أدعو لك به من هذا الرابط:\n$_duaLink\n'
+              'وسأدعو لك في الحرم بإذن الله.',
         ));
       }),
+      const SizedBox(height: 12),
+      SelectableText(_duaLink, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: AppColors.primary, height: 1.5)),
       const SizedBox(height: 20),
+      _field(_importDua, 'الصق رابط دعاء وصل إليك', Icons.content_paste_rounded),
+      OutlinedButton.icon(
+        onPressed: () => _importDuaData(_importDua.text),
+        icon: const Icon(Icons.playlist_add_check_rounded, size: 28),
+        label: const Text('أضف الدعاء من الرابط'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(58), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      ),
+      const SizedBox(height: 24),
+      const Text('أو اكتب دعاء بنفسك:', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
       _field(_duaName, 'اسم صاحب الدعاء', Icons.person_rounded),
       _field(_duaText, 'ماذا أدعو له؟', Icons.favorite_rounded),
       _bigButton('أضف هذا الدعاء', Icons.add_rounded, () async {
@@ -915,11 +1300,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
           return;
         }
         setState(() {
-          _duas.add({
-            'name': _duaName.text.trim(),
-            'text': _duaText.text.trim(),
-            'done': false,
-          });
+          _duas.add({'name': _duaName.text.trim(), 'text': _duaText.text.trim(), 'done': false});
           _duaName.clear();
           _duaText.clear();
         });
@@ -927,10 +1308,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       }),
       const SizedBox(height: 20),
       if (_duas.isNotEmpty)
-        Text(
-          'دعوت لـ $done من ${_duas.length}',
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
+        Text('دعوت لـ $done من ${_duas.length}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
       for (var i = 0; i < _duas.length; i++)
         Card(
@@ -942,92 +1320,187 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                 setState(() => _duas[i]['done'] = _duas[i]['done'] != true);
                 await _saveList(_duasKey, _duas);
               },
-              icon: Icon(
-                _duas[i]['done'] == true
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                size: 38,
-                color: AppColors.primary,
+              icon: Icon(_duas[i]['done'] == true ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 38, color: AppColors.primary),
+            ),
+            title: Text(_duas[i]['name'] as String, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            subtitle: Text(_duas[i]['text'] as String, style: const TextStyle(fontSize: 18, height: 1.5)),
+            trailing: Wrap(children: [
+              IconButton(
+                tooltip: 'تعديل',
+                onPressed: () async {
+                  final name = TextEditingController(text: _duas[i]['name'] as String);
+                  final text = TextEditingController(text: _duas[i]['text'] as String);
+                  final saved = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('تعديل الدعاء'),
+                      content: Column(mainAxisSize: MainAxisSize.min, children: [
+                        TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
+                        const SizedBox(height: 12),
+                        TextField(controller: text, decoration: const InputDecoration(labelText: 'الدعاء'), maxLines: 3),
+                      ]),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+                        ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('حفظ')),
+                      ],
+                    ),
+                  );
+                  if (saved == true && name.text.trim().isNotEmpty && text.text.trim().isNotEmpty) {
+                    setState(() { _duas[i]['name'] = name.text.trim(); _duas[i]['text'] = text.text.trim(); });
+                    await _saveList(_duasKey, _duas);
+                  }
+                },
+                icon: const Icon(Icons.edit_rounded, size: 28),
               ),
-            ),
-            title: Text(
-              _duas[i]['name'] as String,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            subtitle: Text(
-              _duas[i]['text'] as String,
-              style: const TextStyle(fontSize: 18, height: 1.5),
-            ),
-            trailing: IconButton(
-              onPressed: () async {
-                setState(() => _duas.removeAt(i));
-                await _saveList(_duasKey, _duas);
-              },
-              icon: const Icon(Icons.delete_rounded, size: 30, color: AppColors.error),
-            ),
+              IconButton(
+                tooltip: 'حذف',
+                onPressed: () async {
+                  setState(() => _duas.removeAt(i));
+                  await _saveList(_duasKey, _duas);
+                },
+                icon: const Icon(Icons.delete_rounded, size: 30, color: AppColors.error),
+              ),
+            ]),
           ),
         ),
     ];
+  }
+
+  Future<String> _copyPhoto(String sourcePath, String folder) async {
+    final docs = await getApplicationDocumentsDirectory();
+    final dir = Directory('${docs.path}/$folder');
+    await dir.create(recursive: true);
+    final ext = sourcePath.contains('.') ? sourcePath.split('.').last.toLowerCase() : 'jpg';
+    final target = '${dir.path}/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await File(sourcePath).copy(target);
+    return target;
+  }
+
+  void _openPhoto({required String label, String? filePath, String? assetPath}) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(children: [
+          Positioned.fill(
+            child: InteractiveViewer(
+              minScale: 0.8,
+              maxScale: 5,
+              child: Center(
+                child: filePath != null
+                    ? Image.file(File(filePath), fit: BoxFit.contain)
+                    : Image.asset(assetPath!, fit: BoxFit.contain),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 36, left: 16, right: 16,
+            child: Row(children: [
+              Expanded(child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 36)),
+            ]),
+          ),
+          const Positioned(
+            left: 0, right: 0, bottom: 28,
+            child: Text('كبر الصورة بإصبعين', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 17)),
+          ),
+        ]),
+      ),
+    );
   }
 
   List<Widget> _photosSection() {
     return [
       _title('صوري المهمة'),
       const Text(
-        'احفظ صورة الفندق وجواز السفر والتذكرة ورمز الحجز هنا، '
-        'لتصل إليها بسرعة حتى بلا إنترنت. الصور تبقى في هاتفك.',
+        'احفظ صورة الفندق وجواز السفر والتذكرة ورمز الحجز هنا. '
+        'تنسخ داخل التطبيق حتى لا تضيع، واضغط أي صورة لتفتح '
+        'بملء الشاشة مع تكبير، حتى بلا إنترنت.',
         style: TextStyle(fontSize: 18, height: 1.6),
       ),
       const SizedBox(height: 16),
       _bigButton('أضف صورة مهمة', Icons.add_a_photo_rounded, _addPhoto),
       const SizedBox(height: 18),
+      if (_demo && _photos.isEmpty) ...[
+        const Text('مثال: اضغط الصورة لتفتح بملء الشاشة', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        _samplePhotos(),
+        const SizedBox(height: 18),
+      ],
       if (_photos.isEmpty)
-        const Text('لا صور بعد. اضغط الزر الأخضر وأضف أول صورة.',
-            style: TextStyle(fontSize: 18)),
+        const Text('لا صور بعد. اضغط الزر الأخضر وأضف أول صورة.', style: TextStyle(fontSize: 18)),
       for (var i = 0; i < _photos.length; i++)
         Card(
           margin: const EdgeInsets.only(bottom: 14),
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (File(_photos[i]['path'] as String).existsSync())
-                Image.file(
-                  File(_photos[i]['path'] as String),
-                  height: 220,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                )
-              else
-                const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('هذه الصورة لم تعد موجودة في الهاتف',
-                      style: TextStyle(fontSize: 17)),
-                ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _photos[i]['label'] as String,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () async {
-                        setState(() => _photos.removeAt(i));
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (File(_photos[i]['path'] as String).existsSync())
+              InkWell(
+                onTap: () => _openPhoto(label: _photos[i]['label'] as String, filePath: _photos[i]['path'] as String),
+                child: Stack(children: [
+                  Image.file(File(_photos[i]['path'] as String), height: 240, width: double.infinity, fit: BoxFit.cover),
+                  const Positioned(right: 12, bottom: 12, child: CircleAvatar(backgroundColor: Colors.black54, child: Icon(Icons.zoom_in_rounded, color: Colors.white))),
+                ]),
+              )
+            else
+              const Padding(padding: EdgeInsets.all(20), child: Text('هذه الصورة لم تعد موجودة. أضفها مرة أخرى من الزر الأخضر.', style: TextStyle(fontSize: 17))),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(_photos[i]['label'] as String, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  ElevatedButton.icon(
+                    onPressed: File(_photos[i]['path'] as String).existsSync()
+                        ? () => _openPhoto(label: _photos[i]['label'] as String, filePath: _photos[i]['path'] as String)
+                        : null,
+                    icon: const Icon(Icons.fullscreen_rounded),
+                    label: const Text('افتح الصورة'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final controller = TextEditingController(text: _photos[i]['label'] as String);
+                      final saved = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('اسم الصورة'),
+                          content: TextField(controller: controller, autofocus: true),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+                            ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('حفظ')),
+                          ],
+                        ),
+                      );
+                      if (saved == true && controller.text.trim().isNotEmpty) {
+                        setState(() => _photos[i]['label'] = controller.text.trim());
                         await _saveList(_photosKey, _photos);
-                      },
-                      icon: const Icon(Icons.delete_rounded, color: AppColors.error),
-                      label: const Text('حذف', style: TextStyle(fontSize: 18, color: AppColors.error)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+                      }
+                    },
+                    icon: const Icon(Icons.edit_rounded),
+                    label: const Text('تعديل الاسم'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: File(_photos[i]['path'] as String).existsSync()
+                        ? () => SharePlus.instance.share(ShareParams(files: [XFile(_photos[i]['path'] as String)], text: _photos[i]['label'] as String))
+                        : null,
+                    icon: const Icon(Icons.share_rounded),
+                    label: const Text('مشاركة'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final path = _photos[i]['path'] as String;
+                      setState(() => _photos.removeAt(i));
+                      await _saveList(_photosKey, _photos);
+                      try { await File(path).delete(); } catch (_) {}
+                    },
+                    icon: const Icon(Icons.delete_rounded, color: AppColors.error),
+                    label: const Text('حذف', style: TextStyle(color: AppColors.error)),
+                  ),
+                ]),
+              ]),
+            ),
+          ]),
         ),
     ];
   }
@@ -1038,43 +1511,97 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       builder: (context) => SimpleDialog(
         title: const Text('ما هذه الصورة؟', style: TextStyle(fontSize: 22)),
         children: [
-          for (final option in ['الفندق', 'جواز السفر', 'التذكرة', 'رمز الحجز', 'صورة أخرى'])
+          for (final option in ['الفندق', 'جواز السفر', 'التذكرة', 'رمز الحجز', 'بطاقة الأمان', 'صورة أخرى'])
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, option),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(option, style: const TextStyle(fontSize: 20)),
-              ),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(option, style: const TextStyle(fontSize: 20))),
             ),
         ],
       ),
     );
     if (label == null || !mounted) return;
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 92);
     if (picked == null || !mounted) return;
-    setState(() => _photos.add({'label': label, 'path': picked.path}));
-    await _saveList(_photosKey, _photos);
+    try {
+      final copied = await _copyPhoto(picked.path, 'premium_photos');
+      setState(() => _photos.insert(0, {'label': label, 'path': copied}));
+      await _saveList(_photosKey, _photos);
+      _message('حفظت الصورة داخل التطبيق. اضغطها لتفتح بملء الشاشة');
+    } catch (_) {
+      if (mounted) _message('لم تحفظ الصورة. حاول مرة أخرى');
+    }
   }
 
   List<Widget> _certificateSection() {
-    final now = DateTime.now();
-    final date = '${now.day}/${now.month}/${now.year}';
+    final date = _dateText(_certificateDate ?? DateTime.now());
     return [
       _title('شهادة $_journeyMine'),
       const Text(
-        'شاركها مع أهلك بعد رحلتك. اكتب اسمك في قسم خطتي ليظهر هنا.',
+        'اكتب اسمك، واختر صورتك إن أحببت، ثم افتح الشهادة بملء '
+        'الشاشة وشاركها مع أهلك بعد رحلتك.',
         style: TextStyle(fontSize: 18, height: 1.6),
       ),
+      const SizedBox(height: 16),
+      _field(_name, 'الاسم الذي يظهر في الشهادة', Icons.person_rounded),
+      OutlinedButton.icon(
+        onPressed: () => _pickDate(certificate: true),
+        icon: const Icon(Icons.calendar_month_rounded, size: 28),
+        label: Text('تاريخ الشهادة: $date'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(58), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      ),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: OutlinedButton.icon(
+          onPressed: () async {
+            final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 92);
+            if (picked == null) return;
+            final copied = await _copyPhoto(picked.path, 'premium_certificate');
+            setState(() => _certificatePhotoPath = copied);
+            await _saveProfile();
+          },
+          icon: const Icon(Icons.face_rounded),
+          label: const Text('أضف صورتي'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(58), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        )),
+        if (_certificatePhotoPath != null) ...[
+          const SizedBox(width: 10),
+          OutlinedButton(
+            onPressed: () async {
+              setState(() => _certificatePhotoPath = null);
+              await _saveProfile();
+            },
+            style: OutlinedButton.styleFrom(minimumSize: const Size(110, 58)),
+            child: const Text('حذف الصورة'),
+          ),
+        ],
+      ]),
       const SizedBox(height: 18),
       _certDesignPicker(),
       const SizedBox(height: 14),
-      RepaintBoundary(
-        key: _certificateKey,
-        child: _certificateCard(_name.text.trim(), date),
+      InkWell(
+        onTap: _openCertificate,
+        borderRadius: BorderRadius.circular(22),
+        child: RepaintBoundary(key: _certificateKey, child: _certificateCard(_name.text.trim(), date)),
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 10),
+      const Text('اضغط الشهادة لتفتح بملء الشاشة', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+      const SizedBox(height: 16),
       _bigButton('شارك شهادتي', Icons.share_rounded, _shareCertificate),
     ];
+  }
+
+  void _openCertificate() {
+    final date = _dateText(_certificateDate ?? DateTime.now());
+    showDialog<void>(
+      context: context,
+      builder: (context) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(children: [
+          Positioned.fill(child: InteractiveViewer(minScale: 0.8, maxScale: 4, child: Center(child: Padding(padding: const EdgeInsets.all(16), child: _certificateCard(_name.text.trim(), date))))),
+          Positioned(top: 36, left: 16, child: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 38))),
+        ]),
+      ),
+    );
   }
 
   Future<void> _shareQrCard() async {
@@ -1112,6 +1639,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   List<Widget> _checklistSection() {
+    final total = _expenses.fold<double>(0, (sum, e) => sum + ((e['amount'] as num?)?.toDouble() ?? 0));
     return [
       _title('قائمة التجهيز'),
       Text(
@@ -1129,11 +1657,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
             value: _checked.contains(item),
             onChanged: (value) async {
               setState(() {
-                if (value == true) {
-                  _checked.add(item);
-                } else {
-                  _checked.remove(item);
-                }
+                if (value == true) { _checked.add(item); } else { _checked.remove(item); }
               });
               final prefs = await SharedPreferences.getInstance();
               await prefs.setStringList(_checklistKey, _checked.toList());
@@ -1141,6 +1665,42 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
             title: Text(item, style: const TextStyle(fontSize: 20, height: 1.4)),
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          ),
+        ),
+      const SizedBox(height: 24),
+      _title('مصاريف رحلتي'),
+      Text('المجموع حتى الآن: ${total.toStringAsFixed(total % 1 == 0 ? 0 : 2)} ريال', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppColors.primary)),
+      const SizedBox(height: 14),
+      _field(_expenseLabel, 'على ماذا صرفت؟ مثال: نقل أو طعام', Icons.shopping_bag_rounded),
+      _field(_expenseAmount, 'المبلغ بالريال', Icons.payments_rounded, keyboard: const TextInputType.numberWithOptions(decimal: true)),
+      _bigButton('أضف المصروف', Icons.add_rounded, () async {
+        final amount = double.tryParse(_expenseAmount.text.replaceAll(',', '.'));
+        if (_expenseLabel.text.trim().isEmpty || amount == null || amount <= 0) {
+          _message('اكتب اسم المصروف ومبلغا صحيحا');
+          return;
+        }
+        setState(() {
+          _expenses.insert(0, {'label': _expenseLabel.text.trim(), 'amount': amount});
+          _expenseLabel.clear();
+          _expenseAmount.clear();
+        });
+        await _saveList(_expensesKey, _expenses);
+      }),
+      const SizedBox(height: 16),
+      for (var i = 0; i < _expenses.length; i++)
+        Card(
+          margin: const EdgeInsets.only(bottom: 10),
+          child: ListTile(
+            title: Text(_expenses[i]['label'] as String, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+            subtitle: Text('${_expenses[i]['amount']} ريال', style: const TextStyle(fontSize: 17)),
+            trailing: TextButton.icon(
+              onPressed: () async {
+                setState(() => _expenses.removeAt(i));
+                await _saveList(_expensesKey, _expenses);
+              },
+              icon: const Icon(Icons.delete_rounded, color: AppColors.error),
+              label: const Text('حذف', style: TextStyle(color: AppColors.error)),
+            ),
           ),
         ),
     ];
