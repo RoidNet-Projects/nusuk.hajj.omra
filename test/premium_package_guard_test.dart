@@ -134,5 +134,5 @@ void main() {
     expect(file, contains('احفظ ملفي كاملا PDF وشاركه'));
     expect(file, contains('pw.Document'));
     expect(file, contains('application/pdf'));
-  );
+  });
 }
