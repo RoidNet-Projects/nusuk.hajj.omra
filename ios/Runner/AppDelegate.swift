@@ -99,7 +99,7 @@ class NusukNativeAdFactory: NSObject, FLTNativeAdFactory {
       stack.leadingAnchor.constraint(equalTo: adView.leadingAnchor, constant: 4),
       stack.trailingAnchor.constraint(equalTo: adView.trailingAnchor, constant: -4),
       stack.bottomAnchor.constraint(equalTo: adView.bottomAnchor, constant: -4),
-      mediaView.heightAnchor.constraint(greaterThanOrEqualToConstant: 90),
+      mediaView.heightAnchor.constraint(greaterThanOrEqualToConstant: 140),
     ])
 
     adView.nativeAd = nativeAd
