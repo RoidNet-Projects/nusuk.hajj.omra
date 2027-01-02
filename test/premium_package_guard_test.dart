@@ -76,8 +76,8 @@ void main() {
 
   testWidgets('owner sees all nine package sections', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    PurchaseService.adsRemoved.value = true;
-    addTearDown(() => PurchaseService.adsRemoved.value = false);
+    PurchaseService.packageOwned.value = true;
+    addTearDown(() => PurchaseService.packageOwned.value = false);
     await tester.pumpWidget(
       const MaterialApp(home: PremiumPackagePage()),
     );
@@ -90,7 +90,7 @@ void main() {
 
   testWidgets('non-owner sees value preview before paying', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    PurchaseService.adsRemoved.value = false;
+    PurchaseService.packageOwned.value = false;
     await tester.pumpWidget(
       const MaterialApp(home: PremiumPackagePage()),
     );
