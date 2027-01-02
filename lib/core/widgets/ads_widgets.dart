@@ -244,7 +244,7 @@ class NativeAdBlock extends ConsumerStatefulWidget {
 
   const NativeAdBlock({
     super.key,
-    this.height = 270,
+    this.height = 340,
     this.onAdLoaded,
     this.onAdFailed,
   });
