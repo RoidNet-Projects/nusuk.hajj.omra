@@ -615,11 +615,15 @@ class _AdLifecycleObserver extends WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     debugPrint('AdService: lifecycle $state');
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
-      AdService._backgroundedAt = DateTime.now();
+    // Only 'paused' marks leaving: 'hidden' also fires on the way back
+    // (paused -> hidden -> inactive -> resumed) and overwriting the
+    // timestamp there made every absence look ~1s, so the app-open ad
+    // could never pass the >=30s absence gate.
+    if (state == AppLifecycleState.paused) {
+      AdService._backgroundedAt ??= DateTime.now();
     } else if (state == AppLifecycleState.resumed) {
       AdService.showAppOpenAdIfAvailable();
+      AdService._backgroundedAt = null;
     }
   }
 }

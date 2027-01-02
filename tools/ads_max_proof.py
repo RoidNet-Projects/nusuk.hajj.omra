@@ -142,7 +142,7 @@ for i in range(4):
     time.sleep(1)
 shot("11c_home_again")
 rewarded_tapped = False
-for i in range(8):
+for i in range(14):
     xml = dump()
     if "شاهد إعلانًا قصيرًا" in xml:
         rewarded_tapped = tap_text(xml, "شاهد إعلانًا قصيرًا")
