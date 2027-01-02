@@ -30,6 +30,10 @@ void main() {
       'nusuk.roidnet.com',
       'ملف رحلتك الكامل باسمك',
       'ملفي الكامل',
+      'أدويتي وصحتي بلا نسيان',
+      'مواعيدي وأرقامي المهمة',
+      'HealthSection',
+      'ScheduleSection',
       'PersonalFileSection',
       'لا يظهر رقم هاتفك في الرابط',
       'hero_makkah.webp',
@@ -70,7 +74,7 @@ void main() {
     expect(home, contains('AppRoutes.premium'));
   });
 
-  testWidgets('owner sees all seven package sections', (tester) async {
+  testWidgets('owner sees all nine package sections', (tester) async {
     SharedPreferences.setMockInitialValues({});
     PurchaseService.adsRemoved.value = true;
     addTearDown(() => PurchaseService.adsRemoved.value = false);
@@ -78,7 +82,7 @@ void main() {
       const MaterialApp(home: PremiumPackagePage()),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    for (final text in ['خطتي', 'بطاقة الأمان', 'سجل الدعاء']) {
+    for (final text in ['خطتي', 'بطاقة الأمان', 'سجل الدعاء', 'أدويتي وصحتي', 'مواعيدي وأرقامي']) {
       expect(find.text(text), findsWidgets, reason: text);
     }
     expect(find.text('خطتي الشخصية المفصلة'), findsOneWidget);

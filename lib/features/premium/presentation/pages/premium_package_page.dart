@@ -16,6 +16,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/services/purchase_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/personal_guide.dart';
+import 'health_schedule_sections.dart';
 import 'personal_file_section.dart';
 
 /// Nusuk premium package: a personal Umrah companion.
@@ -122,7 +123,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   @override
   void initState() {
     super.initState();
-    _section = widget.initialSection.clamp(0, 6);
+    _section = widget.initialSection.clamp(0, 8);
     _load();
   }
 
@@ -370,6 +371,22 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
           _sampleCertificate(),
         ),
         _valueCard(
+          Icons.medication_rounded,
+          'أدويتي وصحتي بلا نسيان',
+          'بطاقة صحية بفصيلة دمك وحساسيتك وأمراضك، وأدويتك مرتبة '
+              'صباحا ومساء مع علامة أخذتها اليوم، حتى لا تنسى ولا تكرر '
+              'الجرعة. مهمة جدا لكبار السن ومرافقيهم.',
+          null,
+        ),
+        _valueCard(
+          Icons.event_available_rounded,
+          'مواعيدي وأرقامي المهمة',
+          'طيرانك وفندقك ولقاء مجموعتك وزيارة الروضة مرتبة بالتاريخ '
+              'مع كم بقي عليها، وأرقام مرافقك وقائد مجموعتك وفندقك '
+              'بزر اتصال واحد، وبلا إنترنت.',
+          null,
+        ),
+        _valueCard(
           Icons.checklist_rounded,
           'قائمة تجهيز لا تنسى شيئا',
           '24 شيئا مهما قبل السفر، تعلم عليها واحدا واحدا '
@@ -459,7 +476,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'ملف كامل باسمك فيه كل خطوات رحلتك، وخطة مفصلة لكل يوم، وبطاقة أمان، وسجل دعاء برابط، وشهادة باسمك وصورتك.',
+                  'ملف كامل باسمك فيه كل خطوات رحلتك، وخطة مفصلة لكل يوم، وبطاقة أمان، وسجل دعاء برابط، وأدويتك ومواعيدك، وشهادة باسمك وصورتك.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white, fontSize: 18, height: 1.5),
                 ),
@@ -780,12 +797,14 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       (Icons.workspace_premium_rounded, 'شهادتي'),
       (Icons.checklist_rounded, 'قائمة التجهيز'),
       (Icons.menu_book_rounded, 'ملفي الكامل'),
+      (Icons.medication_rounded, 'أدويتي وصحتي'),
+      (Icons.event_available_rounded, 'مواعيدي وأرقامي'),
     ];
     return Column(
       children: [
         if (!owned)
           Container(width: double.infinity, color: const Color(0xFFFFF8E1), padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: Column(children: [
-            const Text('معاينة فقط: هذا مثال جاهز تراه ولا تستعمله. الخطة والتذكيرات وصور الجواز وسجل الدعاء والشهادة تفتح بمعلوماتك بعد الشراء.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
+            const Text('معاينة فقط: هذا مثال جاهز تراه ولا تستعمله. الخطة والتذكيرات وصور الجواز وسجل الدعاء والأدوية والمواعيد والشهادة تفتح بمعلوماتك بعد الشراء.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(child: _bigButton(_busy ? 'جار فتح المتجر...' : 'افتحها بمعلوماتي', Icons.lock_open_rounded, _package == null ? null : _buy)),
@@ -836,6 +855,10 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                 if (_section == 3) ..._photosSection(),
                 if (_section == 4) ..._certificateSection(),
                 if (_section == 5) ..._checklistSection(),
+                if (_section == 7)
+                  HealthSection(demo: !owned, locked: _locked),
+                if (_section == 8)
+                  ScheduleSection(demo: !owned, locked: _locked),
                 if (_section == 6)
                   PersonalFileSection(
                     profile: _guideProfile(),

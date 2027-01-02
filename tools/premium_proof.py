@@ -88,6 +88,10 @@ for i in range(3):
     sh("adb", "shell", "input", "swipe", "540", "1500", "540", "500", "350"); time.sleep(2)
 shot("09c_demo_personal_file_chapters"); xml = dump()
 print("DEMO_PERSONAL_FILE_CHAPTERS", "قبل السفر بشهر" in xml or "حقيبتك قطعة قطعة" in xml or "الإحرام" in xml)
+xml = dump(); tap_text(xml, "أدويتي وصحتي"); time.sleep(4); shot("09d_demo_health"); xml = dump()
+print("DEMO_HEALTH_VISIBLE", "أخذت اليوم" in xml or "فصيلة الدم" in xml)
+xml = dump(); tap_text(xml, "مواعيدي وأرقامي"); time.sleep(4); shot("09e_demo_schedule"); xml = dump()
+print("DEMO_SCHEDULE_VISIBLE", "طيران الذهاب" in xml or "أرقامي المهمة" in xml)
 xml = dump(); tap_text(xml, "بطاقة الأمان"); time.sleep(4); shot("10_demo_qr")
 xml = dump(); print("DEMO_OUTPUTS_VISIBLE", "بطاقة الأمان" in xml)
 log = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True).stdout
