@@ -82,6 +82,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   int _certDesign = 0;
   final _qrKey = GlobalKey();
   final _demoScroll = ScrollController();
+  final _sectionContentKey = GlobalKey();
   bool _syncingDuas = false;
 
   /// Free demo is a read-only sample, never real use.
@@ -800,96 +801,112 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       (Icons.medication_rounded, 'أدويتي وصحتي'),
       (Icons.event_available_rounded, 'مواعيدي وأرقامي'),
     ];
-    return Column(
+    Widget content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!owned)
-          Container(width: double.infinity, color: const Color(0xFFFFF8E1), padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: Column(children: [
-            const Text('معاينة فقط: هذا مثال جاهز تراه ولا تستعمله. الخطة والتذكيرات وصور الجواز وسجل الدعاء والأدوية والمواعيد والشهادة تفتح بمعلوماتك بعد الشراء.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: _bigButton(_busy ? 'جار فتح المتجر...' : 'افتحها بمعلوماتي', Icons.lock_open_rounded, _package == null ? null : _buy)),
-              const SizedBox(width: 10),
-              OutlinedButton(onPressed: _exitDemo, style: OutlinedButton.styleFrom(minimumSize: const Size(110, 68), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), child: const Text('رجوع')),
-            ]),
-          ])),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            // Taller cards: the old 1.9 ratio squeezed the label into
-            // one short line and long words were cut with an ellipsis.
-            childAspectRatio: 1.25,
-            children: [
-              for (var i = 0; i < sections.length; i++)
-                InkWell(
-                  onTap: () { setState(() => _section = i); if (i == 2 && owned) _syncDuas(silent: true); },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: _section == i ? AppColors.primary : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.primary),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(sections[i].$1, size: 26, color: _section == i ? Colors.white : AppColors.primary),
-                        const SizedBox(height: 4),
-                        // Slightly smaller font over two full lines, so
-                        // every word shows complete and nothing is cut.
-                        Text(sections[i].$2, textAlign: TextAlign.center, maxLines: 2, softWrap: true, style: TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.bold, color: _section == i ? Colors.white : AppColors.textPrimary)),
-                      ]),
-                    ),
-                  ),
-                ),
-            ],
+        if (_section == 0) ..._planSection(),
+        if (_section == 1) ..._qrSection(),
+        if (_section == 2) ..._duaSection(),
+        if (_section == 3) ..._photosSection(),
+        if (_section == 4) ..._certificateSection(),
+        if (_section == 5) ..._checklistSection(),
+        if (_section == 7) HealthSection(demo: !owned, locked: _locked),
+        if (_section == 8) ScheduleSection(demo: !owned, locked: _locked),
+        if (_section == 6)
+          PersonalFileSection(
+            profile: _guideProfile(),
+            locked: _locked,
+            onLockedTap: () => _message('حفظ ملفك PDF باسمك يفتح بعد الشراء'),
           ),
-        ),
-        Expanded(
-          child: Stack(children: [
-            ListView(
-              key: ValueKey(_section),
-              controller: _demoScroll,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+      ],
+    );
+    if (!owned) {
+      // Read-only demo: taps on the sample are absorbed with a clear
+      // notice, while vertical drags still scroll the whole page.
+      content = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _message('هذه معاينة فقط. افتح الباقة لتستعملها بمعلوماتك'),
+        child: AbsorbPointer(child: content),
+      );
+    }
+    // One scrolling page: the demo banner and the nine cards are NOT
+    // static or floating. They scroll away with the page, so the
+    // section below gets the full viewing area (Muhammad, 2027-01-02).
+    return CustomScrollView(
+      controller: _demoScroll,
+      slivers: [
+        if (!owned)
+          SliverToBoxAdapter(
+            child: Container(width: double.infinity, color: const Color(0xFFFFF8E1), padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: Column(children: [
+              const Text('معاينة فقط: هذا مثال جاهز تراه ولا تستعمله. الخطة والتذكيرات وصور الجواز وسجل الدعاء والأدوية والمواعيد والشهادة تفتح بمعلوماتك بعد الشراء.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: _bigButton(_busy ? 'جار فتح المتجر...' : 'افتحها بمعلوماتي', Icons.lock_open_rounded, _package == null ? null : _buy)),
+                const SizedBox(width: 10),
+                OutlinedButton(onPressed: _exitDemo, style: OutlinedButton.styleFrom(minimumSize: const Size(110, 68), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), child: const Text('رجوع')),
+              ]),
+            ])),
+          ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          sliver: SliverToBoxAdapter(
+            child: GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              // Taller cards: the old 1.9 ratio squeezed the label into
+              // one short line and long words were cut with an ellipsis.
+              childAspectRatio: 1.25,
               children: [
-                if (_section == 0) ..._planSection(),
-                if (_section == 1) ..._qrSection(),
-                if (_section == 2) ..._duaSection(),
-                if (_section == 3) ..._photosSection(),
-                if (_section == 4) ..._certificateSection(),
-                if (_section == 5) ..._checklistSection(),
-                if (_section == 7)
-                  HealthSection(demo: !owned, locked: _locked),
-                if (_section == 8)
-                  ScheduleSection(demo: !owned, locked: _locked),
-                if (_section == 6)
-                  PersonalFileSection(
-                    profile: _guideProfile(),
-                    locked: _locked,
-                    onLockedTap: () => _message('حفظ ملفك PDF باسمك يفتح بعد الشراء'),
+                for (var i = 0; i < sections.length; i++)
+                  InkWell(
+                    onTap: () {
+                      setState(() => _section = i);
+                      if (i == 2 && owned) _syncDuas(silent: true);
+                      // Bring the chosen section to the top so it gets
+                      // the full screen; scroll up to switch sections.
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        final ctx = _sectionContentKey.currentContext;
+                        if (ctx != null) {
+                          Scrollable.ensureVisible(
+                            ctx,
+                            alignment: 0,
+                            duration: const Duration(milliseconds: 350),
+                            curve: Curves.easeOut,
+                          );
+                        }
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: _section == i ? AppColors.primary : Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.primary),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Icon(sections[i].$1, size: 26, color: _section == i ? Colors.white : AppColors.primary),
+                          const SizedBox(height: 4),
+                          // Slightly smaller font over two full lines, so
+                          // every word shows complete and nothing is cut.
+                          Text(sections[i].$2, textAlign: TextAlign.center, maxLines: 2, softWrap: true, style: TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.bold, color: _section == i ? Colors.white : AppColors.textPrimary)),
+                        ]),
+                      ),
+                    ),
                   ),
               ],
             ),
-            if (!owned)
-              // Read-only demo: taps are absorbed with a clear notice,
-              // vertical drags still scroll the sample.
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _message('هذه معاينة فقط. افتح الباقة لتستعملها بمعلوماتك'),
-                  onVerticalDragUpdate: (details) {
-                    if (!_demoScroll.hasClients) return;
-                    final target = (_demoScroll.offset - details.delta.dy)
-                        .clamp(0.0, _demoScroll.position.maxScrollExtent);
-                    _demoScroll.jumpTo(target);
-                  },
-                ),
-              ),
-          ]),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+          sliver: SliverToBoxAdapter(
+            child: KeyedSubtree(key: _sectionContentKey, child: content),
+          ),
         ),
       ],
     );
