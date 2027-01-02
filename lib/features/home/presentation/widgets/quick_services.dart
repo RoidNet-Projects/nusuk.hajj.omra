@@ -48,6 +48,28 @@ class QuickServices extends StatelessWidget {
                   Expanded(
                     child: _buildServiceItem(
                       context,
+                      'عداد الطواف والسعي',
+                      Icons.countertops_outlined,
+                      () => context.push(AppRoutes.roundsCounter),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildServiceItem(
+                      context,
+                      'البث المباشر',
+                      Icons.live_tv_outlined,
+                      () => context.push(AppRoutes.liveStream),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildServiceItem(
+                      context,
                       'صرف العملات',
                       Icons.currency_exchange,
                       () => context.push(AppRoutes.currency),
