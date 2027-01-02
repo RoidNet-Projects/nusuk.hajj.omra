@@ -33,6 +33,18 @@ def tap_text(xml, needle):
     print("TEXT_NOT_FOUND", needle)
     return False
 
+
+def tap_card(name):
+    # Cards are not static: scroll back to the top until the card shows.
+    for _ in range(10):
+        xml = dump()
+        if name in xml:
+            return tap_text(xml, name)
+        sh("adb", "shell", "input", "swipe", "540", "500", "540", "1500", "350")
+        time.sleep(1)
+    print("CARD_NOT_FOUND", name)
+    return False
+
 sh("adb", "install", "-r", "app-release.apk", check=True)
 sh("adb", "shell", "pm", "clear", PKG)
 time.sleep(3)
@@ -78,24 +90,26 @@ for i in range(3):
     sh("adb", "shell", "input", "swipe", "540", "1500", "540", "500", "350"); time.sleep(2)
 shot("05b_demo_plan_detail"); xml = dump()
 print("DEMO_PLAN_DETAIL_VISIBLE", "عدّاد الطواف" in xml or "أيامي مرتبة" in xml or "عبارات تنفعني" in xml)
-xml = dump(); tap_text(xml, "سجل الدعاء"); time.sleep(4); shot("06_demo_dua_link"); xml = dump()
+shot("05c_cards_scrolled_away"); xml = dump()
+print("CARDS_SCROLLED_AWAY", "مواعيدي وأرقامي" not in xml and "قائمة التجهيز" not in xml)
+tap_card("سجل الدعاء"); time.sleep(4); shot("06_demo_dua_link"); xml = dump()
 print("DEMO_DUA_LINK_VISIBLE", "أرسل رابط طلب الدعاء" in xml)
-xml = dump(); tap_text(xml, "صوري المهمة"); time.sleep(4); shot("07_demo_photos"); xml = dump()
+tap_card("صوري المهمة"); time.sleep(4); shot("07_demo_photos"); xml = dump()
 print("DEMO_PHOTOS_VISIBLE", "مثال: اضغط الصورة" in xml or "أضف صورة مهمة" in xml)
-xml = dump(); tap_text(xml, "شهادتي"); time.sleep(4); shot("08_demo_certificate"); xml = dump()
+tap_card("شهادتي"); time.sleep(4); shot("08_demo_certificate"); xml = dump()
 print("DEMO_CERT_VISIBLE", "شهادة عمرتي" in xml or "تصميم مكة" in xml)
 tap_text(xml, "تصميم المدينة"); time.sleep(3); shot("09_demo_certificate_madinah")
-xml = dump(); tap_text(xml, "ملفي الكامل"); time.sleep(5); shot("09b_demo_personal_file"); xml = dump()
+tap_card("ملفي الكامل"); time.sleep(5); shot("09b_demo_personal_file"); xml = dump()
 print("DEMO_PERSONAL_FILE_VISIBLE", "ملف عمرتك الكامل" in xml or "فصول ملفك" in xml)
 for i in range(3):
     sh("adb", "shell", "input", "swipe", "540", "1500", "540", "500", "350"); time.sleep(2)
 shot("09c_demo_personal_file_chapters"); xml = dump()
 print("DEMO_PERSONAL_FILE_CHAPTERS", "قبل السفر بشهر" in xml or "حقيبتك قطعة قطعة" in xml or "الإحرام" in xml)
-xml = dump(); tap_text(xml, "أدويتي وصحتي"); time.sleep(4); shot("09d_demo_health"); xml = dump()
+tap_card("أدويتي وصحتي"); time.sleep(4); shot("09d_demo_health"); xml = dump()
 print("DEMO_HEALTH_VISIBLE", "أخذت اليوم" in xml or "فصيلة الدم" in xml)
-xml = dump(); tap_text(xml, "مواعيدي وأرقامي"); time.sleep(4); shot("09e_demo_schedule"); xml = dump()
+tap_card("مواعيدي وأرقامي"); time.sleep(4); shot("09e_demo_schedule"); xml = dump()
 print("DEMO_SCHEDULE_VISIBLE", "طيران الذهاب" in xml or "أرقامي المهمة" in xml)
-xml = dump(); tap_text(xml, "بطاقة الأمان"); time.sleep(4); shot("10_demo_qr")
+tap_card("بطاقة الأمان"); time.sleep(4); shot("10_demo_qr")
 xml = dump(); print("DEMO_OUTPUTS_VISIBLE", "بطاقة الأمان" in xml)
 log = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True).stdout
 print("FATAL_COUNT", log.count("FATAL EXCEPTION"))
