@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/config/app_config.dart';
 
 final sliderProvider = FutureProvider<List<SliderItem>>((ref) async {
+  // Deferred: the Cloudflare promo slider must never slow the first
+  // screen. Home renders fully first; the slider joins seconds later.
+  await Future<void>.delayed(const Duration(seconds: 3));
   try {
     debugPrint('SliderProvider: Fetching from ${AppConfig.sliderUrl}');
     final response = await http.get(
@@ -13,7 +16,7 @@ final sliderProvider = FutureProvider<List<SliderItem>>((ref) async {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
         'Accept': 'application/json',
       },
-    ).timeout(const Duration(seconds: 10));
+    ).timeout(const Duration(seconds: 6));
     
     debugPrint('SliderProvider: Response status=${response.statusCode}');
     
