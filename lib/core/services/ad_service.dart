@@ -80,28 +80,34 @@ class AdService {
   static const int _maxHmsInterstitialRetries = 5;
 
   // ── Interstitial Frequency Control ──
-  // Revenue recovery after the 2.0.8 over-correction, still policy-safe:
-  // natural completion breaks only (never tab switches, launch, app exit,
-  // Quran, premium or purchase flows), at most one interstitial every
-  // 2 minutes and 6 per session. The pre-policy build used every tab
-  // switch/article open with a 45-second cooldown and no session cap;
-  // that pattern caused the restriction and must not return.
+  // Maximum safe ceiling (2.0.17, Muhammad's order): natural completion
+  // breaks only (never tab switches, launch, app exit, Quran, premium or
+  // purchase flows), at most one interstitial every 75 seconds and 10 per
+  // session, and never within 45 seconds of another full-screen ad being
+  // dismissed (no stacking/back-to-back full-screen ads). The restricted
+  // pre-policy build used every tab switch/article open with a 45-second
+  // cooldown and no session cap; 75s + completion-only triggers + cap
+  // stays well clear of that pattern while roughly doubling the 2.0.16
+  // ceiling (120s / 6 per session).
   static DateTime? _lastInterstitialShown;
   static DateTime? _lastFullScreenAdDismissedTime;
-  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 120);
+  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 75);
+  static const Duration _minGapAfterFullScreenDismiss = Duration(seconds: 45);
   static final DateTime _sessionStart = DateTime.now();
   static const Duration _minSessionAgeBeforeInterstitial = Duration(seconds: 30);
-  // App-open: at most once per 15 minutes and only after a real absence
-  // (>=30s in background), never on a brief return from a share sheet /
-  // browser / ad click-through, and never within 30s of another
-  // full-screen ad being dismissed.
-  static const Duration _minIntervalBetweenAppOpenAds = Duration(minutes: 15);
+  // App-open: at most once per 5 minutes, at most 6 per session, and only
+  // after a real absence (>=30s in background), never on cold start, never
+  // on a brief return from a share sheet / browser / ad click-through, and
+  // never within 30s of another full-screen ad being dismissed.
+  static const Duration _minIntervalBetweenAppOpenAds = Duration(minutes: 5);
+  static const int _maxAppOpenAdsPerSession = 6;
+  static int _appOpenShowCount = 0;
   static const Duration _minBackgroundBeforeAppOpenAd = Duration(seconds: 30);
   static DateTime? _lastAppOpenShown;
   static DateTime? _backgroundedAt;
   static const Duration _minIntervalBeforeAppOpenAd = Duration(seconds: 30);
   static int _interstitialShowCount = 0;
-  static const int _maxInterstitialsPerSession = 6;
+  static const int _maxInterstitialsPerSession = 10;
   static bool _isShowingFullScreenAd = false;
   static Timer? _interstitialPreloadTimer;
 
@@ -230,7 +236,7 @@ class AdService {
 
   // Do not burn an interstitial request at cold start: no natural break
   // can occur in the first 30 seconds. Load shortly before eligibility,
-  // and after a dismissal reload near the end of the 120-second cooldown
+  // and after a dismissal reload near the end of the 75-second cooldown
   // instead of immediately. This raises the show rate of each request.
   static void _scheduleInterstitialPreload({Duration? delay}) {
     if (!_adsEnabled || _adsRemoved || _adMobInterstitial != null ||
@@ -273,7 +279,7 @@ class AdService {
               ad.dispose();
               _adMobInterstitial = null;
               _scheduleInterstitialPreload(
-                  delay: const Duration(seconds: 90));
+                  delay: const Duration(seconds: 45));
             },
             onAdFailedToShowFullScreenContent: (ad, error) {
               debugPrint('AdService: Interstitial failed to show: $error');
@@ -281,7 +287,7 @@ class AdService {
               ad.dispose();
               _adMobInterstitial = null;
               _scheduleInterstitialPreload(
-                  delay: const Duration(seconds: 30));
+                  delay: const Duration(seconds: 20));
             },
             onAdImpression: (ad) {
               debugPrint('AdService: Interstitial impression recorded');
@@ -368,6 +374,14 @@ class AdService {
       }
     }
 
+    // Never stack full-screen ads: keep a real content gap after any
+    // interstitial / app-open / rewarded dismissal.
+    if (_lastFullScreenAdDismissedTime != null &&
+        DateTime.now().difference(_lastFullScreenAdDismissedTime!) <
+            _minGapAfterFullScreenDismiss) {
+      return;
+    }
+
     // Make sure we're initialized
     if (!_isInitialized) {
       debugPrint('AdService: Not initialized, skipping interstitial');
@@ -428,6 +442,7 @@ class AdService {
   static void showAppOpenAdIfAvailable() {
     if (!_adsEnabled || _adsRemoved || !AdConfig.enableAppOpenAds || useHms || _appOpenAd == null || _isShowingAppOpenAd || _isShowingFullScreenAd) return;
 
+    if (_appOpenShowCount >= _maxAppOpenAdsPerSession) return;
     final now = DateTime.now();
     if (_lastAppOpenShown != null &&
         now.difference(_lastAppOpenShown!) < _minIntervalBetweenAppOpenAds) {
@@ -457,6 +472,7 @@ class AdService {
     _isShowingAppOpenAd = true;
     _isShowingFullScreenAd = true;
     _lastAppOpenShown = now;
+    _appOpenShowCount++;
     _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         debugPrint('AdService: AppOpenAd dismissed');
@@ -477,6 +493,7 @@ class AdService {
       },
     );
 
+    debugPrint('AdService: AppOpenAd shown (total: $_appOpenShowCount)');
     _appOpenAd!.show();
   }
 

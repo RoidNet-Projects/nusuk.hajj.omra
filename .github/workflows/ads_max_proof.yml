@@ -1,0 +1,66 @@
+name: Ads-max ceiling release emulator proof (no store, no Telegram)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Signing
+        run: |
+          echo "storePassword=${{ secrets.KEYSTORE_STORE_PASSWORD }}" > android/key.properties
+          echo "keyPassword=${{ secrets.KEYSTORE_KEY_PASSWORD }}" >> android/key.properties
+          echo "keyAlias=${{ secrets.KEYSTORE_KEY_ALIAS }}" >> android/key.properties
+          echo "storeFile=upload-key.jks" >> android/key.properties
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-key.jks
+          sed -i '/org.gradle.java.home/d' android/gradle.properties || true
+      - name: Analyze, guard tests, release APK
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/core/services/ad_service.dart lib/core/widgets/ads_widgets.dart lib/features/home/presentation/pages/home_page.dart lib/features/home/presentation/pages/article_detail_page.dart lib/features/home/presentation/pages/articles_list_page.dart lib/features/home/presentation/pages/sub_categories_page.dart lib/features/home/presentation/pages/favorites_page.dart lib/features/home/presentation/pages/currency_page.dart lib/features/exploration/presentation/pages/exploration_page.dart lib/features/live_stream/presentation/pages/live_stream_page.dart lib/features/tasbih/presentation/pages/tasbih_page.dart
+          flutter test test/admob_policy_guard_test.dart test/remove_ads_guard_test.dart test/splash_ads_guard_test.dart test/premium_package_guard_test.dart
+          flutter build apk --release --target-platform android-arm64,android-x64 --no-pub
+          cp build/app/outputs/flutter-apk/app-release.apk app-release.apk
+          ls -lh app-release.apk
+      - name: Icon and version inside APK
+        run: |
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $AAPT dump badging app-release.apk | grep -E "package:|application-label|icon" | head -5
+          unzip -l app-release.apk | grep -iE "launcher_icon|mipmap" | head -10
+      - name: Free disk and enable KVM
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL /usr/local/.ghcup || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator proof (all five formats)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          ram-size: 4096M
+          heap-size: 576M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          arch: x86_64
+          profile: Nexus 6
+          script: python3 tools/ads_max_proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ads-max-proof
+          path: |
+            proof/
+            app-release.apk
+          retention-days: 7

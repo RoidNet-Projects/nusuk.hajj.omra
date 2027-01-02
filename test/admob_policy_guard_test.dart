@@ -16,17 +16,20 @@ void main() {
         read('lib/features/home/presentation/pages/article_detail_page.dart');
     expect(detail, contains('contentLength: widget.article.content.length'));
     final s = read('lib/core/services/ad_service.dart');
-    expect(s, contains('Duration(seconds: 120)'));
-    expect(s, contains('_maxInterstitialsPerSession = 6'));
+    expect(s, contains('Duration(seconds: 75)'));
+    expect(s, contains('_maxInterstitialsPerSession = 10'));
+    expect(s, contains('_minGapAfterFullScreenDismiss'));
+    expect(s, contains('Duration(seconds: 45)')); // gap after fullscreen dismiss
     expect(detail, contains('_maybeShowExitInterstitial'));
     expect(detail, isNot(contains('Future.delayed')));
     expect(s, contains('contentLength < 400')); // thin content: no full-screen
     expect(s, contains('_minSessionAgeBeforeInterstitial'));
   });
 
-  test('app-open capped: 15min interval, real absence only', () {
+  test('app-open capped: 5min interval, 6/session, real absence only', () {
     final s = read('lib/core/services/ad_service.dart');
-    expect(s, contains('Duration(minutes: 15)'));
+    expect(s, contains('Duration(minutes: 5)'));
+    expect(s, contains('_maxAppOpenAdsPerSession = 6'));
     expect(s, contains('_minBackgroundBeforeAppOpenAd'));
     expect(s, contains('AppLifecycleState.paused'));
   });
@@ -50,13 +53,14 @@ void main() {
       'lib/features/home/presentation/pages/sub_categories_page.dart',
     ]) {
       final t = read(p);
-      expect(t, contains('(i + 1) % 6 == 0'), reason: p);
-      expect(t, contains('length >= 7'), reason: p);
+      expect(t, contains('(i + 1) % 5 == 0'), reason: p);
+      expect(t, contains('length >= 6'), reason: p);
     }
     final detail =
         read('lib/features/home/presentation/pages/article_detail_page.dart');
-    expect(detail, contains('charsSinceAd >= 1200'));
-    expect(detail, contains('adsInserted < 2'));
+    expect(detail, contains('charsSinceAd >= 1000'));
+    expect(detail, contains('adsInserted < 3'));
+    expect(detail, contains('ScrollEndNotification'));
   });
 
   test('home: publisher content before promo/native; promo labelled', () {
@@ -80,7 +84,7 @@ void main() {
     expect(s, contains('InterstitialAd.load('));
     expect(s, contains('AppOpenAd.load('));
     expect(s, contains('RewardedAd.load('));
-    expect(read('pubspec.yaml'), contains('version: 2.0.16+1068'));
+    expect(read('pubspec.yaml'), contains('version: 2.0.17+1069'));
   });
 
   test('single banner: shell only, no page-level double banner', () {
@@ -112,6 +116,25 @@ void main() {
     final s = read('lib/core/services/ad_service.dart');
     expect(s, contains('_scheduleInterstitialPreload'));
     expect(s, contains('_isShowingFullScreenAd'));
-    expect(s, isNot(contains('Duration(seconds: 45)')));
+    expect(s, isNot(contains('_minIntervalBetweenInterstitials = Duration(seconds: 45)')));
+  });
+
+  test('ads-max ceiling: adaptive banner, favourites native, dwell floors', () {
+    final w = read('lib/core/widgets/ads_widgets.dart');
+    expect(w, contains('getCurrentOrientationAnchoredAdaptiveBannerAdSize'));
+    expect(w, contains('إعلان · Ad'));
+    final fav =
+        read('lib/features/home/presentation/pages/favorites_page.dart');
+    expect(fav, contains('NativeAdBlock()'));
+    expect(fav, contains('favoriteArticles.length >= 6'));
+    expect(
+        read('lib/features/exploration/presentation/pages/exploration_page.dart'),
+        contains('Duration(seconds: 35)'));
+    expect(
+        read('lib/features/live_stream/presentation/pages/live_stream_page.dart'),
+        contains('Duration(seconds: 45)'));
+    final s = read('lib/core/services/ad_service.dart');
+    // Never back to the restricted pattern.
+    expect(s, isNot(contains('_minIntervalBetweenInterstitials = Duration(seconds: 45)')));
   });
 }

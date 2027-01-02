@@ -76,7 +76,20 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
   }
 
   // ── AdMob Banner ──
-  void _loadAdMobBanner() {
+  // Anchored adaptive size (full width, taller than the old fixed
+  // 320x50) for higher banner value; still collapses to nothing while
+  // unfilled and sits above the bottom bar in the shell only.
+  Future<void> _loadAdMobBanner() async {
+    if (!mounted) return;
+    admob.AdSize size = admob.AdSize.banner;
+    try {
+      final width = MediaQuery.of(context).size.width.truncate();
+      final adaptive = await admob.AdSize
+          .getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
+      if (adaptive != null) size = adaptive;
+    } catch (e) {
+      debugPrint('BannerAdBlock: adaptive size error: $e');
+    }
     if (!mounted) return;
 
     // Dispose old banner before creating new one
@@ -87,7 +100,7 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
     try {
       _adMobBanner = admob.BannerAd(
         adUnitId: AdConfig.bannerAdUnitId,
-        size: admob.AdSize.banner,
+        size: size,
         request: const admob.AdRequest(nonPersonalizedAds: true),
         listener: admob.BannerAdListener(
           onAdLoaded: (ad) {
@@ -97,7 +110,7 @@ class _BannerAdBlockState extends ConsumerState<BannerAdBlock>
               setState(() {
                 _isAdMobLoaded = true;
                 _adMobFailed = false;
-                _adaptiveHeight = 50;
+                _adaptiveHeight = size.height.toDouble();
               });
             }
           },
