@@ -33,8 +33,8 @@ jobs:
       - name: Analyze, guard tests, release APK
         run: |
           flutter pub get
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/core/config/iap_config.dart lib/core/services/purchase_service.dart lib/features/purchase/presentation/pages/remove_ads_page.dart lib/features/premium/presentation/pages/premium_package_page.dart lib/features/premium/presentation/pages/personal_file_section.dart lib/features/premium/presentation/pages/health_schedule_sections.dart lib/features/premium/data/personal_guide.dart lib/features/home/presentation/pages/home_page.dart lib/core/config/app_routes.dart lib/core/services/ad_service.dart lib/features/home/presentation/pages/article_detail_page.dart lib/features/home/presentation/pages/currency_page.dart lib/features/exploration/presentation/pages/exploration_page.dart lib/features/live_stream/presentation/pages/live_stream_page.dart lib/features/tasbih/presentation/pages/tasbih_page.dart
-          flutter test test/premium_package_guard_test.dart test/remove_ads_guard_test.dart test/admob_policy_guard_test.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/core/config/iap_config.dart lib/core/services/purchase_service.dart lib/features/purchase/presentation/pages/remove_ads_page.dart lib/features/premium/presentation/pages/premium_package_page.dart lib/features/premium/presentation/pages/personal_file_section.dart lib/features/premium/presentation/pages/health_schedule_sections.dart lib/features/premium/data/personal_guide.dart lib/features/home/presentation/pages/home_page.dart lib/core/config/app_routes.dart lib/core/services/ad_service.dart lib/features/home/presentation/pages/article_detail_page.dart lib/features/home/presentation/pages/currency_page.dart lib/features/exploration/presentation/pages/exploration_page.dart lib/features/live_stream/presentation/pages/live_stream_page.dart lib/features/tasbih/presentation/pages/tasbih_page.dart lib/main.dart lib/features/counter/presentation/pages/rounds_counter_page.dart lib/features/home/presentation/widgets/quick_services.dart lib/features/home/presentation/providers/slider_provider.dart
+          flutter test test/premium_package_guard_test.dart test/remove_ads_guard_test.dart test/admob_policy_guard_test.dart test/rounds_counter_guard_test.dart test/affiliate_guard_test.dart
           flutter build apk --release --target-platform android-arm64,android-x64 --no-pub
           cp build/app/outputs/flutter-apk/app-release.apk app-release.apk
           ls -lh app-release.apk
@@ -78,4 +78,4 @@ jobs:
           TELEGRAM_APP_TAG: nusuk.hajj.omra
         run: |
           pip install --quiet telethon
-          python .github/scripts/send_to_telegram.py app-release.apk "nusuk.hajj.omra v2.0.20+1072 منتجان: إزالة إعلانات وباقة كاملة — Muse"
+          python .github/scripts/send_to_telegram.py app-release.apk "nusuk.hajj.omra v2.0.22+1074 النسخة النهائية: باقة كاملة وسرعة وإعلانات — Muse"

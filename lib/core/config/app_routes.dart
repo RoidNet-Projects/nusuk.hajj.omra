@@ -17,6 +17,7 @@ import '../../features/live_stream/presentation/pages/live_stream_page.dart';
 import '../../features/home/presentation/pages/affiliates_page.dart';
 import '../../features/purchase/presentation/pages/remove_ads_page.dart';
 import '../../features/premium/presentation/pages/premium_package_page.dart';
+import '../../features/counter/presentation/pages/rounds_counter_page.dart';
 
 class AppRoutes {
   static const String home = '/';
@@ -34,6 +35,7 @@ class AppRoutes {
   static const String currency = '/currency';
   static const String liveStream = '/live-stream';
   static const String affiliates = '/affiliates';
+  static const String roundsCounter = '/rounds-counter';
 
   static final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> _homeNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'home');
@@ -156,6 +158,11 @@ class AppRoutes {
         path: affiliates,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AffiliatesPage(),
+      ),
+      GoRoute(
+        path: roundsCounter,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const RoundsCounterPage(),
       ),
       GoRoute(
         path: quranDetail,

@@ -44,7 +44,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Future<void> _checkAppUpdate() async {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Deferred well past cold start: the Firestore update check must
+    // never compete with the first screen (force-update still shows).
+    Future<void>.delayed(const Duration(seconds: 8), () {
       if (mounted) {
         AppUpdateService.checkAndShowUpdateDialog(context);
       }
@@ -114,9 +116,10 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Precache the background image to prevent flicker/lag on first load
-    precacheImage(AssetImage(AppAssets.islamicBg), context);
-    precacheImage(AssetImage(AppAssets.sabah), context);
+    // Precache only the background, after the first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) precacheImage(AssetImage(AppAssets.islamicBg), context);
+    });
   }
 
   @override
