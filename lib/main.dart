@@ -9,17 +9,29 @@ import 'app.dart';
 import 'core/services/ad_service.dart';
 import 'core/services/purchase_service.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Bullet-fast cold start (Muhammad 2027-01-02): nothing blocks the
+  // first frame. Firebase, purchases and ads all start after it.
+  runApp(
+    const ProviderScope(
+      child: NusukApp(),
+    ),
+  );
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_initServices());
+  });
+}
 
-  // Initialize Firebase (blocking but fast)
+Future<void> _initServices() async {
+  // Cached purchase state first (hides ads at once for owners),
+  // then Firebase/Crashlytics, then ads if privacy is accepted.
+  unawaited(PurchaseService.init());
   try {
-    await Firebase.initializeApp();
-    // Pass all uncaught "fatal" errors from the framework to Crashlytics
+    await Firebase.initializeApp().timeout(const Duration(seconds: 8));
     FlutterError.onError = (errorDetails) {
       FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
     };
-    // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
     PlatformDispatcher.instance.onError = (error, stack) {
       FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
       return true;
@@ -27,11 +39,6 @@ void main() async {
   } catch (e) {
     debugPrint('Firebase initialization error: $e');
   }
-
-  // Remove-ads purchase state first (cached entitlement hides ads at once).
-  unawaited(PurchaseService.init());
-
-  // Start Ads initialization in background only if privacy is accepted
   try {
     final prefs = await SharedPreferences.getInstance();
     final bool isPrivacyAccepted = prefs.getBool('privacy_accepted') ?? false;
@@ -43,10 +50,4 @@ void main() async {
   } catch (e) {
     debugPrint('SharedPreferences error: $e');
   }
-
-  runApp(
-    const ProviderScope(
-      child: NusukApp(),
-    ),
-  );
 }
