@@ -440,6 +440,10 @@ class AdService {
   }
 
   static void showAppOpenAdIfAvailable() {
+    debugPrint('AdService: AppOpenAd check enabled=$_adsEnabled '
+        'removed=$_adsRemoved loaded=${_appOpenAd != null} '
+        'showing=$_isShowingAppOpenAd fullScreen=$_isShowingFullScreenAd '
+        'backgroundedAt=$_backgroundedAt count=$_appOpenShowCount');
     if (!_adsEnabled || _adsRemoved || !AdConfig.enableAppOpenAds || useHms || _appOpenAd == null || _isShowingAppOpenAd || _isShowingFullScreenAd) return;
 
     if (_appOpenShowCount >= _maxAppOpenAdsPerSession) return;
@@ -610,6 +614,7 @@ class AdService {
 class _AdLifecycleObserver extends WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    debugPrint('AdService: lifecycle $state');
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       AdService._backgroundedAt = DateTime.now();

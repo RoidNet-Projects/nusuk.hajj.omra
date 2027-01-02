@@ -97,16 +97,14 @@ for i in range(4):
 shot("06_back_home_top")
 # App-open: real absence >=30s, after the fullscreen spacing gap.
 sh("adb", "shell", "input", "keyevent", "3"); time.sleep(35)
-sh("adb", "shell", "monkey", "-p", PKG, "-c",
-   "android.intent.category.LAUNCHER", "1")
+sh("adb", "shell", "am", "start", "-n", f"{PKG}/.MainActivity")
 time.sleep(7); shot("13_appopen_after_absence")
 if "AppOpenAd shown" in logcat():
     close_fullscreen("13_appopen")
 # Brief resume must NOT show another app-open.
 before = logcat().count("AppOpenAd shown")
 sh("adb", "shell", "input", "keyevent", "3"); time.sleep(4)
-sh("adb", "shell", "monkey", "-p", PKG, "-c",
-   "android.intent.category.LAUNCHER", "1")
+sh("adb", "shell", "am", "start", "-n", f"{PKG}/.MainActivity")
 time.sleep(6); shot("14_brief_resume_no_appopen")
 print("BRIEF_RESUME_APPOPEN_DELTA", logcat().count("AppOpenAd shown") - before)
 # Open a substantial article and finish it (scroll to end after reading).
