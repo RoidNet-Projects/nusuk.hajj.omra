@@ -38,7 +38,7 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop || _exitAdRequested) return;
         if (DateTime.now().difference(_openedAt) <
-            const Duration(seconds: 45)) {
+            const Duration(seconds: 35)) {
           return;
         }
         _exitAdRequested = true;
