@@ -234,5 +234,16 @@
 		</array>
 		<key>NSPhotoLibraryUsageDescription</key>
 	<string>اختر صورة الفندق أو التذكرة لحفظها في صورك المهمة داخل التطبيق</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.roidnet.nusuk.hajj.omra.dua</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nusuk</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
