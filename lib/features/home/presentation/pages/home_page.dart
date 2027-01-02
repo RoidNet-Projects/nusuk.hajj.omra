@@ -295,7 +295,7 @@ class _PremiumEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
-      valueListenable: PurchaseService.adsRemoved,
+      valueListenable: PurchaseService.packageOwned,
       builder: (context, owned, _) {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
