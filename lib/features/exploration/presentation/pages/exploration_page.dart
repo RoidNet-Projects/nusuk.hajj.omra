@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/ads_widgets.dart';
+import '../../../../core/services/ad_service.dart';
 import '../../data/poi_data.dart';
 import '../../data/virtual_tour_data.dart';
 import '../widgets/osm_map_view.dart';
@@ -17,6 +17,8 @@ class ExplorationPage extends StatefulWidget {
 
 class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final DateTime _openedAt = DateTime.now();
+  bool _exitAdRequested = false;
 
   @override
   void initState() {
@@ -32,7 +34,17 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop || _exitAdRequested) return;
+        if (DateTime.now().difference(_openedAt) <
+            const Duration(seconds: 45)) {
+          return;
+        }
+        _exitAdRequested = true;
+        AdService.showInterstitial(reason: 'exploration_complete');
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('المستكشف الذكي'),
         centerTitle: true,
@@ -67,6 +79,7 @@ class _ExplorationPageState extends State<ExplorationPage> with SingleTickerProv
           ),
           _buildVirtualToursSection(),
         ],
+      ),
       ),
     );
   }

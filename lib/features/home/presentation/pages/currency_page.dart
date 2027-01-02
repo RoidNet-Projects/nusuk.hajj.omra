@@ -4,7 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/constants/app_assets.dart';
-import '../../../../core/widgets/ads_widgets.dart';
+import '../../../../core/services/ad_service.dart';
 import '../providers/currency_provider.dart';
 
 class CurrencyPage extends ConsumerWidget {
@@ -101,11 +101,14 @@ class CurrencyPage extends ConsumerWidget {
     ).animate().fadeIn(delay: 50.ms).scale();
   }
 
-  void _showConversionDialog(BuildContext context, CurrencyRate rate) {
+  Future<void> _showConversionDialog(
+      BuildContext context, CurrencyRate rate) async {
     final controller = TextEditingController(text: '100');
+    final openedAt = DateTime.now();
     bool isSarToTarget = true;
-    
-    showDialog(
+    bool interacted = false;
+
+    await showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -127,12 +130,13 @@ class CurrencyPage extends ConsumerWidget {
                   suffixText: isSarToTarget ? 'ر.س' : rate.code,
                   border: const OutlineInputBorder(),
                 ),
-                onChanged: (value) => setState(() {}),
+                onChanged: (value) => setState(() => interacted = true),
               ),
               const SizedBox(height: 10),
               IconButton(
                 onPressed: () {
                   setState(() {
+                    interacted = true;
                     isSarToTarget = !isSarToTarget;
                   });
                 },
@@ -178,5 +182,13 @@ class CurrencyPage extends ConsumerWidget {
         ),
       ),
     );
+    controller.dispose();
+    // Natural break: the conversion task is complete and its dialog has
+    // closed. No ad for merely opening/closing without using it.
+    if (interacted &&
+        DateTime.now().difference(openedAt) >=
+            const Duration(seconds: 5)) {
+      AdService.showInterstitial(reason: 'currency_conversion_complete');
+    }
   }
 }
