@@ -27,6 +27,8 @@ def tap_text(xml, needle):
             if m:
                 x = (int(m.group(1)) + int(m.group(3))) // 2
                 y = (int(m.group(2)) + int(m.group(4))) // 2
+                if y < 250 or y > 2050:
+                    continue
                 print("TAP", needle, x, y)
                 sh("adb", "shell", "input", "tap", str(x), str(y))
                 return True
@@ -45,12 +47,12 @@ for w in ("موافق ومتابعة", "موافق", "قبول", "أوافق"):
 shot("02_home")
 # Scroll home until the services block header is visible, then open it.
 opened = False
-for i in range(14):
+for i in range(45):
     xml = dump()
     if "خدمات تهم الحاج والمعتمر" in xml:
         opened = tap_text(xml, "خدمات تهم الحاج والمعتمر")
         break
-    sh("adb", "shell", "input", "swipe", "540", "1600", "540", "700", "400")
+    sh("adb", "shell", "input", "swipe", "540", "1750", "540", "450", "350")
     time.sleep(2)
 time.sleep(4); shot("03_services_top")
 print("SERVICES_OPENED", opened)
