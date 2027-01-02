@@ -85,7 +85,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   bool _syncingDuas = false;
 
   /// Free demo is a read-only sample, never real use.
-  bool get _locked => _demo && !PurchaseService.adsRemoved.value;
+  bool get _locked => _demo && !PurchaseService.packageOwned.value;
   Package? _package;
   List<Map<String, dynamic>> _duas = [];
   List<Map<String, dynamic>> _photos = [];
@@ -175,7 +175,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       final random = Random.secure();
       _duaCode = List.generate(43, (_) => chars[random.nextInt(chars.length)]).join();
     }
-    final package = await PurchaseService.loadRemoveAdsPackage();
+    final package = await PurchaseService.loadPremiumPackage();
     if (!mounted) return;
     if (!mounted) return;
     setState(() {
@@ -183,13 +183,13 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       _loaded = true;
     });
     if (widget.importData != null && widget.importData!.isNotEmpty) {
-      if (PurchaseService.adsRemoved.value) {
+      if (PurchaseService.packageOwned.value) {
         await _importDuaData(widget.importData!);
       } else if (mounted) {
         _message('سجل الدعاء جزء من باقة نسك. افتح الباقة ليصلك الدعاء هنا');
       }
     }
-    if (PurchaseService.adsRemoved.value) {
+    if (PurchaseService.packageOwned.value) {
       await _syncDuas(silent: true);
     }
   }
@@ -246,7 +246,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     if (package == null || _busy) return;
     setState(() => _busy = true);
     try {
-      final owned = await PurchaseService.buyRemoveAds(package);
+      final owned = await PurchaseService.buyPremium(package);
       if (!mounted) return;
       if (owned) _message('تم فتح باقة نسك كاملة. تقبل الله منك');
     } catch (_) {
@@ -260,7 +260,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final owned = await PurchaseService.restore();
+      final (_, owned) = await PurchaseService.restore();
       if (!mounted) return;
       _message(owned ? 'تمت استعادة الباقة' : 'لم نجد شراء سابقا على هذا الحساب');
     } catch (_) {
@@ -301,7 +301,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ValueListenableBuilder<bool>(
-              valueListenable: PurchaseService.adsRemoved,
+              valueListenable: PurchaseService.packageOwned,
               builder: (context, owned, _) =>
                   (owned || _demo) ? _ownedBody(owned: owned) : _previewBody(),
             ),
@@ -395,8 +395,9 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         ),
         _valueCard(
           Icons.block_rounded,
-          'بلا إعلانات نهائيا',
-          'تختفي كل الإعلانات من التطبيق للأبد، وكل محتوى '
+          'بلا إعلانات لمدة شهر',
+          'تختفي كل الإعلانات من التطبيق لمدة شهر كامل من يوم الشراء، '
+              'والباقة نفسها تبقى لك مدى الحياة. وكل محتوى '
               'الحج والعمرة يبقى مفتوحا للجميع كما هو.',
           null,
         ),
@@ -417,7 +418,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'لا اشتراك ولا تجديد ولا دفع شهري. معلوماتك في هاتفك، '
+                'لا اشتراك ولا تجديد ولا دفع شهري. الباقة مدى الحياة، '
+                'والإعلانات تختفي لمدة شهر من يوم الشراء. معلوماتك في هاتفك، '
                 'ودعاء أهلك يصل إلى التطبيق ثم يحذف من الخادم.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, height: 1.5),
@@ -1323,7 +1325,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   /// Fetch duas family sent through the link, store them on this
   /// phone, then delete them from the server. Owner only.
   Future<void> _syncDuas({bool silent = false}) async {
-    if (_syncingDuas || _locked || !PurchaseService.adsRemoved.value) return;
+    if (_syncingDuas || _locked || !PurchaseService.packageOwned.value) return;
     _syncingDuas = true;
     try {
       final uri = Uri.parse(duaApiUrl).replace(queryParameters: {'code': _duaCode});
@@ -1374,7 +1376,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   Future<void> _importDuaData(String raw) async {
-    if (_locked || !PurchaseService.adsRemoved.value) {
+    if (_locked || !PurchaseService.packageOwned.value) {
       _message('سجل الدعاء جزء من باقة نسك. افتح الباقة ليصلك الدعاء هنا');
       return;
     }
