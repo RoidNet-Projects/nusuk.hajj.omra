@@ -1,6 +1,8 @@
 name: Ads-max ceiling release emulator proof (no store, no Telegram)
 on:
   workflow_dispatch:
+  push:
+    branches: [ads-max-ceiling-2.0.17]
 permissions:
   contents: read
 jobs:
