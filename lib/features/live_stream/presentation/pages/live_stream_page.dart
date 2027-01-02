@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/ads_widgets.dart';
+import '../../../../core/services/ad_service.dart';
 
 class LiveStreamPage extends StatefulWidget {
   const LiveStreamPage({super.key});
@@ -16,6 +16,8 @@ class _LiveStreamPageState extends State<LiveStreamPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _isFullscreen = false;
+  final DateTime _openedAt = DateTime.now();
+  bool _exitAdRequested = false;
 
   @override
   void initState() {
@@ -52,7 +54,17 @@ class _LiveStreamPageState extends State<LiveStreamPage>
     return PopScope(
       canPop: !_isFullscreen,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _exitFullscreen();
+        if (!didPop) {
+          _exitFullscreen();
+          return;
+        }
+        if (_exitAdRequested ||
+            DateTime.now().difference(_openedAt) <
+                const Duration(seconds: 60)) {
+          return;
+        }
+        _exitAdRequested = true;
+        AdService.showInterstitial(reason: 'live_watch_complete');
       },
       child: Scaffold(
         backgroundColor: Colors.black,

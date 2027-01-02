@@ -31,11 +31,14 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
   // Never on open, never on section/tab switch.
   void _maybeShowExitInterstitial() {
     if (_exitAdRequested) return;
-    if (DateTime.now().difference(_openedAt) < const Duration(seconds: 20)) {
+    if (DateTime.now().difference(_openedAt) < const Duration(seconds: 15)) {
       return;
     }
     _exitAdRequested = true;
-    AdService.showInterstitial(contentLength: widget.article.content.length);
+    AdService.showInterstitial(
+      contentLength: widget.article.content.length,
+      reason: 'article_read_complete',
+    );
   }
   @override
   Widget build(BuildContext context) {

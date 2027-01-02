@@ -26,6 +26,8 @@ class AdService {
   static void setAdsRemoved(bool removed) {
     _adsRemoved = removed;
     if (removed) {
+      _interstitialPreloadTimer?.cancel();
+      _interstitialRetryTimer?.cancel();
       _adMobInterstitial?.dispose();
       _adMobInterstitial = null;
       _appOpenAd?.dispose();
@@ -78,22 +80,30 @@ class AdService {
   static const int _maxHmsInterstitialRetries = 5;
 
   // ── Interstitial Frequency Control ──
+  // Revenue recovery after the 2.0.8 over-correction, still policy-safe:
+  // natural completion breaks only (never tab switches, launch, app exit,
+  // Quran, premium or purchase flows), at most one interstitial every
+  // 2 minutes and 6 per session. The pre-policy build used every tab
+  // switch/article open with a 45-second cooldown and no session cap;
+  // that pattern caused the restriction and must not return.
   static DateTime? _lastInterstitialShown;
   static DateTime? _lastFullScreenAdDismissedTime;
-  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 180);
-  // No full-screen ad in the first moments of a session, and app-open at
-  // most once per 30 minutes and only after a real absence (>=60s in
-  // background), never on a brief return from a share sheet / browser /
-  // ad click-through (AdMob modified-behaviour / density policy fix).
+  static const Duration _minIntervalBetweenInterstitials = Duration(seconds: 120);
   static final DateTime _sessionStart = DateTime.now();
-  static const Duration _minSessionAgeBeforeInterstitial = Duration(seconds: 45);
-  static const Duration _minIntervalBetweenAppOpenAds = Duration(minutes: 30);
-  static const Duration _minBackgroundBeforeAppOpenAd = Duration(seconds: 60);
+  static const Duration _minSessionAgeBeforeInterstitial = Duration(seconds: 30);
+  // App-open: at most once per 15 minutes and only after a real absence
+  // (>=30s in background), never on a brief return from a share sheet /
+  // browser / ad click-through, and never within 30s of another
+  // full-screen ad being dismissed.
+  static const Duration _minIntervalBetweenAppOpenAds = Duration(minutes: 15);
+  static const Duration _minBackgroundBeforeAppOpenAd = Duration(seconds: 30);
   static DateTime? _lastAppOpenShown;
   static DateTime? _backgroundedAt;
-  static const Duration _minIntervalBeforeAppOpenAd = Duration(seconds: 25);
+  static const Duration _minIntervalBeforeAppOpenAd = Duration(seconds: 30);
   static int _interstitialShowCount = 0;
-  static const int _maxInterstitialsPerSession = 4;
+  static const int _maxInterstitialsPerSession = 6;
+  static bool _isShowingFullScreenAd = false;
+  static Timer? _interstitialPreloadTimer;
 
   static bool get useHms => !_hasGms && _hasHms;
   static bool get adsEnabled => _adsEnabled && !_adsRemoved;
@@ -213,9 +223,32 @@ class AdService {
 
   // ── AdMob Preloading ──
   static void _preloadAdMobAds() {
-    if (AdConfig.enableInterstitialAds) _loadAdMobInterstitial();
+    if (AdConfig.enableInterstitialAds) _scheduleInterstitialPreload();
     if (AdConfig.enableAppOpenAds) _loadAppOpenAd();
     if (AdConfig.enableRewardedAds) _loadRewardedAd();
+  }
+
+  // Do not burn an interstitial request at cold start: no natural break
+  // can occur in the first 30 seconds. Load shortly before eligibility,
+  // and after a dismissal reload near the end of the 120-second cooldown
+  // instead of immediately. This raises the show rate of each request.
+  static void _scheduleInterstitialPreload({Duration? delay}) {
+    if (!_adsEnabled || _adsRemoved || _adMobInterstitial != null ||
+        _isAdMobInterstitialLoading) {
+      return;
+    }
+    final sessionAge = DateTime.now().difference(_sessionStart);
+    final untilEligible = _minSessionAgeBeforeInterstitial - sessionAge;
+    final wait = delay ??
+        (untilEligible > const Duration(seconds: 10)
+            ? untilEligible - const Duration(seconds: 10)
+            : Duration.zero);
+    _interstitialPreloadTimer?.cancel();
+    if (wait <= Duration.zero) {
+      _loadAdMobInterstitial();
+    } else {
+      _interstitialPreloadTimer = Timer(wait, _loadAdMobInterstitial);
+    }
   }
 
   static void _loadAdMobInterstitial() {
@@ -235,17 +268,20 @@ class AdService {
           ad.fullScreenContentCallback = FullScreenContentCallback(
             onAdDismissedFullScreenContent: (ad) {
               debugPrint('AdService: Interstitial dismissed');
+              _isShowingFullScreenAd = false;
               _lastFullScreenAdDismissedTime = DateTime.now();
               ad.dispose();
               _adMobInterstitial = null;
-              // Preload next interstitial immediately
-              _loadAdMobInterstitial();
+              _scheduleInterstitialPreload(
+                  delay: const Duration(seconds: 90));
             },
             onAdFailedToShowFullScreenContent: (ad, error) {
               debugPrint('AdService: Interstitial failed to show: $error');
+              _isShowingFullScreenAd = false;
               ad.dispose();
               _adMobInterstitial = null;
-              _loadAdMobInterstitial();
+              _scheduleInterstitialPreload(
+                  delay: const Duration(seconds: 30));
             },
             onAdImpression: (ad) {
               debugPrint('AdService: Interstitial impression recorded');
@@ -284,10 +320,13 @@ class AdService {
     );
     _hmsInterstitial!.setAdListener = (hms.AdEvent event, {int? errorCode}) {
       if (event == hms.AdEvent.closed) {
+        _isShowingFullScreenAd = false;
+        _lastFullScreenAdDismissedTime = DateTime.now();
         _hmsInterstitial?.destroy();
         _hmsInterstitial = null;
         _loadHmsInterstitial();
       } else if (event == hms.AdEvent.failed) {
+        _isShowingFullScreenAd = false;
         _hmsInterstitialRetryCount++;
         if (_hmsInterstitialRetryCount <= _maxHmsInterstitialRetries) {
           final delay = Duration(seconds: 2 << (_hmsInterstitialRetryCount - 1));
@@ -304,11 +343,17 @@ class AdService {
   }
 
   // ── Public Show Methods ──
-  static Future<void> showInterstitial({int contentLength = 0}) async {
-    if (!_adsEnabled || !AdConfig.enableInterstitialAds) return;
+  static Future<void> showInterstitial({
+    int contentLength = 0,
+    String reason = 'natural_break',
+  }) async {
+    if (!_adsEnabled || _adsRemoved || !AdConfig.enableInterstitialAds) {
+      return;
+    }
+    if (_isShowingFullScreenAd || _isShowingAppOpenAd) return;
     if (_interstitialShowCount >= _maxInterstitialsPerSession) return;
     // Thin content never gets a full-screen ad in front of it.
-    if (contentLength > 0 && contentLength < 600) return;
+    if (contentLength > 0 && contentLength < 400) return;
     if (DateTime.now().difference(_sessionStart) <
         _minSessionAgeBeforeInterstitial) {
       return;
@@ -330,23 +375,30 @@ class AdService {
     }
 
     bool shown = false;
-
-    if (useHms) {
-      if (await _hmsInterstitial?.isLoaded() ?? false) {
-        await _hmsInterstitial?.show();
-        shown = true;
-      }
-    } else {
-      if (_adMobInterstitial != null) {
+    _isShowingFullScreenAd = true;
+    try {
+      if (useHms) {
+        if (await _hmsInterstitial?.isLoaded() ?? false) {
+          await _hmsInterstitial?.show();
+          shown = true;
+        }
+      } else if (_adMobInterstitial != null) {
         await _adMobInterstitial?.show();
         shown = true;
       }
+    } catch (e) {
+      debugPrint('AdService: Interstitial show error: $e');
     }
+    if (!shown) _isShowingFullScreenAd = false;
 
     if (shown) {
       _lastInterstitialShown = DateTime.now();
       _interstitialShowCount++;
-      debugPrint('AdService: Interstitial shown (total: $_interstitialShowCount)');
+      debugPrint(
+          'AdService: Interstitial shown reason=$reason '
+          '(total: $_interstitialShowCount)');
+    } else {
+      _scheduleInterstitialPreload();
     }
   }
 
@@ -374,7 +426,7 @@ class AdService {
   }
 
   static void showAppOpenAdIfAvailable() {
-    if (!_adsEnabled || !AdConfig.enableAppOpenAds || useHms || _appOpenAd == null || _isShowingAppOpenAd) return;
+    if (!_adsEnabled || _adsRemoved || !AdConfig.enableAppOpenAds || useHms || _appOpenAd == null || _isShowingAppOpenAd || _isShowingFullScreenAd) return;
 
     final now = DateTime.now();
     if (_lastAppOpenShown != null &&
@@ -403,11 +455,13 @@ class AdService {
     }
 
     _isShowingAppOpenAd = true;
+    _isShowingFullScreenAd = true;
     _lastAppOpenShown = now;
     _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         debugPrint('AdService: AppOpenAd dismissed');
         _isShowingAppOpenAd = false;
+        _isShowingFullScreenAd = false;
         _lastFullScreenAdDismissedTime = DateTime.now();
         ad.dispose();
         _appOpenAd = null;
@@ -416,6 +470,7 @@ class AdService {
       onAdFailedToShowFullScreenContent: (ad, error) {
         debugPrint('AdService: AppOpenAd failed to show: $error');
         _isShowingAppOpenAd = false;
+        _isShowingFullScreenAd = false;
         ad.dispose();
         _appOpenAd = null;
         _loadAppOpenAd();
@@ -470,14 +525,17 @@ class AdService {
   /// earns the reward. Returns false when no ad is ready yet (a load is
   /// kicked off so the next tap can show).
   static bool showRewardedAd({required void Function() onReward}) {
-    if (!_adsEnabled || _adsRemoved || !AdConfig.enableRewardedAds || useHms) {
+    if (!_adsEnabled || _adsRemoved || !AdConfig.enableRewardedAds || useHms ||
+        _isShowingFullScreenAd || _isShowingAppOpenAd) {
       return false;
     }
     void dismissed() {
+      _isShowingFullScreenAd = false;
       _lastFullScreenAdDismissedTime = DateTime.now();
       _loadRewardedAd();
     }
     if (_rewardedAd != null) {
+      _isShowingFullScreenAd = true;
       final ad = _rewardedAd!;
       _rewardedAd = null;
       ad.fullScreenContentCallback = FullScreenContentCallback(
@@ -495,6 +553,7 @@ class AdService {
       return true;
     }
     if (_rewardedInterstitialAd != null) {
+      _isShowingFullScreenAd = true;
       final ad = _rewardedInterstitialAd!;
       _rewardedInterstitialAd = null;
       ad.fullScreenContentCallback = FullScreenContentCallback(
@@ -522,6 +581,7 @@ class AdService {
     }
     _connectivitySubscription?.cancel();
     _interstitialRetryTimer?.cancel();
+    _interstitialPreloadTimer?.cancel();
     _adMobInterstitial?.dispose();
     _appOpenAd?.dispose();
     _rewardedAd?.dispose();

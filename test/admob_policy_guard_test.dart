@@ -16,17 +16,17 @@ void main() {
         read('lib/features/home/presentation/pages/article_detail_page.dart');
     expect(detail, contains('contentLength: widget.article.content.length'));
     final s = read('lib/core/services/ad_service.dart');
-    expect(s, contains('Duration(seconds: 180)'));
-    expect(s, contains('_maxInterstitialsPerSession = 4'));
+    expect(s, contains('Duration(seconds: 120)'));
+    expect(s, contains('_maxInterstitialsPerSession = 6'));
     expect(detail, contains('_maybeShowExitInterstitial'));
     expect(detail, isNot(contains('Future.delayed')));
-    expect(s, contains('contentLength < 600')); // thin content: no full-screen
+    expect(s, contains('contentLength < 400')); // thin content: no full-screen
     expect(s, contains('_minSessionAgeBeforeInterstitial'));
   });
 
-  test('app-open capped: 30min interval, real absence only', () {
+  test('app-open capped: 15min interval, real absence only', () {
     final s = read('lib/core/services/ad_service.dart');
-    expect(s, contains('Duration(minutes: 30)'));
+    expect(s, contains('Duration(minutes: 15)'));
     expect(s, contains('_minBackgroundBeforeAppOpenAd'));
     expect(s, contains('AppLifecycleState.paused'));
   });
@@ -80,7 +80,7 @@ void main() {
     expect(s, contains('InterstitialAd.load('));
     expect(s, contains('AppOpenAd.load('));
     expect(s, contains('RewardedAd.load('));
-    expect(read('pubspec.yaml'), contains('version: 2.0.10+1062'));
+    expect(read('pubspec.yaml'), contains('version: 2.0.11+1063'));
   });
 
   test('single banner: shell only, no page-level double banner', () {
@@ -91,5 +91,27 @@ void main() {
     ]) {
       expect(read(p), isNot(contains('BannerAdBlock()')), reason: p);
     }
+  });
+
+  test('revenue breaks are completions only, never navigation spam', () {
+    final reasons = <String, String>{
+      'lib/features/home/presentation/pages/article_detail_page.dart':
+          'article_read_complete',
+      'lib/features/home/presentation/pages/currency_page.dart':
+          'currency_conversion_complete',
+      'lib/features/exploration/presentation/pages/exploration_page.dart':
+          'exploration_complete',
+      'lib/features/live_stream/presentation/pages/live_stream_page.dart':
+          'live_watch_complete',
+      'lib/features/tasbih/presentation/pages/tasbih_page.dart':
+          'tasbih_set_complete',
+    };
+    reasons.forEach((path, reason) {
+      expect(read(path), contains(reason), reason: path);
+    });
+    final s = read('lib/core/services/ad_service.dart');
+    expect(s, contains('_scheduleInterstitialPreload'));
+    expect(s, contains('_isShowingFullScreenAd'));
+    expect(s, isNot(contains('Duration(seconds: 45)')));
   });
 }

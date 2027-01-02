@@ -8,6 +8,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/services/ad_service.dart';
 import '../providers/tasbih_provider.dart';
 
 class TasbihPage extends ConsumerStatefulWidget {
@@ -152,9 +153,17 @@ class _TasbihPageState extends ConsumerState<TasbihPage> {
                         Expanded(
                           child: ElevatedButton(
                             onPressed: () {
+                              final completedSet = tasbihState.count >= 100;
                               ref.read(tasbihProvider.notifier).reset();
                               if (tasbihState.isVibrationEnabled) {
                                 HapticFeedback.heavyImpact();
+                              }
+                              // Only after the user explicitly ends a
+                              // completed 100-count set; never while
+                              // tapping/counting.
+                              if (completedSet) {
+                                AdService.showInterstitial(
+                                    reason: 'tasbih_set_complete');
                               }
                             },
                             style: ElevatedButton.styleFrom(
