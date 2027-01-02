@@ -822,7 +822,9 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.9,
+            // Taller cards: the old 1.9 ratio squeezed the label into
+            // one short line and long words were cut with an ellipsis.
+            childAspectRatio: 1.25,
             children: [
               for (var i = 0; i < sections.length; i++)
                 InkWell(
@@ -834,11 +836,16 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.primary),
                     ),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(sections[i].$1, size: 28, color: _section == i ? Colors.white : AppColors.primary),
-                      const SizedBox(height: 4),
-                      Text(sections[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _section == i ? Colors.white : AppColors.textPrimary)),
-                    ]),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(sections[i].$1, size: 26, color: _section == i ? Colors.white : AppColors.primary),
+                        const SizedBox(height: 4),
+                        // Slightly smaller font over two full lines, so
+                        // every word shows complete and nothing is cut.
+                        Text(sections[i].$2, textAlign: TextAlign.center, maxLines: 2, softWrap: true, style: TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.bold, color: _section == i ? Colors.white : AppColors.textPrimary)),
+                      ]),
+                    ),
                   ),
                 ),
             ],
