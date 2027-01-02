@@ -65,10 +65,13 @@ for i in range(4):
     sh("adb", "shell", "input", "swipe", "540", "1500", "540", "500", "350"); time.sleep(2)
 shot("04b_preview_photos_certificate"); xml = dump()
 print("PREVIEW_PHOTOS_OR_CERT_VISIBLE", "صورك المهمة" in xml or "شهادة حج" in xml)
-for i in range(4):
+demo_ok = False
+for i in range(12):
+    xml = dump()
+    if "شاهد مثالا جاهزا" in xml:
+        demo_ok = tap_text(xml, "شاهد مثالا جاهزا")
+        break
     sh("adb", "shell", "input", "swipe", "540", "500", "540", "1500", "350"); time.sleep(1)
-xml = dump()
-demo_ok = tap_text(xml, "شاهد مثالا جاهزا")
 time.sleep(5); shot("05_demo_plan"); xml = dump()
 print("DEMO_PLAN_VISIBLE", demo_ok and "خطتي الشخصية المفصلة" in xml)
 for i in range(3):
