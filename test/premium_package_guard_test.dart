@@ -19,7 +19,7 @@ void main() {
       'صورك المهمة في مكان واحد',
       'شهادة حج وعمرة باسمك وصورتك',
       'قائمة تجهيز لا تنسى شيئا',
-      'بلا إعلانات نهائيا',
+      'بلا إعلانات لمدة شهر',
       'مرة واحدة مدى الحياة',
       'ودعاء أهلك يصل إلى التطبيق ثم يحذف من الخادم',
       'QrImageView',
@@ -82,8 +82,8 @@ void main() {
 
   testWidgets('owner sees all nine package sections', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    PurchaseService.adsRemoved.value = true;
-    addTearDown(() => PurchaseService.adsRemoved.value = false);
+    PurchaseService.packageOwned.value = true;
+    addTearDown(() => PurchaseService.packageOwned.value = false);
     // Narrow phone: all nine card labels must fit in full, uncut.
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
@@ -101,7 +101,7 @@ void main() {
 
   testWidgets('non-owner sees value preview before paying', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    PurchaseService.adsRemoved.value = false;
+    PurchaseService.packageOwned.value = false;
     await tester.pumpWidget(
       const MaterialApp(home: PremiumPackagePage()),
     );
