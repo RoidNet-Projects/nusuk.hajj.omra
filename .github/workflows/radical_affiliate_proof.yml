@@ -1,6 +1,9 @@
 name: Radical Storage affiliate release emulator proof (no store, no Telegram)
 on:
   workflow_dispatch:
+  push:
+    branches: [fix/hotellook-inactive-remove-hotel-card]
+    paths: ['lib/features/home/domain/models/affiliate_offer.dart','assets/images/affiliates/**','test/affiliate_guard_test.dart','tools/radical_affiliate_proof.py','.github/workflows/radical_affiliate_proof.yml']
 permissions:
   contents: read
 jobs:
