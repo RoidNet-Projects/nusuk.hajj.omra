@@ -68,7 +68,7 @@ print("PREVIEW_PHOTOS_OR_CERT_VISIBLE", "صورك المهمة" in xml or "شه�
 for i in range(4):
     sh("adb", "shell", "input", "swipe", "540", "500", "540", "1500", "350"); time.sleep(1)
 xml = dump()
-demo_ok = tap_text(xml, "جرّب الباقة كاملة الآن")
+demo_ok = tap_text(xml, "شاهد مثالا جاهزا")
 time.sleep(5); shot("05_demo_plan"); xml = dump()
 print("DEMO_PLAN_VISIBLE", demo_ok and "خطتي الشخصية المفصلة" in xml)
 for i in range(3):
@@ -82,6 +82,12 @@ print("DEMO_PHOTOS_VISIBLE", "مثال: اضغط الصورة" in xml or "أضف
 xml = dump(); tap_text(xml, "شهادتي"); time.sleep(4); shot("08_demo_certificate"); xml = dump()
 print("DEMO_CERT_VISIBLE", "شهادة عمرتي" in xml or "تصميم مكة" in xml)
 tap_text(xml, "تصميم المدينة"); time.sleep(3); shot("09_demo_certificate_madinah")
+xml = dump(); tap_text(xml, "ملفي الكامل"); time.sleep(5); shot("09b_demo_personal_file"); xml = dump()
+print("DEMO_PERSONAL_FILE_VISIBLE", "ملف عمرتك الكامل" in xml or "فصول ملفك" in xml)
+for i in range(3):
+    sh("adb", "shell", "input", "swipe", "540", "1500", "540", "500", "350"); time.sleep(2)
+shot("09c_demo_personal_file_chapters"); xml = dump()
+print("DEMO_PERSONAL_FILE_CHAPTERS", "قبل السفر بشهر" in xml or "حقيبتك قطعة قطعة" in xml or "الإحرام" in xml)
 xml = dump(); tap_text(xml, "بطاقة الأمان"); time.sleep(4); shot("10_demo_qr")
 xml = dump(); print("DEMO_OUTPUTS_VISIBLE", "بطاقة الأمان" in xml)
 log = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True).stdout

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nusuk_hajj_omra/core/services/purchase_service.dart';
+import 'package:nusuk_hajj_omra/features/premium/data/personal_guide.dart';
 import 'package:nusuk_hajj_omra/features/premium/presentation/pages/premium_package_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,7 +27,10 @@ void main() {
       'معاينة فقط',
       '_locked',
       '_syncDuas',
-      'nusuk-dua-api',
+      'nusuk.roidnet.com',
+      'ملف رحلتك الكامل باسمك',
+      'ملفي الكامل',
+      'PersonalFileSection',
       'لا يظهر رقم هاتفك في الرابط',
       'hero_makkah.webp',
       '_journeyChoice',
@@ -66,7 +70,7 @@ void main() {
     expect(home, contains('AppRoutes.premium'));
   });
 
-  testWidgets('owner sees all six package sections', (tester) async {
+  testWidgets('owner sees all seven package sections', (tester) async {
     SharedPreferences.setMockInitialValues({});
     PurchaseService.adsRemoved.value = true;
     addTearDown(() => PurchaseService.adsRemoved.value = false);
@@ -92,4 +96,43 @@ void main() {
     await tester.scrollUntilVisible(find.text('خطة أيامك جاهزة بالتفصيل'), 300);
     expect(find.text('خطة أيامك جاهزة بالتفصيل'), findsOneWidget);
   });
+
+  test('personal file is huge, detailed and personalized', () {
+    PersonalGuideProfile profile(bool hajj) => PersonalGuideProfile(
+          name: 'محمد عبد الله',
+          isHajj: hajj,
+          makkahDays: 5,
+          madinahDays: 2,
+          madinahFirst: false,
+          pace: 1,
+          mobility: 1,
+          hotel: 'فندق قرب الحرم',
+          companion: 'ابني أحمد',
+          companionPhone: '0555',
+          phone: '0555',
+          health: 'دواء الضغط صباحا',
+          startDateText: '1/1/2027',
+        );
+    for (final hajj in [false, true]) {
+      final chapters = buildPersonalGuide(profile(hajj));
+      expect(chapters.length, greaterThanOrEqualTo(24));
+      expect(guideItemCount(chapters), greaterThanOrEqualTo(320));
+      final all = chapters.map((c) => '${c.title} ${c.items.join(' ')}').join(' ');
+      expect(all, contains('محمد عبد الله'));
+      expect(all, contains('فندق قرب الحرم'));
+      expect(all, contains('الطواف'));
+      expect(all, contains('الروضة'));
+      expect(all, isNot(contains('مخرجات')));
+      // Latin digits only in the paid file.
+      expect(RegExp(r'[\u0660-\u0669]').hasMatch(all), isFalse);
+    }
+    final hajj = buildPersonalGuide(profile(true));
+    expect(hajj.map((c) => c.title).join(' '), contains('عرفة'));
+    final file = File(
+      'lib/features/premium/presentation/pages/personal_file_section.dart',
+    ).readAsStringSync();
+    expect(file, contains('احفظ ملفي كاملا PDF وشاركه'));
+    expect(file, contains('pw.Document'));
+    expect(file, contains('application/pdf'));
+  );
 }

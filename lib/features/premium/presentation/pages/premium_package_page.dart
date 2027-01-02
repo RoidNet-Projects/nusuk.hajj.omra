@@ -15,6 +15,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/services/purchase_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../data/personal_guide.dart';
+import 'personal_file_section.dart';
 
 /// Nusuk premium package: a personal Umrah companion.
 ///
@@ -44,8 +46,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   static const _checklistKey = 'premium_checklist_v1';
   static const _planDoneKey = 'premium_plan_done_v1';
   static const _expensesKey = 'premium_expenses_v1';
-  static const duaFormUrl = 'https://nusuk-dua-api.mohamad-wafaee.workers.dev/';
-  static const duaApiUrl = 'https://nusuk-dua-api.mohamad-wafaee.workers.dev/dua';
+  static const duaFormUrl = 'https://nusuk.roidnet.com/';
+  static const duaApiUrl = 'https://nusuk.roidnet.com/dua';
 
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -120,7 +122,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   @override
   void initState() {
     super.initState();
-    _section = widget.initialSection.clamp(0, 5);
+    _section = widget.initialSection.clamp(0, 6);
     _load();
   }
 
@@ -321,6 +323,15 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         const Text('معاينة فقط بمثال جاهز: ترى كل قسم، ولا تستعمل الباقة بمعلوماتك إلا بعد الشراء.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.5)),
         const SizedBox(height: 16),
         _valueCard(
+          Icons.menu_book_rounded,
+          'ملف رحلتك الكامل باسمك',
+          'دليل ضخم مكتوب لك أنت: قبل السفر بشهر، حقيبتك قطعة قطعة، '
+              'الإحرام والطواف والسعي خطوة خطوة، يومك ساعة بساعة، '
+              'المدينة والروضة، الصحة والمال والنقل، وإذا ضعت ماذا تفعل. '
+              'ابحث فيه، واحفظه كاملا PDF باسمك وشاركه مع أهلك ومرافقك.',
+          _sampleFile(),
+        ),
+        _valueCard(
           Icons.calendar_month_rounded,
           'خطة أيامك جاهزة بالتفصيل',
           'مثال: 5 أيام في مكة ويومان في المدينة. كل يوم مرتب '
@@ -448,7 +459,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'خطة مفصلة لكل يوم، وبطاقة أمان، وسجل دعاء برابط، وشهادة باسمك وصورتك.',
+                  'ملف كامل باسمك فيه كل خطوات رحلتك، وخطة مفصلة لكل يوم، وبطاقة أمان، وسجل دعاء برابط، وشهادة باسمك وصورتك.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white, fontSize: 18, height: 1.5),
                 ),
@@ -560,6 +571,33 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       ),
     );
   }
+
+  Widget _sampleFile() {
+    final chapters = buildPersonalGuide(_guideProfile());
+    return Column(children: [
+      _dayRow('فصول ملفك', '${chapters.length} فصلا و${guideItemCount(chapters)} خطوة مفصلة باسمك'),
+      _dayRow('مثال', chapters[8].title),
+      _dayRow('مثال', chapters[9].title),
+      _dayRow('مثال', chapters[chapters.length - 4].title),
+      const Text('في المعاينة ترى الملف كاملا بمثال جاهز، وحفظه PDF باسمك يفتح بعد الشراء.', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.5)),
+    ]);
+  }
+
+  PersonalGuideProfile _guideProfile() => PersonalGuideProfile(
+        name: _name.text,
+        isHajj: _isHajj,
+        makkahDays: _makkahDays,
+        madinahDays: _madinahDays,
+        madinahFirst: _madinahFirst,
+        pace: _pace,
+        mobility: _mobility,
+        hotel: _hotel.text,
+        companion: _companion.text,
+        companionPhone: _companionPhone.text,
+        phone: _phone.text,
+        health: _health.text,
+        startDateText: _dateText(_startDate),
+      );
 
   Widget _samplePlan() {
     if (_isHajj) {
@@ -741,6 +779,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       (Icons.photo_library_rounded, 'صوري المهمة'),
       (Icons.workspace_premium_rounded, 'شهادتي'),
       (Icons.checklist_rounded, 'قائمة التجهيز'),
+      (Icons.menu_book_rounded, 'ملفي الكامل'),
     ];
     return Column(
       children: [
@@ -797,6 +836,12 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                 if (_section == 3) ..._photosSection(),
                 if (_section == 4) ..._certificateSection(),
                 if (_section == 5) ..._checklistSection(),
+                if (_section == 6)
+                  PersonalFileSection(
+                    profile: _guideProfile(),
+                    locked: _locked,
+                    onLockedTap: () => _message('حفظ ملفك PDF باسمك يفتح بعد الشراء'),
+                  ),
               ],
             ),
             if (!owned)
