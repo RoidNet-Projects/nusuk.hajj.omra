@@ -70,6 +70,13 @@ void main() {
     expect(page, isNot(contains('childAspectRatio: 1.9')));
     expect(page, contains('maxLines: 2, softWrap: true'));
     expect(page, contains('fontSize: 14, height: 1.25'));
+    // The nine cards are not static or floating: banner, cards and
+    // section content scroll together in one page, so the section
+    // gets the full viewing area (Muhammad, 2027-01-02).
+    expect(page, contains('CustomScrollView'));
+    expect(page, contains('SliverToBoxAdapter'));
+    expect(page, contains('Scrollable.ensureVisible'));
+    expect(page, contains('AbsorbPointer'));
   });
 
   test('home entry opens the premium package', () {
@@ -97,6 +104,18 @@ void main() {
     }
     expect(tester.takeException(), isNull);
     expect(find.text('خطتي الشخصية المفصلة'), findsOneWidget);
+    // Cards scroll away with the page instead of staying static:
+    // after scrolling down, the section title rises to the top and
+    // the first card leaves the screen, giving a larger viewing area.
+    final titleBefore =
+        tester.getTopLeft(find.text('خطتي الشخصية المفصلة')).dy;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
+    await tester.pumpAndSettle();
+    final titleAfter =
+        tester.getTopLeft(find.text('خطتي الشخصية المفصلة')).dy;
+    expect(titleAfter, lessThan(titleBefore - 300));
+    expect(tester.getTopLeft(find.text('خطتي')).dy, lessThan(0));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('non-owner sees value preview before paying', (tester) async {
