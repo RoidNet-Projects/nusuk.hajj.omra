@@ -61,6 +61,6 @@ void main() {
     expect(File('assets/icons/icon_splash_android12.png').existsSync(), isTrue);
     final pub = read('pubspec.yaml');
     expect(pub, contains('image: "assets/icons/icon_splash_android12.png"'));
-    expect(pub, contains('version: 2.0.17+1069'));
+    expect(pub, contains('version: 2.0.19+1071'));
   });
 }
