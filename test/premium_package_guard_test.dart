@@ -114,7 +114,7 @@ void main() {
     final titleAfter =
         tester.getTopLeft(find.text('خطتي الشخصية المفصلة')).dy;
     expect(titleAfter, lessThan(titleBefore - 300));
-    expect(tester.getTopLeft(find.text('خطتي')).dy, lessThan(0));
+    expect(find.text('خطتي'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
