@@ -44,6 +44,14 @@ class AppRoutes {
   static final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: home,
+    redirect: (context, state) {
+      final uri = state.uri;
+      if (uri.scheme == 'nusuk' && uri.host == 'dua') {
+        final data = uri.queryParameters['d'] ?? '';
+        return '$premium?section=2&import=${Uri.encodeComponent(data)}';
+      }
+      return null;
+    },
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -119,7 +127,10 @@ class AppRoutes {
       GoRoute(
         path: premium,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const PremiumPackagePage(),
+        builder: (context, state) => PremiumPackagePage(
+          initialSection: int.tryParse(state.uri.queryParameters['section'] ?? '') ?? 0,
+          importData: state.uri.queryParameters['import'],
+        ),
       ),
       GoRoute(
         path: settings,
