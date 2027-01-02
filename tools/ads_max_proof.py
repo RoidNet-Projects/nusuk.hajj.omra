@@ -26,12 +26,18 @@ def tap_xy(x, y):
 def tap_text(xml, needle):
     try: root = ET.fromstring(xml)
     except Exception: return False
-    for node in root.iter("node"):
+    nodes = list(root.iter("node"))
+    # Exact text first (the app header contains the category name too),
+    # then substring; never tap the top header area.
+    nodes.sort(key=lambda n: 0 if (n.get("text") or "") == needle else 1)
+    for node in nodes:
         if needle in (node.get("text") or "") or needle in (node.get("content-desc") or ""):
             m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
             if m:
                 x = (int(m.group(1)) + int(m.group(3))) // 2
                 y = (int(m.group(2)) + int(m.group(4))) // 2
+                if y < 300:
+                    continue
                 print("TAP", needle, x, y)
                 sh("adb", "shell", "input", "tap", str(x), str(y))
                 return True
@@ -46,7 +52,7 @@ def close_fullscreen(tag):
         if tap_text(xml, w):
             time.sleep(3); shot(tag + "_closed"); return
     # Common AdMob close-button corners, then back.
-    for x, y in ((1010, 70), (70, 70), (1010, 130)):
+    for x, y in ((1380, 70), (60, 70), (1380, 140), (60, 140)):
         tap_xy(x, y); time.sleep(2)
         if PKG in dump(): shot(tag + "_closed"); return
     sh("adb", "shell", "input", "keyevent", "4"); time.sleep(3)
@@ -94,7 +100,7 @@ shot("09_article_open")
 print("NAV", ok_cat, ok_sub, ok_art)
 time.sleep(14)  # real reading dwell >= 15s with the open wait above
 for i in range(14):
-    sh("adb", "shell", "input", "swipe", "540", "1600", "540", "500", "350")
+    sh("adb", "shell", "input", "swipe", "720", "1800", "720", "600", "350")
     time.sleep(2)
     if "Interstitial shown" in logcat(): break
 shot("10_article_end")
@@ -106,18 +112,25 @@ else:
     shot("11_after_article_return")
     if "Interstitial shown" in logcat():
         close_fullscreen("11b_interstitial")
-# Back to home top for the rewarded entry.
-for i in range(3):
+# Back to home top for the rewarded entry (never back out of the app).
+for i in range(4):
+    xml = dump()
+    if "التصنيفات الرئيسية" in xml:
+        break
     sh("adb", "shell", "input", "keyevent", "4"); time.sleep(2)
 xml = dump()
 if "الرئيسية" in xml: tap_text(xml, "الرئيسية"); time.sleep(3)
+for i in range(4):
+    sh("adb", "shell", "input", "swipe", "720", "700", "720", "1700", "400")
+    time.sleep(1)
+shot("11c_home_again")
 rewarded_tapped = False
 for i in range(8):
     xml = dump()
     if "شاهد إعلانًا قصيرًا" in xml:
         rewarded_tapped = tap_text(xml, "شاهد إعلانًا قصيرًا")
         break
-    sh("adb", "shell", "input", "swipe", "540", "1500", "540", "700", "400")
+    sh("adb", "shell", "input", "swipe", "720", "1700", "720", "800", "400")
     time.sleep(2)
 print("REWARDED_TAPPED", rewarded_tapped)
 time.sleep(8); shot("12_rewarded")
