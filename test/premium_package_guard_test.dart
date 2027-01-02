@@ -20,9 +20,14 @@ void main() {
       'قائمة تجهيز لا تنسى شيئا',
       'بلا إعلانات نهائيا',
       'مرة واحدة مدى الحياة',
-      'معلوماتك تبقى في هاتفك فقط',
+      'ودعاء أهلك يصل إلى التطبيق ثم يحذف من الخادم',
       'QrImageView',
-      'جرّب الباقة كاملة الآن',
+      'شاهد مثالا جاهزا',
+      'معاينة فقط',
+      '_locked',
+      '_syncDuas',
+      'nusuk-dua-api',
+      'لا يظهر رقم هاتفك في الرابط',
       'hero_makkah.webp',
       '_journeyChoice',
       'certificate_makkah.webp',
@@ -43,6 +48,11 @@ void main() {
     ]) {
       expect(page, contains(text), reason: text);
     }
+    // Free demo must stay read-only and the dua link must carry no
+    // phone number and no GitHub Pages form.
+    expect(page, isNot(contains('includePhoneInDuaLink')));
+    expect(page, isNot(contains('github.io')));
+    expect(page, contains('GestureDetector'));
     // No ads are added inside the premium package.
     expect(page, isNot(contains('BannerAdBlock')));
     expect(page, isNot(contains('NativeAdBlock')));

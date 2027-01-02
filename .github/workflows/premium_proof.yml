@@ -78,4 +78,4 @@ jobs:
           TELEGRAM_APP_TAG: nusuk.hajj.omra
         run: |
           pip install --quiet telethon
-          python .github/scripts/send_to_telegram.py app-release.apk "nusuk.hajj.omra v2.0.13+1065 باقة نسك قيمة أعلى وخطة مفصلة ورابط دعاء — Muse — Muse"
+          python .github/scripts/send_to_telegram.py app-release.apk "nusuk.hajj.omra v2.0.14+1066 باقة نسك دعاء تلقائي ومعاينة مقفلة — Muse — Muse"
