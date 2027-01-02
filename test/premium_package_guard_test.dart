@@ -22,6 +22,11 @@ void main() {
       'مرة واحدة مدى الحياة',
       'معلوماتك تبقى في هاتفك فقط',
       'QrImageView',
+      'جرّب كل المخرجات الآن',
+      'certificate_makkah.webp',
+      'certificate_madinah.webp',
+      'تصميم مكة',
+      'تصميم المدينة',
       'ImagePicker',
     ]) {
       expect(page, contains(text), reason: text);
