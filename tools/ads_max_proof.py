@@ -53,8 +53,13 @@ def close_fullscreen(tag):
             time.sleep(3); shot(tag + "_closed"); return
     # Common AdMob close-button corners, then back.
     for x, y in ((1380, 70), (60, 70), (1380, 140), (60, 140)):
-        tap_xy(x, y); time.sleep(2)
-        if PKG in dump(): shot(tag + "_closed"); return
+        tap_xy(x, y); time.sleep(3)
+        xml = dump()
+        if "التصنيفات الرئيسية" in xml or "الرئيسية" in xml:
+            shot(tag + "_closed"); return
+        if "آمين" in xml:
+            tap_text(xml, "آمين"); time.sleep(2)
+            shot(tag + "_closed"); return
     sh("adb", "shell", "input", "keyevent", "4"); time.sleep(3)
     shot(tag + "_closed")
 
@@ -90,6 +95,20 @@ for i in range(4):
     sh("adb", "shell", "input", "swipe", "540", "600", "540", "1500", "400")
     time.sleep(1)
 shot("06_back_home_top")
+# App-open: real absence >=30s, after the fullscreen spacing gap.
+sh("adb", "shell", "input", "keyevent", "3"); time.sleep(35)
+sh("adb", "shell", "monkey", "-p", PKG, "-c",
+   "android.intent.category.LAUNCHER", "1")
+time.sleep(7); shot("13_appopen_after_absence")
+if "AppOpenAd shown" in logcat():
+    close_fullscreen("13_appopen")
+# Brief resume must NOT show another app-open.
+before = logcat().count("AppOpenAd shown")
+sh("adb", "shell", "input", "keyevent", "3"); time.sleep(4)
+sh("adb", "shell", "monkey", "-p", PKG, "-c",
+   "android.intent.category.LAUNCHER", "1")
+time.sleep(6); shot("14_brief_resume_no_appopen")
+print("BRIEF_RESUME_APPOPEN_DELTA", logcat().count("AppOpenAd shown") - before)
 # Open a substantial article and finish it (scroll to end after reading).
 xml = dump(); ok_cat = tap_text(xml, "الحج والعمرة"); time.sleep(4)
 shot("07_subcategories"); xml = dump()
@@ -136,21 +155,6 @@ print("REWARDED_TAPPED", rewarded_tapped)
 time.sleep(8); shot("12_rewarded")
 if rewarded_tapped:
     close_fullscreen("12_rewarded")
-# App-open: real absence >=30s, after the fullscreen spacing gap.
-time.sleep(35)
-sh("adb", "shell", "input", "keyevent", "3"); time.sleep(35)
-sh("adb", "shell", "monkey", "-p", PKG, "-c",
-   "android.intent.category.LAUNCHER", "1")
-time.sleep(7); shot("13_appopen_after_absence")
-if "AppOpenAd shown" in logcat():
-    close_fullscreen("13_appopen")
-# Brief resume must NOT show another app-open.
-before = logcat().count("AppOpenAd shown")
-sh("adb", "shell", "input", "keyevent", "3"); time.sleep(4)
-sh("adb", "shell", "monkey", "-p", PKG, "-c",
-   "android.intent.category.LAUNCHER", "1")
-time.sleep(6); shot("14_brief_resume_no_appopen")
-print("BRIEF_RESUME_APPOPEN_DELTA", logcat().count("AppOpenAd shown") - before)
 log = logcat()
 open("proof/logcat.txt", "w").write(log[-300000:])
 checks = {
