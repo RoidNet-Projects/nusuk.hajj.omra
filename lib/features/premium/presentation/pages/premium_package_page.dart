@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
@@ -20,7 +21,11 @@ import '../../../../core/theme/app_colors.dart';
 /// Free preview shows the real value with sample data. The existing
 /// lifetime entitlement unlocks the user's own plan, lost-person QR
 /// card, dua registry, important-photos vault, certificate and
-/// checklist, and removes ads. All personal data stays on the device.
+/// checklist, and removes ads. Personal data stays on the device,
+/// except a dua sent through the family link: it waits in a private
+/// inbox under a long random code and is deleted from the server as
+/// soon as this app receives it (90 days at most). The free demo is
+/// a read-only sample; no real use, saving or sharing before buying.
 /// Religious content in the app is untouched and stays open to all.
 class PremiumPackagePage extends StatefulWidget {
   const PremiumPackagePage({super.key, this.initialSection = 0, this.importData});
@@ -39,7 +44,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   static const _checklistKey = 'premium_checklist_v1';
   static const _planDoneKey = 'premium_plan_done_v1';
   static const _expensesKey = 'premium_expenses_v1';
-  static const duaFormUrl = 'https://roidnet-projects.github.io/nusuk.hajj.omra/dua.html';
+  static const duaFormUrl = 'https://nusuk-dua-api.mohamad-wafaee.workers.dev/';
+  static const duaApiUrl = 'https://nusuk-dua-api.mohamad-wafaee.workers.dev/dua';
 
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -56,7 +62,6 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
 
   bool _isHajj = false;
   bool _madinahFirst = false;
-  bool _includePhoneInDuaLink = true;
   int _makkahDays = 5;
   int _madinahDays = 2;
   int _pace = 1; // 0 calm, 1 balanced, 2 active
@@ -73,6 +78,11 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   bool _demo = false;
   int _certDesign = 0;
   final _qrKey = GlobalKey();
+  final _demoScroll = ScrollController();
+  bool _syncingDuas = false;
+
+  /// Free demo is a read-only sample, never real use.
+  bool get _locked => _demo && !PurchaseService.adsRemoved.value;
   Package? _package;
   List<Map<String, dynamic>> _duas = [];
   List<Map<String, dynamic>> _photos = [];
@@ -122,6 +132,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     ]) {
       c.dispose();
     }
+    _demoScroll.dispose();
     super.dispose();
   }
 
@@ -138,7 +149,6 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       _health.text = p['health'] ?? '';
       _isHajj = p['isHajj'] ?? false;
       _madinahFirst = p['madinahFirst'] ?? false;
-      _includePhoneInDuaLink = p['includePhoneInDuaLink'] ?? true;
       _makkahDays = p['makkahDays'] ?? 5;
       _madinahDays = p['madinahDays'] ?? 2;
       _pace = p['pace'] ?? 1;
@@ -155,10 +165,12 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     _checked = (prefs.getStringList(_checklistKey) ?? []).toSet();
     _planDone = (prefs.getStringList(_planDoneKey) ?? []).toSet();
     _expenses = _decodeList(prefs.getString(_expensesKey));
-    if (_duaCode.isEmpty) {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    if (_duaCode.length < 32) {
+      // Long random capability code: the family link carries it, so it
+      // must not be guessable. Legacy 10-character codes are replaced.
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789-_';
       final random = Random.secure();
-      _duaCode = List.generate(10, (_) => chars[random.nextInt(chars.length)]).join();
+      _duaCode = List.generate(43, (_) => chars[random.nextInt(chars.length)]).join();
     }
     final package = await PurchaseService.loadRemoveAdsPackage();
     if (!mounted) return;
@@ -168,7 +180,14 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       _loaded = true;
     });
     if (widget.importData != null && widget.importData!.isNotEmpty) {
-      await _importDuaData(widget.importData!);
+      if (PurchaseService.adsRemoved.value) {
+        await _importDuaData(widget.importData!);
+      } else if (mounted) {
+        _message('سجل الدعاء جزء من باقة نسك. افتح الباقة ليصلك الدعاء هنا');
+      }
+    }
+    if (PurchaseService.adsRemoved.value) {
+      await _syncDuas(silent: true);
     }
   }
 
@@ -180,6 +199,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   Future<void> _saveProfile() async {
+    if (_locked) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _profileKey,
@@ -192,7 +212,6 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         'health': _health.text.trim(),
         'isHajj': _isHajj,
         'madinahFirst': _madinahFirst,
-        'includePhoneInDuaLink': _includePhoneInDuaLink,
         'makkahDays': _makkahDays,
         'madinahDays': _madinahDays,
         'pace': _pace,
@@ -209,6 +228,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   Future<void> _saveList(String key, List<Map<String, dynamic>> value) async {
+    if (_locked) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(key, jsonEncode(value));
   }
@@ -296,9 +316,9 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         const SizedBox(height: 16),
         _journeyChoice(),
         const SizedBox(height: 16),
-        _bigButton('جرّب الباقة كاملة الآن', Icons.play_circle_fill_rounded, _startDemo),
+        _bigButton('شاهد مثالا جاهزا', Icons.play_circle_fill_rounded, _startDemo),
         const SizedBox(height: 10),
-        const Text('شاهد الخطة وبطاقة الأمان وسجل الدعاء والشهادة بمثال جاهز، قبل أن تدفع.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.5)),
+        const Text('معاينة فقط بمثال جاهز: ترى كل قسم، ولا تستعمل الباقة بمعلوماتك إلا بعد الشراء.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.5)),
         const SizedBox(height: 16),
         _valueCard(
           Icons.calendar_month_rounded,
@@ -318,8 +338,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         _valueCard(
           Icons.favorite_rounded,
           'سجل دعاء أحبابك برابط',
-          'أرسل رابطا لأهلك، يكتبون اسمهم ودعاءهم، ويصلك '
-              'رابط يضيفه إلى سجلك مرتبا. اقرأه واحدا واحدا '
+          'أرسل رابطا لأهلك، يكتبون اسمهم ودعاءهم، فيصل '
+              'إلى سجلك هنا تلقائيا مرتبا. اقرأه واحدا واحدا '
               'في الحرم وعلم على ما قرأته.',
           _sampleDuas(),
         ),
@@ -369,8 +389,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'لا اشتراك ولا تجديد ولا دفع شهري. '
-                'معلوماتك تبقى في هاتفك فقط ولا ترسل إلى أي مكان.',
+                'لا اشتراك ولا تجديد ولا دفع شهري. معلوماتك في هاتفك، '
+                'ودعاء أهلك يصل إلى التطبيق ثم يحذف من الخادم.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, height: 1.5),
               ),
@@ -475,29 +495,33 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   void _startDemo() {
-    if (_name.text.trim().isEmpty) {
-      _name.text = 'محمد عبد الله';
-      _phone.text = '0555 000 0000';
-      _companion.text = 'ابني أحمد';
-      _companionPhone.text = '0555 111 1111';
-      _hotel.text = 'فندق قرب الحرم - مكة المكرمة';
-      _health.text = 'أتناول دواء الضغط صباحا';
-    }
-    if (_duas.isEmpty) {
-      _duas = [
-        {'name': 'أمي', 'text': 'ادع لي بالشفاء والعافية', 'done': true},
-        {'name': 'أخي أحمد', 'text': 'ادع لي بالرزق الحلال', 'done': false},
-        {'name': 'جارتي أم سارة', 'text': 'ادع لابني بالنجاح', 'done': false},
-      ];
-    }
-    _startDate ??= DateTime.now();
-    if (_expenses.isEmpty) {
-      _expenses = [
-        {'label': 'نقل من المطار', 'amount': 120},
-        {'label': 'طعام اليوم الأول', 'amount': 65},
-      ];
-    }
+    // Sample data only, in memory. Nothing typed or tapped in the
+    // demo is saved, shared or usable; buying unlocks real use.
+    _name.text = 'محمد عبد الله';
+    _phone.text = '0555 000 0000';
+    _companion.text = 'ابني أحمد';
+    _companionPhone.text = '0555 111 1111';
+    _hotel.text = 'فندق قرب الحرم - مكة المكرمة';
+    _health.text = 'أتناول دواء الضغط صباحا';
+    _duas = [
+      {'name': 'أمي', 'text': 'ادع لي بالشفاء والعافية', 'done': true},
+      {'name': 'أخي أحمد', 'text': 'ادع لي بالرزق الحلال', 'done': false},
+      {'name': 'جارتي أم سارة', 'text': 'ادع لابني بالنجاح', 'done': false},
+    ];
+    _photos = [];
+    _checked = {'جواز السفر والتأشيرة', 'حجز الفندق والطيران'};
+    _planDone = {};
+    _expenses = [
+      {'label': 'نقل من المطار', 'amount': 120},
+      {'label': 'طعام اليوم الأول', 'amount': 65},
+    ];
+    _startDate = DateTime.now();
     setState(() { _demo = true; _section = 0; });
+  }
+
+  Future<void> _exitDemo() async {
+    setState(() => _demo = false);
+    await _load();
   }
 
   Widget _valueCard(IconData icon, String title, String body, Widget? sample) {
@@ -652,7 +676,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       const SizedBox(height: 12),
       RepaintBoundary(key: _certificateKey, child: _certificateCard('محمد عبد الله', '${now.day}/${now.month}/${now.year}')),
       const SizedBox(height: 12),
-      OutlinedButton.icon(onPressed: _shareCertificate, icon: const Icon(Icons.share_rounded), label: const Text('شارك هذا المثال'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+      OutlinedButton.icon(onPressed: () => _message('المشاركة تفتح بعد الشراء، وبشهادتك أنت'), icon: const Icon(Icons.lock_rounded), label: const Text('المشاركة بعد الشراء'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
     ]);
   }
 
@@ -722,12 +746,12 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       children: [
         if (!owned)
           Container(width: double.infinity, color: const Color(0xFFFFF8E1), padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: Column(children: [
-            const Text('هذا مثال جاهز للتجربة. جرّب كل قسم، وبعد الشراء تصبح الباقة بمعلوماتك أنت.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
+            const Text('معاينة فقط: هذا مثال جاهز تراه ولا تستعمله. الخطة والتذكيرات وصور الجواز وسجل الدعاء والشهادة تفتح بمعلوماتك بعد الشراء.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(child: _bigButton(_busy ? 'جار فتح المتجر...' : 'افتحها بمعلوماتي', Icons.lock_open_rounded, _package == null ? null : _buy)),
               const SizedBox(width: 10),
-              OutlinedButton(onPressed: () => setState(() => _demo = false), style: OutlinedButton.styleFrom(minimumSize: const Size(110, 68), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), child: const Text('رجوع')),
+              OutlinedButton(onPressed: _exitDemo, style: OutlinedButton.styleFrom(minimumSize: const Size(110, 68), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), child: const Text('رجوع')),
             ]),
           ])),
         Padding(
@@ -742,7 +766,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
             children: [
               for (var i = 0; i < sections.length; i++)
                 InkWell(
-                  onTap: () => setState(() => _section = i),
+                  onTap: () { setState(() => _section = i); if (i == 2 && owned) _syncDuas(silent: true); },
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
                     decoration: BoxDecoration(
@@ -761,18 +785,36 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
           ),
         ),
         Expanded(
-          child: ListView(
-            key: ValueKey(_section),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-            children: [
-              if (_section == 0) ..._planSection(),
-              if (_section == 1) ..._qrSection(),
-              if (_section == 2) ..._duaSection(),
-              if (_section == 3) ..._photosSection(),
-              if (_section == 4) ..._certificateSection(),
-              if (_section == 5) ..._checklistSection(),
-            ],
-          ),
+          child: Stack(children: [
+            ListView(
+              key: ValueKey(_section),
+              controller: _demoScroll,
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+              children: [
+                if (_section == 0) ..._planSection(),
+                if (_section == 1) ..._qrSection(),
+                if (_section == 2) ..._duaSection(),
+                if (_section == 3) ..._photosSection(),
+                if (_section == 4) ..._certificateSection(),
+                if (_section == 5) ..._checklistSection(),
+              ],
+            ),
+            if (!owned)
+              // Read-only demo: taps are absorbed with a clear notice,
+              // vertical drags still scroll the sample.
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _message('هذه معاينة فقط. افتح الباقة لتستعملها بمعلوماتك'),
+                  onVerticalDragUpdate: (details) {
+                    if (!_demoScroll.hasClients) return;
+                    final target = (_demoScroll.offset - details.delta.dy)
+                        .clamp(0.0, _demoScroll.position.maxScrollExtent);
+                    _demoScroll.jumpTo(target);
+                  },
+                ),
+              ),
+          ]),
         ),
       ],
     );
@@ -1133,6 +1175,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
                       final key = '${days[i].$1}|$task';
                       if (value == true) { _planDone.add(key); } else { _planDone.remove(key); }
                     });
+                    if (_locked) return;
                     final prefs = await SharedPreferences.getInstance();
                     await prefs.setStringList(_planDoneKey, _planDone.toList());
                   },
@@ -1200,16 +1243,73 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   String get _duaLink {
-    final phone = _phone.text.replaceAll(RegExp(r'[^0-9+]'), '');
+    // No phone number in the link. The long code is the private inbox
+    // address; share this link only with family you trust.
     return Uri.parse(duaFormUrl).replace(queryParameters: {
       'to': _name.text.trim().isEmpty ? 'صاحب الرحلة' : _name.text.trim(),
       'journey': _isHajj ? 'hajj' : 'umrah',
       'code': _duaCode,
-      if (_includePhoneInDuaLink && phone.isNotEmpty) 'phone': phone,
     }).toString();
   }
 
+  /// Fetch duas family sent through the link, store them on this
+  /// phone, then delete them from the server. Owner only.
+  Future<void> _syncDuas({bool silent = false}) async {
+    if (_syncingDuas || _locked || !PurchaseService.adsRemoved.value) return;
+    _syncingDuas = true;
+    try {
+      final uri = Uri.parse(duaApiUrl).replace(queryParameters: {'code': _duaCode});
+      final response = await http.get(uri).timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) throw StateError('sync ${response.statusCode}');
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final incoming = (data['duas'] as List? ?? [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      var added = 0;
+      final ids = <String>[];
+      for (final item in incoming) {
+        final id = (item['id'] ?? '').toString();
+        final name = (item['name'] ?? '').toString().trim();
+        final text = (item['text'] ?? '').toString().trim();
+        if (id.isEmpty || name.isEmpty || text.isEmpty) continue;
+        ids.add(id);
+        final exists = _duas.any((d) => d['serverId'] == id ||
+            (d['name'] == name && d['text'] == text));
+        if (!exists) {
+          _duas.insert(0, {'name': name, 'text': text, 'done': false, 'serverId': id});
+          added++;
+        }
+      }
+      if (ids.isNotEmpty) {
+        await _saveList(_duasKey, _duas);
+        // Delivered: remove from the server so duas do not stay there.
+        await http.delete(
+          Uri.parse(duaApiUrl),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode({'code': _duaCode, 'ids': ids}),
+        ).timeout(const Duration(seconds: 20));
+      }
+      if (!mounted) return;
+      setState(() {});
+      if (!silent) {
+        _message(added > 0 ? 'وصل $added دعاء جديد إلى سجلك' : 'لا دعاء جديد بعد');
+      } else if (added > 0) {
+        _message('وصل $added دعاء جديد من أحبابك');
+      }
+    } catch (_) {
+      if (mounted && !silent) {
+        _message('لم نصل إلى صندوق الدعاء. تحقق من الإنترنت وحاول مرة أخرى');
+      }
+    } finally {
+      _syncingDuas = false;
+    }
+  }
+
   Future<void> _importDuaData(String raw) async {
+    if (_locked || !PurchaseService.adsRemoved.value) {
+      _message('سجل الدعاء جزء من باقة نسك. افتح الباقة ليصلك الدعاء هنا');
+      return;
+    }
     try {
       var value = raw.trim();
       final uri = Uri.tryParse(value);
@@ -1240,33 +1340,30 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     return [
       _title('سجل دعاء أحبابي'),
       const Text(
-        'أرسل الرابط لأهلك. يكتبون اسمهم ودعاءهم في صفحة بسيطة، '
-        'ثم يرسلون لك رابطا يضيف الدعاء هنا مرتبا. '
-        'لا يحتاجون إلى تثبيت التطبيق.',
+        'أرسل الرابط لأهلك فقط. يكتبون اسمهم ودعاءهم، فيصل '
+        'إلى سجلك هنا تلقائيا، بلا واتساب وبلا نسخ ولصق. '
+        'لا يحتاجون إلى تثبيت التطبيق، ولا يظهر رقم هاتفك في الرابط.',
         style: TextStyle(fontSize: 18, height: 1.6),
       ),
       const SizedBox(height: 14),
-      SwitchListTile(
-        value: _includePhoneInDuaLink,
-        onChanged: (value) async {
-          setState(() => _includePhoneInDuaLink = value);
-          await _saveProfile();
-        },
-        title: const Text('ضع رقم هاتفي في الرابط ليرجع الدعاء إلي في واتساب', style: TextStyle(fontSize: 17, height: 1.5)),
-        subtitle: const Text('إذا أوقفته، يرسلون لك رابط الإضافة بأي طريقة.', style: TextStyle(fontSize: 15)),
-        contentPadding: EdgeInsets.zero,
-      ),
-      const SizedBox(height: 8),
       _bigButton('أرسل رابط طلب الدعاء', Icons.link_rounded, () async {
         await _saveProfile();
         SharePlus.instance.share(ShareParams(
           text: 'السلام عليكم، أنا ذاهب إلى $_journey إن شاء الله.\n'
-              'اكتب اسمك وما تريد أن أدعو لك به من هذا الرابط:\n$_duaLink\n'
+              'اكتب اسمك وما تريد أن أدعو لك به من هذا الرابط، وسيصلني تلقائيا:\n$_duaLink\n'
               'وسأدعو لك في الحرم بإذن الله.',
         ));
       }),
       const SizedBox(height: 12),
-      SelectableText(_duaLink, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: AppColors.primary, height: 1.5)),
+      const Text('الرابط خاص بك، أرسله لأهلك فقط ولا تنشره علنا.',
+          textAlign: TextAlign.center, style: TextStyle(fontSize: 16, height: 1.5)),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: _syncingDuas ? null : () => _syncDuas(),
+        icon: const Icon(Icons.refresh_rounded, size: 28),
+        label: const Text('حدّث الآن: هل وصل دعاء جديد؟'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(58), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      ),
       const SizedBox(height: 20),
       _field(_importDua, 'الصق رابط دعاء وصل إليك', Icons.content_paste_rounded),
       OutlinedButton.icon(
@@ -1645,6 +1742,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
               setState(() {
                 if (value == true) { _checked.add(item); } else { _checked.remove(item); }
               });
+              if (_locked) return;
               final prefs = await SharedPreferences.getInstance();
               await prefs.setStringList(_checklistKey, _checked.toList());
             },
