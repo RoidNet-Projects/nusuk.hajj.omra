@@ -82,8 +82,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
       ),
     );
 
-    // 2. Content blocks; a native only after at least 1200 characters of
-    // publisher content since the previous ad, at most 2 per article,
+    // 2. Content blocks; a native only after at least 1000 characters of
+    // publisher content since the previous ad, at most 3 per article,
     // never after the last block (ads must not outweigh the content).
     var charsSinceAd = 0;
     var adsInserted = 0;
@@ -96,8 +96,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
         ),
       );
 
-      if (charsSinceAd >= 1200 &&
-          adsInserted < 2 &&
+      if (charsSinceAd >= 1000 &&
+          adsInserted < 3 &&
           i != blocks.length - 1) {
         charsSinceAd = 0;
         adsInserted++;
@@ -148,10 +148,22 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
             ),
           ),
 
-          // Render the pre-built list of widgets
-          ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            children: listItems,
+          // Render the pre-built list of widgets. Reaching the end of
+          // the article/dua after really reading it is a completion
+          // break (once per article; the return-home path shares the
+          // same once-flag, so the two can never double-show).
+          NotificationListener<ScrollEndNotification>(
+            onNotification: (n) {
+              if (n.metrics.extentAfter < 200) {
+                _maybeShowExitInterstitial();
+              }
+              return false;
+            },
+            child: ListView(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              children: listItems,
+            ),
           ),
         ],
       ),

@@ -60,7 +60,7 @@ class _LiveStreamPageState extends State<LiveStreamPage>
         }
         if (_exitAdRequested ||
             DateTime.now().difference(_openedAt) <
-                const Duration(seconds: 60)) {
+                const Duration(seconds: 45)) {
           return;
         }
         _exitAdRequested = true;

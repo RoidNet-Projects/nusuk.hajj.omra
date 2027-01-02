@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/widgets/ads_widgets.dart';
 
 class FavoritesPage extends ConsumerWidget {
   const FavoritesPage({super.key});
@@ -47,10 +48,24 @@ class FavoritesPage extends ConsumerWidget {
               ? _buildEmptyState()
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
-                  itemCount: favoriteArticles.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  // One labelled native after every 5 favourites, only
+                  // with at least 6 favourites, never at the end.
+                  itemCount: favoriteArticles.length +
+                      (favoriteArticles.length >= 6
+                          ? (favoriteArticles.length - 1) ~/ 5
+                          : 0),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
                   itemBuilder: (context, index) {
-                    return _buildFavoriteCard(context, ref, favoriteArticles[index], index);
+                    final showAds = favoriteArticles.length >= 6;
+                    if (showAds && (index + 1) % 6 == 0) {
+                      return const NativeAdBlock();
+                    }
+                    final articleIndex =
+                        showAds ? index - (index ~/ 6) : index;
+                    return _buildFavoriteCard(
+                        context, ref, favoriteArticles[articleIndex],
+                        articleIndex);
                   },
                 ),
         ],
