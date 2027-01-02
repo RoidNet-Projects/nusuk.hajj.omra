@@ -66,13 +66,9 @@ class AffiliateOffer {
       providerLogos: ['assets/images/affiliates/logos/welcome.svg'],
       linkUrl: 'https://tpx.lt/k6tu3fRT',
     ),
-    AffiliateOffer(
-      title: 'حجوزات الفنادق',
-      description: 'أفضل الأسعار لإقامتك المريحة',
-      imageUrl: 'assets/images/affiliates/hotel.webp',
-      providerLogos: ['assets/images/affiliates/logos/aviasales.svg'],
-      linkUrl: 'https://aviasales.tpx.lt/SYHbWWC9',
-    ),
+    // Hotel card removed 2027-01-02: Hotellook program closed/inactive,
+    // so its link cannot earn. Restore only with an active hotel program
+    // link (Booking.com / Agoda / Trip.com via Travelpayouts).
     AffiliateOffer(
       title: 'حجوزات الطيران',
       description: 'احصل على أفضل أسعار تذاكر الطيران',
