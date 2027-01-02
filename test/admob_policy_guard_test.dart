@@ -37,7 +37,11 @@ void main() {
   test('native ads labelled on every platform, CTA not app-green', () {
     final w = read('lib/core/widgets/ads_widgets.dart');
     expect(w, contains('إعلان · Ad'));
-    expect(w, contains('this.height = 270'));
+    expect(w, contains('this.height = 340'));
+    // MediaView must clear Google's 120x120 minimum (72dp Android /
+    // 90pt iOS drew a too-small/demonetization warning in proof logs).
+    expect(xml, contains('android:layout_height="140dp"'));
+    expect(ios, contains('greaterThanOrEqualToConstant: 140'));
     final ios = read('ios/Runner/AppDelegate.swift');
     expect(ios, contains('badge.text = "إعلان · Ad"'));
     expect(ios, contains('MediaView()'));
