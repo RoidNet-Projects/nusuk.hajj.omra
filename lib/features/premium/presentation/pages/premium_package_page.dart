@@ -801,7 +801,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.45,
+            childAspectRatio: 1.9,
             children: [
               for (var i = 0; i < sections.length; i++)
                 InkWell(
