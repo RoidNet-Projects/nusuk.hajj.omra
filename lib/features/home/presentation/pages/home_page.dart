@@ -312,7 +312,7 @@ class _PremiumEntry extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          owned ? 'باقة نسك لعمرتي' : 'باقة نسك لعمرتك',
+                          'باقة نسك لحجك وعمرتك',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 22,

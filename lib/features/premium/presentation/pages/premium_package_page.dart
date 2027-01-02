@@ -43,6 +43,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   final _duaText = TextEditingController();
   final _certificateKey = GlobalKey();
 
+  bool _isHajj = false;
   int _makkahDays = 5;
   int _madinahDays = 2;
   int _section = 0;
@@ -99,6 +100,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       _companionPhone.text = p['companionPhone'] ?? '';
       _hotel.text = p['hotel'] ?? '';
       _health.text = p['health'] ?? '';
+      _isHajj = p['isHajj'] ?? false;
       _makkahDays = p['makkahDays'] ?? 5;
       _madinahDays = p['madinahDays'] ?? 2;
     }
@@ -131,6 +133,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         'companionPhone': _companionPhone.text.trim(),
         'hotel': _hotel.text.trim(),
         'health': _health.text.trim(),
+        'isHajj': _isHajj,
         'makkahDays': _makkahDays,
         'madinahDays': _madinahDays,
       }),
@@ -179,7 +182,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
 
   String get _qrData {
     final lines = <String>[
-      'بطاقة معتمر - إذا وجدتني تائها ساعدني من فضلك',
+      _isHajj ? 'بطاقة حاج - إذا وجدتني تائها ساعدني من فضلك' : 'بطاقة معتمر - إذا وجدتني تائها ساعدني من فضلك',
       'I am lost. Please help me and call my companion.',
       'الاسم: ${_name.text.trim().isEmpty ? 'غير مكتوب' : _name.text.trim()}',
       if (_phone.text.trim().isNotEmpty) 'هاتفي: ${_phone.text.trim()}',
@@ -194,11 +197,15 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     return lines.join('\n');
   }
 
+  String get _journey => _isHajj ? 'الحج' : 'العمرة';
+  String get _journeyYours => _isHajj ? 'حجك' : 'عمرتك';
+  String get _journeyMine => _isHajj ? 'حجي' : 'عمرتي';
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('باقة نسك لعمرتك'),
+        title: const Text('باقة نسك لحجك وعمرتك'),
         centerTitle: true,
       ),
       body: !_loaded
@@ -218,15 +225,13 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _hero(
-          'عمرتك منظمة من أول يوم لآخر يوم',
-          'خطة شخصية وبطاقة أمان وسجل دعاء وشهادة باسمك، '
-              'في مكان واحد وبخط كبير واضح.',
-        ),
+        _hero(),
         const SizedBox(height: 16),
-        _bigButton('جرّب كل المخرجات الآن', Icons.play_circle_fill_rounded, _startDemo),
+        _journeyChoice(),
+        const SizedBox(height: 16),
+        _bigButton('جرّب الباقة كاملة الآن', Icons.play_circle_fill_rounded, _startDemo),
         const SizedBox(height: 10),
-        const Text('افتح الخطة وبطاقة الأمان وسجل الدعاء والشهادة بمثال جاهز، وشاهد النتيجة بنفسك قبل الدفع.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.5)),
+        const Text('شاهد الخطة وبطاقة الأمان وسجل الدعاء والشهادة بمثال جاهز، قبل أن تدفع.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.5)),
         const SizedBox(height: 16),
         _valueCard(
           Icons.calendar_month_rounded,
@@ -258,8 +263,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         ),
         _valueCard(
           Icons.workspace_premium_rounded,
-          'شهادة عمرة باسمك',
-          'تصميم جميل باسمك وتاريخ عمرتك، تشاركه مع أهلك '
+          'شهادة حج وعمرة باسمك',
+          'تصميم جميل باسمك وتاريخ رحلتك، تشاركه مع أهلك '
               'في واتساب والحالات.',
           _sampleCertificate(),
         ),
@@ -330,23 +335,72 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     );
   }
 
-  Widget _hero(String title, String body) {
+  Widget _hero() {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned.fill(child: Image.asset('assets/premium/certificate_makkah.webp', fit: BoxFit.cover, alignment: Alignment.topCenter)),
-          Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.black.withValues(alpha: 0.05), const Color(0xFF063B2A).withValues(alpha: 0.94)], begin: Alignment.topCenter, end: Alignment.bottomCenter)))),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 190, 22, 24),
-            child: Column(children: [
-              Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold, height: 1.4)),
-              const SizedBox(height: 10),
-              Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.6)),
-            ]),
+          Image.asset(
+            'assets/premium/hero_makkah.webp',
+            height: 230,
+            fit: BoxFit.cover,
+          ),
+          Container(
+            color: const Color(0xFF063B2A),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            child: Column(
+              children: [
+                Text(
+                  _isHajj ? 'حجك منظم من أول يوم لآخر يوم' : 'عمرتك منظمة من أول يوم لآخر يوم',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.bold, height: 1.4),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'خطة وبطاقة أمان وسجل دعاء وشهادة باسمك.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 18, height: 1.5),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _journeyChoice() {
+    Widget option(String label, bool hajj) {
+      final selected = _isHajj == hajj;
+      return Expanded(
+        child: InkWell(
+          onTap: () => setState(() => _isHajj = hajj),
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            height: 72,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.primary, width: 2),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: selected ? Colors.white : AppColors.primary),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('أنا ذاهب إلى', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        Row(children: [option('عمرة', false), const SizedBox(width: 12), option('حج', true)]),
+      ],
     );
   }
 
@@ -407,6 +461,15 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   Widget _samplePlan() {
+    if (_isHajj) {
+      return Column(
+        children: [
+          _dayRow('يوم التروية', 'الذهاب إلى منى والمبيت فيها بهدوء'),
+          _dayRow('يوم عرفة', 'الوقوف بعرفة والدعاء حتى الغروب'),
+          _dayRow('أيام التشريق', 'رمي الجمرات في منى، ثم طواف الوداع'),
+        ],
+      );
+    }
     return Column(
       children: [
         _dayRow('اليوم 1 - مكة', 'الوصول والراحة ثم العمرة بهدوء'),
@@ -533,7 +596,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         child: Stack(children: [
           Positioned.fill(child: Image.asset(asset, fit: BoxFit.cover)),
           Positioned(left: 28, right: 28, bottom: 34, child: Column(children: [
-            const Text('الحمد لله الذي أكرمني بالعمرة', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFF3D27A), fontSize: 19, fontWeight: FontWeight.bold, height: 1.4)),
+            Text('الحمد لله الذي أكرمني بـ$_journey', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFF3D27A), fontSize: 19, fontWeight: FontWeight.bold, height: 1.4)),
             const SizedBox(height: 10),
             Text(name.isEmpty ? 'اسمك هنا' : name, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 31, fontWeight: FontWeight.bold, height: 1.3)),
             const SizedBox(height: 8),
@@ -579,7 +642,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       children: [
         if (!owned)
           Container(width: double.infinity, color: const Color(0xFFFFF8E1), padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: Column(children: [
-            const Text('وضع التجربة: هذه مخرجات مثال جاهز. جرّب كل قسم وشاهد النتيجة، وبعد الشراء تصبح بمعلوماتك أنت وبلا علامة معاينة.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
+            const Text('هذا مثال جاهز للتجربة. جرّب كل قسم، وبعد الشراء تصبح الباقة بمعلوماتك أنت.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(child: _bigButton(_busy ? 'جار فتح المتجر...' : 'افتحها بمعلوماتي', Icons.lock_open_rounded, _package == null ? null : _buy)),
@@ -733,6 +796,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     }
     return [
       _title('خطتي الشخصية'),
+      _journeyChoice(),
+      const SizedBox(height: 16),
       const Text(
         'اكتب معلوماتك مرة واحدة، وستعمل خطتك وبطاقة الأمان وشهادتك. '
         'كل شيء يبقى في هاتفك فقط.',
@@ -751,9 +816,18 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       _bigButton('احفظ معلوماتي وخطتي', Icons.save_rounded, _saveProfile),
       const SizedBox(height: 20),
       _bigButton('شارك خطتي مع عائلتي', Icons.share_rounded, () {
-        SharePlus.instance.share(ShareParams(text: 'خطة عمرتي: $_makkahDays أيام في مكة المكرمة و$_madinahDays أيام في المدينة المنورة. الفندق: ${_hotel.text.trim()}. المرافق: ${_companion.text.trim()} ${_companionPhone.text.trim()}'));
+        SharePlus.instance.share(ShareParams(text: 'خطة $_journeyMine: $_makkahDays أيام في مكة المكرمة و$_madinahDays أيام في المدينة المنورة. الفندق: ${_hotel.text.trim()}. المرافق: ${_companion.text.trim()} ${_companionPhone.text.trim()}'));
       }),
       const SizedBox(height: 20),
+      if (_isHajj) ...[
+        _title('أيام الحج'),
+        _dayRow('8 ذو الحجة - يوم التروية', 'الذهاب إلى منى والمبيت فيها'),
+        _dayRow('9 ذو الحجة - يوم عرفة', 'الوقوف بعرفة والدعاء حتى الغروب، ثم المبيت بمزدلفة'),
+        _dayRow('10 ذو الحجة - يوم النحر', 'رمي جمرة العقبة، ثم طواف الإفاضة والسعي'),
+        _dayRow('11 و12 ذو الحجة', 'المبيت بمنى ورمي الجمرات بعد الزوال'),
+        _dayRow('آخر يوم في مكة', 'طواف الوداع قبل السفر'),
+        const SizedBox(height: 12),
+      ],
       _title('أيامي مرتبة'),
       if (days.isEmpty)
         const Text('اختر عدد أيامك في مكة والمدينة لتظهر خطتك.',
@@ -828,7 +902,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       const SizedBox(height: 16),
       _bigButton('اطلب الدعاء من أحبابي', Icons.share_rounded, () {
         SharePlus.instance.share(ShareParams(
-          text: 'السلام عليكم، أنا ذاهب إلى العمرة إن شاء الله. '
+          text: 'السلام عليكم، أنا ذاهب إلى $_journey إن شاء الله. '
               'اكتب لي هنا ما تريد أن أدعو لك به، وسأدعو لك في الحرم بإذن الله.',
         ));
       }),
@@ -986,9 +1060,9 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     final now = DateTime.now();
     final date = '${now.day}/${now.month}/${now.year}';
     return [
-      _title('شهادة عمرتي'),
+      _title('شهادة $_journeyMine'),
       const Text(
-        'شاركها مع أهلك بعد عمرتك. اكتب اسمك في قسم خطتي ليظهر هنا.',
+        'شاركها مع أهلك بعد رحلتك. اكتب اسمك في قسم خطتي ليظهر هنا.',
         style: TextStyle(fontSize: 18, height: 1.6),
       ),
       const SizedBox(height: 18),
@@ -1009,7 +1083,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       final image = await boundary.toImage(pixelRatio: 3);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       if (bytes == null) throw StateError('no image');
-      await SharePlus.instance.share(ShareParams(files: [XFile.fromData(bytes.buffer.asUint8List(), name: 'nusuk-safety-card.png', mimeType: 'image/png')], text: 'بطاقة الأمان الخاصة بي في العمرة. احتفظ بها عندك.'));
+      await SharePlus.instance.share(ShareParams(files: [XFile.fromData(bytes.buffer.asUint8List(), name: 'nusuk-safety-card.png', mimeType: 'image/png')], text: 'بطاقة الأمان الخاصة بي في $_journey. احتفظ بها عندك.'));
     } catch (_) {
       if (mounted) _message('لم تتم المشاركة. حاول مرة أخرى');
     }
@@ -1030,7 +1104,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
             mimeType: 'image/png',
           ),
         ],
-        text: 'الحمد لله الذي أكرمني بالعمرة. تقبل الله منا ومنكم صالح الأعمال.',
+        text: 'الحمد لله الذي أكرمني بـ$_journey. تقبل الله منا ومنكم صالح الأعمال.',
       ));
     } catch (_) {
       if (mounted) _message('لم تتم المشاركة. حاول مرة أخرى');

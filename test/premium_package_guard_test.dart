@@ -16,13 +16,15 @@ void main() {
       'بطاقة أمان إذا ضعت',
       'سجل دعاء أحبابك',
       'صورك المهمة في مكان واحد',
-      'شهادة عمرة باسمك',
+      'شهادة حج وعمرة باسمك',
       'قائمة تجهيز لا تنسى شيئا',
       'بلا إعلانات نهائيا',
       'مرة واحدة مدى الحياة',
       'معلوماتك تبقى في هاتفك فقط',
       'QrImageView',
-      'جرّب كل المخرجات الآن',
+      'جرّب الباقة كاملة الآن',
+      'hero_makkah.webp',
+      '_journeyChoice',
       'certificate_makkah.webp',
       'certificate_madinah.webp',
       'تصميم مكة',
@@ -66,6 +68,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('عمرتك منظمة من أول يوم لآخر يوم'), findsOneWidget);
+    expect(find.text('جرّب الباقة كاملة الآن'), findsOneWidget);
     expect(find.text('خطة أيامك جاهزة'), findsOneWidget);
   });
 }
