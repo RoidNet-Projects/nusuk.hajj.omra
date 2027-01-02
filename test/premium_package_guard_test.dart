@@ -68,7 +68,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('عمرتك منظمة من أول يوم لآخر يوم'), findsOneWidget);
-    expect(find.text('جرّب الباقة كاملة الآن'), findsOneWidget);
+    expect(find.text('أنا ذاهب إلى'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('خطة أيامك جاهزة'), 300);
     expect(find.text('خطة أيامك جاهزة'), findsOneWidget);
   });
 }
