@@ -10,5 +10,7 @@ void main() {
     expect(links, isNot(contains('SYHbWWC9')));
     expect(links.toLowerCase(), isNot(contains('hotellook')));
     expect(titles, contains('حجوزات الطيران'));
+    expect(titles, contains('تخزين الشنط'));
+    expect(links, contains('https://radicalstorage.tpx.lt/72YhRUxI'));
   });
 }

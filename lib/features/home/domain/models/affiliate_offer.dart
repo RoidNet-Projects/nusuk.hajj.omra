@@ -70,6 +70,13 @@ class AffiliateOffer {
     // so its link cannot earn. Restore only with an active hotel program
     // link (Booking.com / Agoda / Trip.com via Travelpayouts).
     AffiliateOffer(
+      title: 'تخزين الشنط',
+      description: 'اترك شنطك بأمان وتجول بحرية حتى موعد رحلتك',
+      imageUrl: 'assets/images/affiliates/luggage.webp',
+      providerLogos: ['assets/images/affiliates/logos/radicalstorage.svg'],
+      linkUrl: 'https://radicalstorage.tpx.lt/72YhRUxI',
+    ),
+    AffiliateOffer(
       title: 'حجوزات الطيران',
       description: 'احصل على أفضل أسعار تذاكر الطيران',
       imageUrl: 'assets/images/affiliates/flight.webp',
