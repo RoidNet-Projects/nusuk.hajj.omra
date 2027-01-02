@@ -80,7 +80,7 @@ void main() {
     expect(s, contains('InterstitialAd.load('));
     expect(s, contains('AppOpenAd.load('));
     expect(s, contains('RewardedAd.load('));
-    expect(read('pubspec.yaml'), contains('version: 2.0.14+1066'));
+    expect(read('pubspec.yaml'), contains('version: 2.0.15+1067'));
   });
 
   test('single banner: shell only, no page-level double banner', () {
