@@ -70,7 +70,7 @@ class _RemoveAdsPageState extends State<RemoveAdsPage> {
       _error = null;
     });
     try {
-      final owned = await PurchaseService.restore();
+      final (owned, _) = await PurchaseService.restore();
       if (!mounted) return;
       _showMessage(owned
           ? 'تمت استعادة الشراء. اختفت كل الإعلانات.'
@@ -116,7 +116,8 @@ class _RemoveAdsPageState extends State<RemoveAdsPage> {
               const SizedBox(height: 12),
               const Text(
                 'كل محتوى الحج والعمرة مفتوح للجميع بدون شراء.\n'
-                'هذا الشراء يزيل الإعلانات فقط، مرة واحدة وللأبد.',
+                'هذا الشراء يزيل الإعلانات فقط، مرة واحدة وللأبد.\n'
+                'باقة نسك الكاملة منتج منفصل بسعر أعلى لمن يريدها.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, height: 1.6),
               ),
