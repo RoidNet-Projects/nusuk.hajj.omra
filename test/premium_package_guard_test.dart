@@ -64,6 +64,12 @@ void main() {
     // No ads are added inside the premium package.
     expect(page, isNot(contains('BannerAdBlock')));
     expect(page, isNot(contains('NativeAdBlock')));
+    // The nine section cards stay tall with the label over two full
+    // lines in a slightly smaller font; words must never be cut.
+    expect(page, contains('childAspectRatio: 1.25'));
+    expect(page, isNot(contains('childAspectRatio: 1.9')));
+    expect(page, contains('maxLines: 2, softWrap: true'));
+    expect(page, contains('fontSize: 14, height: 1.25'));
   });
 
   test('home entry opens the premium package', () {
@@ -78,13 +84,18 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     PurchaseService.adsRemoved.value = true;
     addTearDown(() => PurchaseService.adsRemoved.value = false);
+    // Narrow phone: all nine card labels must fit in full, uncut.
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       const MaterialApp(home: PremiumPackagePage()),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    for (final text in ['خطتي', 'بطاقة الأمان', 'سجل الدعاء', 'أدويتي وصحتي', 'مواعيدي وأرقامي']) {
+    for (final text in ['خطتي', 'بطاقة الأمان', 'سجل الدعاء', 'صوري المهمة', 'شهادتي', 'قائمة التجهيز', 'ملفي الكامل', 'أدويتي وصحتي', 'مواعيدي وأرقامي']) {
       expect(find.text(text), findsWidgets, reason: text);
     }
+    expect(tester.takeException(), isNull);
     expect(find.text('خطتي الشخصية المفصلة'), findsOneWidget);
   });
 
