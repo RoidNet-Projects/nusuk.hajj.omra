@@ -730,53 +730,39 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
               OutlinedButton(onPressed: () => setState(() => _demo = false), style: OutlinedButton.styleFrom(minimumSize: const Size(110, 68), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), child: const Text('رجوع')),
             ]),
           ])),
-        SizedBox(
-          height: 104,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.all(12),
-            itemCount: sections.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, i) {
-              final selected = _section == i;
-              return InkWell(
-                onTap: () => setState(() => _section = i),
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  width: 116,
-                  decoration: BoxDecoration(
-                    color: selected ? AppColors.primary : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.primary),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        sections[i].$1,
-                        size: 30,
-                        color: selected ? Colors.white : AppColors.primary,
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        sections[i].$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: selected ? Colors.white : AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.45,
+            children: [
+              for (var i = 0; i < sections.length; i++)
+                InkWell(
+                  onTap: () => setState(() => _section = i),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: _section == i ? AppColors.primary : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.primary),
+                    ),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(sections[i].$1, size: 28, color: _section == i ? Colors.white : AppColors.primary),
+                      const SizedBox(height: 4),
+                      Text(sections[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _section == i ? Colors.white : AppColors.textPrimary)),
+                    ]),
                   ),
                 ),
-              );
-            },
+            ],
           ),
         ),
         Expanded(
           child: ListView(
+            key: ValueKey(_section),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
               if (_section == 0) ..._planSection(),
