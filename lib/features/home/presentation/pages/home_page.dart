@@ -261,9 +261,15 @@ class _RewardedDuaEntry extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Card(
+            // Prominent opt-in rewarded entry: clear border + large play
+            // icon, still plainly optional with nothing locked behind it.
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: AppColors.primary, width: 1.5),
+            ),
             child: ListTile(
               leading: const Icon(Icons.play_circle_fill_rounded,
-                  color: AppColors.primary),
+                  color: AppColors.primary, size: 40),
               title: const Text(
                 'شاهد إعلانًا قصيرًا وافتح دعاءً لك',
                 style: TextStyle(fontWeight: FontWeight.bold),
