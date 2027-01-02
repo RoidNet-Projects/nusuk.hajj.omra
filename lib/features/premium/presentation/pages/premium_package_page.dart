@@ -48,6 +48,9 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   int _section = 0;
   bool _loaded = false;
   bool _busy = false;
+  bool _demo = false;
+  int _certDesign = 0;
+  final _qrKey = GlobalKey();
   Package? _package;
   List<Map<String, dynamic>> _duas = [];
   List<Map<String, dynamic>> _photos = [];
@@ -177,6 +180,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   String get _qrData {
     final lines = <String>[
       'بطاقة معتمر - إذا وجدتني تائها ساعدني من فضلك',
+      'I am lost. Please help me and call my companion.',
       'الاسم: ${_name.text.trim().isEmpty ? 'غير مكتوب' : _name.text.trim()}',
       if (_phone.text.trim().isNotEmpty) 'هاتفي: ${_phone.text.trim()}',
       if (_companion.text.trim().isNotEmpty)
@@ -202,7 +206,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
           : ValueListenableBuilder<bool>(
               valueListenable: PurchaseService.adsRemoved,
               builder: (context, owned, _) =>
-                  owned ? _ownedBody() : _previewBody(),
+                  (owned || _demo) ? _ownedBody(owned: owned) : _previewBody(),
             ),
     );
   }
@@ -219,6 +223,10 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
           'خطة شخصية وبطاقة أمان وسجل دعاء وشهادة باسمك، '
               'في مكان واحد وبخط كبير واضح.',
         ),
+        const SizedBox(height: 16),
+        _bigButton('جرّب كل المخرجات الآن', Icons.play_circle_fill_rounded, _startDemo),
+        const SizedBox(height: 10),
+        const Text('افتح الخطة وبطاقة الأمان وسجل الدعاء والشهادة بمثال جاهز، وشاهد النتيجة بنفسك قبل الدفع.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.5)),
         const SizedBox(height: 16),
         _valueCard(
           Icons.calendar_month_rounded,
@@ -323,35 +331,42 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   Widget _hero(String title, String body) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: AppColors.greenGradient,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Stack(
         children: [
-          const Icon(Icons.mosque_rounded, size: 64, color: Colors.white),
-          const SizedBox(height: 14),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 27,
-              fontWeight: FontWeight.bold,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            body,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.6),
+          Positioned.fill(child: Image.asset('assets/premium/certificate_makkah.webp', fit: BoxFit.cover, alignment: Alignment.topCenter)),
+          Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.black.withValues(alpha: 0.05), const Color(0xFF063B2A).withValues(alpha: 0.94)], begin: Alignment.topCenter, end: Alignment.bottomCenter)))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 190, 22, 24),
+            child: Column(children: [
+              Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold, height: 1.4)),
+              const SizedBox(height: 10),
+              Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.6)),
+            ]),
           ),
         ],
       ),
     );
+  }
+
+  void _startDemo() {
+    if (_name.text.trim().isEmpty) {
+      _name.text = 'محمد عبد الله';
+      _phone.text = '0555 000 0000';
+      _companion.text = 'ابني أحمد';
+      _companionPhone.text = '0555 111 1111';
+      _hotel.text = 'فندق قرب الحرم - مكة المكرمة';
+      _health.text = 'أتناول دواء الضغط صباحا';
+    }
+    if (_duas.isEmpty) {
+      _duas = [
+        {'name': 'أمي', 'text': 'ادع لي بالشفاء والعافية', 'done': true},
+        {'name': 'أخي أحمد', 'text': 'ادع لي بالرزق الحلال', 'done': false},
+        {'name': 'جارتي أم سارة', 'text': 'ادع لابني بالنجاح', 'done': false},
+      ];
+    }
+    setState(() { _demo = true; _section = 4; });
   }
 
   Widget _valueCard(IconData icon, String title, String body, Widget? sample) {
@@ -490,54 +505,46 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
   }
 
   Widget _sampleCertificate() {
-    return _certificateCard('محمد', 'مثال للتصميم');
+    final now = DateTime.now();
+    return Column(children: [
+      _certDesignPicker(),
+      const SizedBox(height: 12),
+      RepaintBoundary(key: _certificateKey, child: _certificateCard('محمد عبد الله', '${now.day}/${now.month}/${now.year}')),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(onPressed: _shareCertificate, icon: const Icon(Icons.share_rounded), label: const Text('شارك هذا المثال'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+    ]);
+  }
+
+  Widget _certDesignPicker() {
+    return Row(children: [
+      for (var i = 0; i < 2; i++) ...[
+        Expanded(child: ChoiceChip(label: Text(i == 0 ? 'تصميم مكة' : 'تصميم المدينة', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), selected: _certDesign == i, onSelected: (_) => setState(() => _certDesign = i), selectedColor: AppColors.secondary, padding: const EdgeInsets.symmetric(vertical: 12))),
+        if (i == 0) const SizedBox(width: 10),
+      ],
+    ]);
   }
 
   Widget _certificateCard(String name, String subtitle) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF063B2A), Color(0xFF008451)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.secondary, width: 2.5),
-      ),
-      child: Column(
-        children: [
-          const Icon(Icons.mosque_rounded, size: 54, color: AppColors.secondary),
-          const SizedBox(height: 10),
-          const Text(
-            'الحمد لله الذي أكرمني بالعمرة',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white, fontSize: 20, height: 1.5),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            name.isEmpty ? 'اسمك هنا' : name,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.secondary,
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 17),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'تقبل الله منا ومنكم صالح الأعمال',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white, fontSize: 17),
-          ),
-        ],
+    final asset = _certDesign == 0 ? 'assets/premium/certificate_makkah.webp' : 'assets/premium/certificate_madinah.webp';
+    return AspectRatio(
+      aspectRatio: 9 / 16,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(children: [
+          Positioned.fill(child: Image.asset(asset, fit: BoxFit.cover)),
+          Positioned(left: 28, right: 28, bottom: 34, child: Column(children: [
+            const Text('الحمد لله الذي أكرمني بالعمرة', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFF3D27A), fontSize: 19, fontWeight: FontWeight.bold, height: 1.4)),
+            const SizedBox(height: 10),
+            Text(name.isEmpty ? 'اسمك هنا' : name, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 31, fontWeight: FontWeight.bold, height: 1.3)),
+            const SizedBox(height: 8),
+            Container(width: 90, height: 2, color: const Color(0xFFF3D27A)),
+            const SizedBox(height: 8),
+            Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17)),
+            const SizedBox(height: 6),
+            const Text('تقبل الله منا ومنكم صالح الأعمال', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 16, height: 1.4)),
+          ])),
+          if (_demo) Positioned(top: 18, left: 18, child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7), decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(30)), child: const Text('معاينة', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)))),
+        ]),
       ),
     );
   }
@@ -559,7 +566,7 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
 
   // ---------- Owned: the real package ----------
 
-  Widget _ownedBody() {
+  Widget _ownedBody({required bool owned}) {
     final sections = <(IconData, String)>[
       (Icons.calendar_month_rounded, 'خطتي'),
       (Icons.qr_code_2_rounded, 'بطاقة الأمان'),
@@ -570,6 +577,16 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
     ];
     return Column(
       children: [
+        if (!owned)
+          Container(width: double.infinity, color: const Color(0xFFFFF8E1), padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: Column(children: [
+            const Text('وضع التجربة: هذه مخرجات مثال جاهز. جرّب كل قسم وشاهد النتيجة، وبعد الشراء تصبح بمعلوماتك أنت وبلا علامة معاينة.', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.5)),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: _bigButton(_busy ? 'جار فتح المتجر...' : 'افتحها بمعلوماتي', Icons.lock_open_rounded, _package == null ? null : _buy)),
+              const SizedBox(width: 10),
+              OutlinedButton(onPressed: () => setState(() => _demo = false), style: OutlinedButton.styleFrom(minimumSize: const Size(110, 68), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), child: const Text('رجوع')),
+            ]),
+          ])),
         SizedBox(
           height: 104,
           child: ListView.separated(
@@ -733,6 +750,10 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       _stepper('أيامي في المدينة', _madinahDays, (v) => setState(() => _madinahDays = v)),
       _bigButton('احفظ معلوماتي وخطتي', Icons.save_rounded, _saveProfile),
       const SizedBox(height: 20),
+      _bigButton('شارك خطتي مع عائلتي', Icons.share_rounded, () {
+        SharePlus.instance.share(ShareParams(text: 'خطة عمرتي: $_makkahDays أيام في مكة المكرمة و$_madinahDays أيام في المدينة المنورة. الفندق: ${_hotel.text.trim()}. المرافق: ${_companion.text.trim()} ${_companionPhone.text.trim()}'));
+      }),
+      const SizedBox(height: 20),
       _title('أيامي مرتبة'),
       if (days.isEmpty)
         const Text('اختر عدد أيامك في مكة والمدينة لتظهر خطتك.',
@@ -751,7 +772,9 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       ),
       const SizedBox(height: 18),
       Center(
-        child: Container(
+        child: RepaintBoundary(
+          key: _qrKey,
+          child: Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: Colors.white,
@@ -775,12 +798,15 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
               ),
             ],
           ),
+          ),
         ),
       ),
       const SizedBox(height: 18),
       _bigButton('شارك معلومات الأمان مع مرافقي', Icons.share_rounded, () {
         SharePlus.instance.share(ShareParams(text: _qrData));
       }),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(onPressed: _shareQrCard, icon: const Icon(Icons.image_rounded), label: const Text('شارك بطاقة الأمان كصورة'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(58), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
       const SizedBox(height: 12),
       const Text(
         'لا تشارك هذه البطاقة إلا مع من تثق به، لأنها تحمل رقم هاتفك وفندقك.',
@@ -966,6 +992,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         style: TextStyle(fontSize: 18, height: 1.6),
       ),
       const SizedBox(height: 18),
+      _certDesignPicker(),
+      const SizedBox(height: 14),
       RepaintBoundary(
         key: _certificateKey,
         child: _certificateCard(_name.text.trim(), date),
@@ -973,6 +1001,18 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
       const SizedBox(height: 18),
       _bigButton('شارك شهادتي', Icons.share_rounded, _shareCertificate),
     ];
+  }
+
+  Future<void> _shareQrCard() async {
+    try {
+      final boundary = _qrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) throw StateError('no image');
+      await SharePlus.instance.share(ShareParams(files: [XFile.fromData(bytes.buffer.asUint8List(), name: 'nusuk-safety-card.png', mimeType: 'image/png')], text: 'بطاقة الأمان الخاصة بي في العمرة. احتفظ بها عندك.'));
+    } catch (_) {
+      if (mounted) _message('لم تتم المشاركة. حاول مرة أخرى');
+    }
   }
 
   Future<void> _shareCertificate() async {
@@ -1005,6 +1045,8 @@ class _PremiumPackagePageState extends State<PremiumPackagePage> {
         'علم على كل شيء تضعه في حقيبتك.',
         style: const TextStyle(fontSize: 18, height: 1.6),
       ),
+      const SizedBox(height: 16),
+      LinearProgressIndicator(value: _checklistItems.isEmpty ? 0 : _checked.length / _checklistItems.length, minHeight: 14, borderRadius: BorderRadius.circular(20), color: AppColors.primary, backgroundColor: AppColors.primary.withValues(alpha: 0.12)),
       const SizedBox(height: 16),
       for (final item in _checklistItems)
         Card(
