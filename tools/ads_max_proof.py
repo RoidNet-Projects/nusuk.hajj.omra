@@ -96,14 +96,14 @@ for i in range(4):
     time.sleep(1)
 shot("06_back_home_top")
 # App-open: real absence >=30s, after the fullscreen spacing gap.
-sh("adb", "shell", "input", "keyevent", "3"); time.sleep(35)
+sh("adb", "shell", "am", "start", "-a", "android.settings.SETTINGS"); time.sleep(35)
 sh("adb", "shell", "am", "start", "-n", f"{PKG}/.MainActivity")
 time.sleep(7); shot("13_appopen_after_absence")
 if "AppOpenAd shown" in logcat():
     close_fullscreen("13_appopen")
 # Brief resume must NOT show another app-open.
 before = logcat().count("AppOpenAd shown")
-sh("adb", "shell", "input", "keyevent", "3"); time.sleep(4)
+sh("adb", "shell", "am", "start", "-a", "android.settings.SETTINGS"); time.sleep(4)
 sh("adb", "shell", "am", "start", "-n", f"{PKG}/.MainActivity")
 time.sleep(6); shot("14_brief_resume_no_appopen")
 print("BRIEF_RESUME_APPOPEN_DELTA", logcat().count("AppOpenAd shown") - before)
@@ -154,7 +154,9 @@ time.sleep(8); shot("12_rewarded")
 if rewarded_tapped:
     close_fullscreen("12_rewarded")
 log = logcat()
-open("proof/logcat.txt", "w").write(log[-300000:])
+open("proof/logcat.txt", "w").write(log)
+for line in log.splitlines():
+    if "AdService:" in line: print("ADLOG", line[-220:])
 checks = {
     "BANNER": "BannerAdBlock: AdMob Banner loaded" in log,
     "NATIVE": "NativeAdBlock: AdMob Native loaded" in log,
