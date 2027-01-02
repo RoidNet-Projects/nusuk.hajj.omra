@@ -78,4 +78,4 @@ jobs:
           TELEGRAM_APP_TAG: nusuk.hajj.omra
         run: |
           pip install --quiet telethon
-          python .github/scripts/send_to_telegram.py app-release.apk "nusuk.hajj.omra v2.0.18+1070 منتجان: إزالة إعلانات وباقة كاملة — Muse"
+          python .github/scripts/send_to_telegram.py app-release.apk "nusuk.hajj.omra v2.0.20+1072 منتجان: إزالة إعلانات وباقة كاملة — Muse"
